@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090d" id="meta-theme-color" />
+  <title>CinéDuo — Qu'est-ce qu'on regarde ce soir ?</title>
+  <meta name="description" content="Choisissez votre film du soir à deux sans scroller 45 minutes : Mood Picker 3 clics, Tournoi Duel 1v1, Swipe Duo et Bocal 3D avec Jeton Veto." />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('cineduo_theme');
+        var theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f2ea' : '#09090d');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components3d.css" />
+</head>
+<body>
+  <canvas id="stage-3d" aria-hidden="true"></canvas>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header id="app-header" class="site-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <button type="button" class="brand-mark" data-route="hub" aria-label="Retour à l'accueil CinéDuo">
+            <span class="brand-prism" aria-hidden="true">
+              <span class="brand-prism__core"></span>
+            </span>
+            <span class="brand-text">
+              <span class="brand-title">CinéDuo</span>
+              <span id="clock-badge" class="brand-clock">Séance du soir</span>
+            </span>
+          </button>
+
+          <div class="couple-pill-wrap">
+            <button type="button" id="couple-pill" class="couple-pill" aria-haspopup="dialog" aria-expanded="false" title="Personnaliser vos prénoms">
+              <span class="couple-pill__dot" aria-hidden="true"></span>
+              <span id="couple-pill-label">Elle &amp; Toi</span>
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <div id="couple-popover" class="couple-popover" role="dialog" aria-label="Personnaliser vos prénoms" hidden>
+              <p class="popover-title">Votre séance à deux</p>
+              <label class="field-label">
+                <span>Son prénom (Joueuse 1)</span>
+                <input id="her-name-input" type="text" maxlength="20" placeholder="ex. Camille" autocomplete="off" />
+              </label>
+              <label class="field-label">
+                <span>Ton prénom (Joueur 2)</span>
+                <input id="his-name-input" type="text" maxlength="20" placeholder="ex. Lucas" autocomplete="off" />
+              </label>
+              <div class="popover-actions">
+                <button type="button" id="couple-cancel-btn" class="btn btn-ghost btn-sm">Fermer</button>
+                <button type="button" id="couple-save-btn" class="btn btn-primary btn-sm">Enregistrer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="nav-desktop" aria-label="Navigation principale">
+          <button type="button" class="nav-tab is-active" data-route="hub">Ce soir</button>
+          <button type="button" class="nav-tab" data-route="mood">Mood 3 clics</button>
+          <button type="button" class="nav-tab" data-route="duel">Duel 1v1</button>
+          <button type="button" class="nav-tab" data-route="swipe">Swipe Duo</button>
+          <button type="button" class="nav-tab" data-route="jars">Bocaux 3D</button>
+          <button type="button" class="nav-tab" data-route="explorer">Explorer</button>
+        </nav>
+
+        <div class="header-right">
+          <button type="button" id="filters-toggle-btn" class="icon-pill-btn" aria-expanded="false" aria-controls="filters-drawer" title="Réglages du soir (plateformes, heure de fin, anti-pièges)">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+            <span class="hide-xs">Filtres</span>
+            <span id="filters-count-badge" class="mini-badge">2</span>
+          </button>
+
+          <button type="button" id="jars-shortcut-btn" class="icon-pill-btn" data-route="jars" title="Ouvrir vos Bocaux à Envies">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span id="jars-count-badge" class="tabular">8</span>
+          </button>
+
+          <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Changer de thème (Sombre / Clair)" title="Basculer Salle Obscure / Matinée Crème">
+            <span class="theme-toggle__track">
+              <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <section id="filters-drawer" class="filters-drawer" hidden aria-label="Réglages du soir">
+        <div class="filters-drawer__inner">
+          <div class="filter-group">
+            <div class="filter-group__label">Plateformes dispo</div>
+            <div id="platform-chips" class="chip-row"></div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group__label">Heure de fin &amp; durée</div>
+            <div id="endtime-chips" class="chip-row"></div>
+            <p id="endtime-note" class="filter-note" hidden></p>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group__label">Filtres anti-piège</div>
+            <div class="chip-row">
+              <button type="button" id="toggle-no-horror" class="filter-chip is-active" data-filter-bool="noHorror">
+                <span class="chip-dot"></span>Sans horreur
+              </button>
+              <button type="button" id="toggle-feel-good" class="filter-chip" data-filter-bool="feelGoodOnly">
+                <span class="chip-dot"></span>Zéro fin déprimante
+              </button>
+              <button type="button" id="toggle-high-rated" class="filter-chip" data-filter-bool="highRatedOnly">
+                <span class="chip-dot"></span>Pépites (≥ 7.5)
+              </button>
+              <button type="button" id="toggle-hide-watched" class="filter-chip is-active" data-filter-bool="hideWatched">
+                <span class="chip-dot"></span>Masquer déjà vus
+              </button>
+            </div>
+          </div>
+
+          <div class="filters-footer">
+            <span id="filtered-count-label" class="filtered-count">84 films prêts pour ce soir</span>
+            <div class="filters-footer__actions">
+              <button type="button" id="reset-filters-btn" class="btn btn-ghost btn-sm">Réinitialiser</button>
+              <button type="button" id="close-filters-btn" class="btn btn-primary btn-sm">Appliquer</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </header>
+
+    <main id="app-main" class="app-main" tabindex="-1"></main>
+
+    <nav class="nav-mobile" aria-label="Navigation mobile">
+      <button type="button" class="nav-mobile__item is-active" data-route="hub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Ce soir</span>
+      </button>
+      <button type="button" class="nav-mobile__item" data-route="mood">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4"/><path d="M21 5h-4"/></svg>
+        <span>Mood</span>
+      </button>
+      <button type="button" class="nav-mobile__item" data-route="duel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <span>Duel</span>
+      </button>
+      <button type="button" class="nav-mobile__item" data-route="swipe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="12" height="16" rx="2"/><path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8"/></svg>
+        <span>Swipe</span>
+      </button>
+      <button type="button" class="nav-mobile__item" data-route="jars">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/></svg>
+        <span>Bocaux</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Movie Detail & Trailer Modal -->
+  <div id="movie-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-movie-title">
+    <div class="modal-shell">
+      <button type="button" id="movie-modal-close" class="modal-close" aria-label="Fermer la fiche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="movie-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Tonight Celebration Overlay -->
+  <div id="celebration-modal" class="modal-backdrop modal-backdrop--cinema" hidden role="dialog" aria-modal="true" aria-label="Film choisi pour ce soir">
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+    <div class="celebration-shell">
+      <button type="button" id="celebration-close" class="modal-close" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="celebration-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,357 @@
+// ============================================================================
+// CinéDuo — Mode 4 : Bocaux à Envies + Carrousel Cylindrique 3D + Jeton Veto 3D
+// ============================================================================
+
+import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js';
+import { getInitialPosterUrl, hydrateMovieList, searchLiveMovies } from '../services/posterService.js';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
+
+export function renderJarsView(container, ctx) {
+  const { state, store, celebrateMovie, showToast } = ctx;
+
+  let activeJar = 'all';
+  let currentAngle = 0;
+  let spinning = false;
+  let selectedMovie = null;
+  let excludedIds = new Set();
+  let vetoFlipping = false;
+  let searchQuery = '';
+  let liveResults = [];
+  let liveLoading = false;
+  let spinRaf = null;
+
+  function computeRingGeometry(count) {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+    const isSmall = vw < 560;
+    const cardW = isSmall ? 116 : 148;
+    const cardH = Math.round(cardW * 1.48);
+    const safeCount = Math.max(3, count);
+    const idealRadius = Math.round(((cardW + 18) / 2) / Math.tan(Math.PI / safeCount));
+    const maxRadius = isSmall ? 195 : 320;
+    const minRadius = isSmall ? 130 : 185;
+    const radius = Math.max(minRadius, Math.min(maxRadius, idealRadius));
+    return { cardW, cardH, radius };
+  }
+
+  function spinCylinder3D(items, isVetoReroll = false) {
+    if (spinning || items.length < 2) return;
+    const candidates = items.filter((m) => !excludedIds.has(m.id));
+    const pool = candidates.length > 0 ? candidates : items;
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const targetIdx = items.findIndex((m) => m.id === target.id);
+    if (targetIdx < 0) return;
+
+    spinning = true;
+    selectedMovie = null;
+
+    const stepDeg = 360 / items.length;
+    const targetModAngle = -targetIdx * stepDeg;
+    const extraTurns = (3 + Math.floor(Math.random() * 2)) * 360;
+    const startAngle = currentAngle;
+    const currentMod = ((startAngle % 360) + 360) % 360;
+    const wantedMod = ((targetModAngle % 360) + 360) % 360;
+    let delta = wantedMod - currentMod;
+    if (delta > 0) delta -= 360;
+    const endAngle = startAngle - extraTurns + delta;
+
+    const duration = isVetoReroll ? 2900 : 3200;
+    const startTime = performance.now();
+
+    const ringEl = container.querySelector('#jar-ring-3d');
+    const spinBtn = container.querySelector('#jar-spin-btn');
+    if (spinBtn) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = isVetoReroll ? 'Tirage définitif en cours…' : 'Le bocal 3D tourne…';
+    }
+
+    function easeOutQuint(t) {
+      return 1 - Math.pow(1 - t, 5);
+    }
+
+    function tick(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = easeOutQuint(t);
+      currentAngle = startAngle + (endAngle - startAngle) * eased;
+      if (ringEl) {
+        ringEl.style.setProperty('--ring-angle', `${currentAngle.toFixed(2)}deg`);
+      }
+      if (t < 1) {
+        spinRaf = requestAnimationFrame(tick);
+      } else {
+        spinning = false;
+        selectedMovie = target;
+        render();
+      }
+    }
+
+    spinRaf = requestAnimationFrame(tick);
+  }
+
+  function handleVeto(items) {
+    if (spinning || !selectedMovie || !store.canUseVetoTonight()) return;
+    excludedIds.add(selectedMovie.id);
+    store.consumeVeto();
+    vetoFlipping = true;
+    render();
+    showToast(`Jeton Veto utilisé ! « ${selectedMovie.title} » est écarté pour ce soir.`);
+
+    setTimeout(() => {
+      vetoFlipping = false;
+      spinCylinder3D(items, true);
+    }, 820);
+  }
+
+  function render() {
+    const jarItems = store.getJarMovies(activeJar);
+    const ringItems = jarItems.slice(0, 12);
+    hydrateMovieList(ringItems);
+
+    const { cardW, cardH, radius } = computeRingGeometry(ringItems.length);
+    const stepDeg = ringItems.length > 0 ? 360 / ringItems.length : 0;
+    const canVeto = store.canUseVetoTonight();
+
+    // Local matches when user types in quick-add bar
+    const q = searchQuery.trim().toLowerCase();
+    const localSuggestions = q.length >= 2
+      ? store.getAllKnownMovies()
+        .filter((m) => m.title.toLowerCase().includes(q) || (m.originalTitle || '').toLowerCase().includes(q))
+        .slice(0, 6)
+      : [];
+
+    const addJarTarget = activeJar === 'all' ? 'must' : activeJar;
+
+    container.innerHTML = `
+      <div class="view-enter">
+        <span class="eyebrow">✦ Votre Watchlist à deux · Carrousel 3D</span>
+        <h1 class="display-title">Les Bocaux à Envies &amp; le <em>Jeton Veto</em></h1>
+        <p class="lead-copy">
+          Glissez vos idées cinéma dans le bon bocal au fil de la semaine. Le soir venu, faites tourner l'anneau 3D — avec un seul jeton Veto par soirée pour éviter de relancer quinze fois.
+        </p>
+
+        <div class="jar-tabs" role="tablist" aria-label="Filtrer par bocal">
+          ${JAR_META.map((j) => {
+            const count = store.getJarMovies(j.id).length;
+            return `
+              <button type="button" role="tab" aria-selected="${activeJar === j.id}" class="filter-chip ${activeJar === j.id ? 'is-active' : ''}" data-jar-tab="${j.id}">
+                <span>${j.icon} ${escapeHtml(j.label)}</span>
+                <span class="tabular" style="opacity:0.75">(${count})</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <section class="jar-wheel-panel" aria-label="Roue cylindrique 3D du bocal">
+          ${ringItems.length >= 2 ? `
+            <div class="jar-stage-3d">
+              <span class="jar-stage-pointer">▼ Sélection du soir</span>
+              <div
+                id="jar-ring-3d"
+                class="jar-ring-3d"
+                style="--ring-card-w:${cardW}px; --ring-card-h:${cardH}px; --ring-radius:${radius}px; --ring-angle:${currentAngle.toFixed(2)}deg;"
+              >
+                ${ringItems.map((m, idx) => `
+                  <div class="jar-ring-item ${selectedMovie && selectedMovie.id === m.id ? 'is-selected' : ''}" style="--item-angle:${(idx * stepDeg).toFixed(2)}deg;">
+                    <div class="jar-ring-card" data-open-movie="${escapeHtml(m.id)}" role="button" tabindex="0">
+                      <img src="${escapeHtml(getInitialPosterUrl(m))}" data-poster-id="${escapeHtml(m.id)}" alt="${escapeHtml(m.title)}" />
+                      <div class="jar-ring-card__cap">${escapeHtml(m.title)}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="jar-wheel-controls">
+              <button type="button" id="jar-spin-btn" class="btn btn-primary btn-lg" ${spinning ? 'disabled' : ''}>
+                ${selectedMovie ? 'Relancer le bocal 3D ✦' : 'Tirer notre film du soir ✦'}
+              </button>
+            </div>
+
+            <div class="veto-bar">
+              <div class="veto-coin-stage" aria-hidden="true">
+                <div class="veto-coin-3d ${vetoFlipping ? 'is-spinning' : (!canVeto ? 'is-spent' : '')}">
+                  <div class="veto-coin__face veto-coin__face--front">
+                    <strong>VETO</strong>
+                    <span>×1 SOIR</span>
+                  </div>
+                  <div class="veto-coin__face veto-coin__face--back">
+                    <span>VETO<br/>GRILLÉ</span>
+                  </div>
+                </div>
+              </div>
+              <div style="text-align:left;max-width:340px">
+                <strong style="display:block;font-size:0.9rem">
+                  ${canVeto ? '1 Jeton Veto doré disponible ce soir' : 'Jeton Veto déjà utilisé ce soir'}
+                </strong>
+                <span style="font-size:0.8rem;color:var(--text-secondary)">
+                  ${canVeto
+                    ? 'Si le tirage ne lui plaît vraiment pas, elle peut griller ce jeton pour relancer une unique fois.'
+                    : 'Zéro retour en arrière, c\'est la règle ! Le jeton se recharge demain.'}
+                </span>
+              </div>
+              ${canVeto && selectedMovie ? `
+                <button type="button" id="jar-use-veto" class="btn btn-secondary btn-sm">Utiliser le Veto ✦</button>
+              ` : (!canVeto ? `
+                <button type="button" id="jar-reset-veto" class="btn btn-ghost btn-sm" title="Recharger le jeton">Recharger</button>
+              ` : '')}
+            </div>
+          ` : `
+            <p class="lead-copy" style="text-align:center">Ajoutez au moins 2 films dans ce bocal pour faire tourner la roue 3D !</p>
+          `}
+
+          ${selectedMovie ? `
+            <div class="inline-banner" style="width:100%;max-width:740px;margin:4px 0 0">
+              <div>
+                <strong style="font-family:var(--font-display);font-size:1.25rem;display:block">🎬 ${escapeHtml(selectedMovie.title)}</strong>
+                <span style="font-size:0.86rem;color:var(--text-secondary)">
+                  ${formatDuration(selectedMovie.duration)} · Fin à <strong>${computeEndTime(selectedMovie.duration).formatted}</strong> — ${escapeHtml(selectedMovie.whyTonight)}
+                </span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" id="jar-watch-selected" class="btn btn-primary btn-sm">On regarde ça !</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(selectedMovie.id)}">Bande-annonce</button>
+              </div>
+            </div>
+          ` : ''}
+        </section>
+
+        <section aria-label="Ajouter un film au bocal">
+          <h2 class="section-heading">Ajouter un film dans vos bocaux</h2>
+          <p class="lead-copy">Cherchez dans nos 86 pépites ou appuyez sur « Recherche mondiale » pour trouver n'importe quel film vu sur TikTok / Instagram.</p>
+          <form id="jar-search-form" class="search-bar">
+            <div class="search-input-wrap">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="jar-search-input" class="search-input" type="search" value="${escapeHtml(searchQuery)}" placeholder="Ex. Titanic, Ratatouille, Dune, Harry Potter…" autocomplete="off" />
+            </div>
+            <button type="submit" class="btn btn-secondary" ${liveLoading ? 'disabled' : ''}>
+              ${liveLoading ? 'Recherche…' : 'Recherche mondiale'}
+            </button>
+          </form>
+
+          ${(localSuggestions.length > 0 || liveResults.length > 0) ? `
+            <div class="chip-row" style="margin-bottom:20px">
+              ${[...localSuggestions, ...liveResults.filter((lr) => !localSuggestions.some((ls) => ls.title.toLowerCase() === lr.title.toLowerCase()))]
+                .slice(0, 8)
+                .map((m) => {
+                  const already = store.isInJar(m.id);
+                  return `
+                    <button type="button" class="filter-chip ${already ? 'is-active' : ''}" data-quick-add="${escapeHtml(m.id)}" data-is-live="${m.isLive ? '1' : '0'}">
+                      <span>${already ? '✓' : '+'} ${escapeHtml(m.title)} (${m.year})</span>
+                    </button>
+                  `;
+                }).join('')}
+            </div>
+          ` : ''}
+        </section>
+
+        <section style="margin-top:18px" aria-label="Contenu du bocal">
+          <h2 class="section-heading">Dans ce bocal (${jarItems.length})</h2>
+          ${jarItems.length === 0 ? `
+            <p class="lead-copy">Ce bocal est encore vide — utilisez la barre ci-dessus ou cliquez sur le cœur ♡ sur n'importe quelle affiche.</p>
+          ` : `
+            <div class="catalog-grid">
+              ${jarItems.map((m) => `
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  ${renderPosterCardHTML(m, { inJar: true })}
+                  <select class="filter-chip" style="width:100%;justify-content:center" data-move-jar="${escapeHtml(m.id)}" aria-label="Changer de bocal pour ${escapeHtml(m.title)}">
+                    ${JAR_META.filter((j) => j.id !== 'all').map((j) => `
+                      <option value="${j.id}" ${m._jar === j.id ? 'selected' : ''}>${j.icon} ${escapeHtml(j.label)}</option>
+                    `).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+      </div>
+    `;
+
+    // Bind events
+    container.querySelectorAll('[data-jar-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeJar = btn.dataset.jarTab;
+        selectedMovie = null;
+        currentAngle = 0;
+        render();
+      });
+    });
+
+    const spinBtn = container.querySelector('#jar-spin-btn');
+    if (spinBtn) spinBtn.addEventListener('click', () => spinCylinder3D(ringItems, false));
+
+    const vetoBtn = container.querySelector('#jar-use-veto');
+    if (vetoBtn) vetoBtn.addEventListener('click', () => handleVeto(ringItems));
+
+    const resetVetoBtn = container.querySelector('#jar-reset-veto');
+    if (resetVetoBtn) {
+      resetVetoBtn.addEventListener('click', () => {
+        store.resetVeto();
+        excludedIds.clear();
+        showToast('Jeton Veto rechargé pour ce soir.');
+        render();
+      });
+    }
+
+    const watchSelected = container.querySelector('#jar-watch-selected');
+    if (watchSelected && selectedMovie) {
+      watchSelected.addEventListener('click', () => celebrateMovie(selectedMovie, 'Tiré au sort dans votre Bocal 3D !'));
+    }
+
+    const searchInput = container.querySelector('#jar-search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        if (searchQuery.trim().length < 2) liveResults = [];
+        render();
+        const fresh = container.querySelector('#jar-search-input');
+        if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
+      });
+    }
+
+    const searchForm = container.querySelector('#jar-search-form');
+    if (searchForm) {
+      searchForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (searchQuery.trim().length < 2) return;
+        liveLoading = true;
+        render();
+        try {
+          liveResults = await searchLiveMovies(searchQuery);
+          if (liveResults.length === 0) showToast('Aucun film trouvé en ligne pour cette recherche.');
+        } catch {
+          showToast('Recherche en ligne indisponible hors connexion.');
+        } finally {
+          liveLoading = false;
+          render();
+        }
+      });
+    }
+
+    container.querySelectorAll('[data-quick-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.quickAdd;
+        const movie = localSuggestions.find((m) => m.id === id) || liveResults.find((m) => m.id === id);
+        if (!movie) return;
+        store.addToJar(movie, addJarTarget);
+        showToast(`« ${movie.title} » ajouté à votre bocal !`);
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-move-jar]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const m = store.findMovieById(sel.dataset.moveJar);
+        if (m) {
+          store.addToJar(m, sel.value);
+          showToast(`Déplacé vers le bocal « ${JAR_META.find((j) => j.id === sel.value)?.label || sel.value} »`);
+          render();
+        }
+      });
+    });
+  }
+
+  render();
+
+  return () => {
+    if (spinRaf) cancelAnimationFrame(spinRaf);
+  };
+}
