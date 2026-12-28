@@ -12,41 +12,75 @@ export const PLATFORMS = [
 ];
 
 export const MOOD_META = {
-  plaid: {
-    id: 'plaid',
-    label: 'Sous le plaid',
-    emoji: '🛋️',
-    sub: 'Cosy, lumineux, doux et zéro prise de tête'
-  },
   rire: {
     id: 'rire',
-    label: 'Rire pour de vrai',
+    label: 'Rire & Bonne humeur',
     emoji: '😂',
-    sub: 'Comédies malignes, répliques cultes et bonne humeur'
-  },
-  twist: {
-    id: 'twist',
-    label: 'Suspense & Plot-twist',
-    emoji: '🧩',
-    sub: 'Enquêtes ciselées, braquages et retournements de cerveau'
+    sub: 'Comédies cultes, humour malin et zéro prise de tête',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.30), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
   },
   romance: {
     id: 'romance',
-    label: 'Papillons & Romance',
-    emoji: '✨',
-    sub: 'Alchimie réelle, charme et histoires qui restent en tête'
+    label: 'Romance & Alchimie',
+    emoji: '💕',
+    sub: 'Histoires d’amour, rom-coms, charme et papillons',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.34), rgba(192, 76, 253, 0.14) 56%, transparent 80%)'
   },
-  voyage: {
-    id: 'voyage',
-    label: 'Grand Voyage & Magie',
+  doudou: {
+    id: 'doudou',
+    label: 'Doudou & Feel-Good',
+    emoji: '🛋️',
+    sub: 'Réconfortant, chaleureux, on finit avec le sourire',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(46, 230, 197, 0.28), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
+  },
+  twist: {
+    id: 'twist',
+    label: 'Enquête & Plot-Twist',
+    emoji: '🧩',
+    sub: 'Polars, mystères type Cluedo et retournements de cerveau',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.36), rgba(56, 189, 248, 0.14) 56%, transparent 80%)'
+  },
+  action: {
+    id: 'action',
+    label: 'Action & Adrénaline',
+    emoji: '💥',
+    sub: 'Rythme intense, braquages, espionnage et grand spectacle',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(244, 63, 94, 0.32), rgba(124, 92, 255, 0.14) 56%, transparent 80%)'
+  },
+  scifi: {
+    id: 'scifi',
+    label: 'SF & Univers Fantastiques',
     emoji: '🌌',
-    sub: 'Animation sublime, aventure et science-fiction grandiose'
+    sub: 'Espace, magie, boucles temporelles et mondes imaginaires',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(99, 102, 241, 0.36), rgba(46, 230, 197, 0.14) 56%, transparent 80%)'
+  },
+  frisson: {
+    id: 'frisson',
+    label: 'Frisson & Tension',
+    emoji: '👻',
+    sub: 'Suspense nocturne, horreur psychologique, peur sous le plaid',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(168, 85, 247, 0.36), rgba(244, 63, 94, 0.18) 56%, transparent 80%)'
   },
   emotion: {
     id: 'emotion',
-    label: 'Émotion pure',
-    emoji: '🎬',
-    sub: 'Grands films touchants, vibrants et inoubliables'
+    label: 'Grande Émotion & Drame',
+    emoji: '🥺',
+    sub: 'Belles claques humaines et histoires qui marquent',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(139, 92, 246, 0.32), rgba(255, 77, 141, 0.15) 56%, transparent 80%)'
+  },
+  animation: {
+    id: 'animation',
+    label: 'Animation & Magie',
+    emoji: '✨',
+    sub: 'Pixar, Ghibli, Spider-Verse et chefs-d’œuvre visuels',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(45, 212, 191, 0.34), rgba(56, 189, 248, 0.16) 56%, transparent 80%)'
+  },
+  biopic: {
+    id: 'biopic',
+    label: 'Histoire Vraie & Destin',
+    emoji: '🌍',
+    sub: 'Biopics captivants, faits réels incroyables et inspirants',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(59, 130, 246, 0.32), rgba(168, 85, 247, 0.14) 56%, transparent 80%)'
   }
 };
 
@@ -2161,4 +2195,70 @@ export function formatClock(now = new Date()) {
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   return `${hh}h${mm}`;
+}
+
+/**
+ * Evaluates how strongly a movie (curated or infinite catalog) matches any of the 10 Mood 3-clics categories.
+ * Returns 2 for primary match, 1 for secondary match, 0 for no match.
+ */
+export function matchMovieCategory(movie, moodId) {
+  if (!movie || !moodId) return 0;
+  const moods = Array.isArray(movie.moods) ? movie.moods : [];
+  const genresStr = (Array.isArray(movie.genres) ? movie.genres : []).join(' ').toLowerCase();
+  const pitchStr = String(movie.pitch || '').toLowerCase();
+  const isAnim = movie.vibe === 'animation' || genresStr.includes('animation');
+
+  switch (moodId) {
+    case 'rire':
+      if (moods[0] === 'rire' || genresStr.includes('comédie française') || genresStr.includes('comédie absurde') || genresStr.includes('comédie policière')) return 2;
+      if (moods.includes('rire') || (genresStr.includes('comédie') && !genresStr.includes('dramatique') && !genresStr.includes('noire'))) return 1;
+      return 0;
+
+    case 'romance':
+      if (moods[0] === 'romance' || genresStr.includes('romance') || genresStr.includes('romantique')) return 2;
+      if (moods.includes('romance')) return 1;
+      return 0;
+
+    case 'doudou':
+      if (movie.isHorror || movie.feelGood === false) return 0;
+      if (moods[0] === 'plaid' || moods[0] === 'doudou' || genresStr.includes('feel-good') || genresStr.includes('cosy') || genresStr.includes('famille')) return 2;
+      if (moods.includes('plaid') || moods.includes('doudou') || (movie.feelGood && (genresStr.includes('comédie') || genresStr.includes('poétique')))) return 1;
+      return 0;
+
+    case 'twist':
+      if (genresStr.includes('enquête') || genresStr.includes('mystère') || genresStr.includes('braquage') || genresStr.includes('policier') || genresStr.includes('judiciaire') || moods[0] === 'twist') return 2;
+      if (moods.includes('twist') || genresStr.includes('thriller')) return 1;
+      return 0;
+
+    case 'action':
+      if (genresStr.includes('action') || genresStr.includes('espionnage') || genresStr.includes('super-héros') || genresStr.includes('péplum') || genresStr.includes('braquage') || genresStr.includes('grand spectacle')) return 2;
+      if (genresStr.includes('aventure') && !isAnim) return 1;
+      return 0;
+
+    case 'scifi':
+      if (genresStr.includes('science-fiction') || genresStr.includes('sf') || genresStr.includes('fantastique') || genresStr.includes('fantaisie') || genresStr.includes('boucle temporelle')) return 2;
+      if (moods.includes('scifi')) return 1;
+      return 0;
+
+    case 'frisson':
+      if (movie.isHorror || genresStr.includes('horreur') || genresStr.includes('épouv') || genresStr.includes('thriller psychologique') || genresStr.includes('satirique') || genresStr.includes('enquête intense')) return 2;
+      if (genresStr.includes('thriller') && !movie.feelGood) return 1;
+      return 0;
+
+    case 'emotion':
+      if (moods[0] === 'emotion' || genresStr.includes('drame') || genresStr.includes('émotion')) return 2;
+      if (moods.includes('emotion')) return 1;
+      return 0;
+
+    case 'animation':
+      return isAnim ? 2 : 0;
+
+    case 'biopic':
+      if (genresStr.includes('biographie') || genresStr.includes('biopic') || genresStr.includes('historique') || genresStr.includes('inspirant') || genresStr.includes('sport') || genresStr.includes('histoire') || pitchStr.includes('histoire vraie')) return 2;
+      if (moods.includes('biopic')) return 1;
+      return 0;
+
+    default:
+      return moods.includes(moodId) ? 2 : 0;
+  }
 }

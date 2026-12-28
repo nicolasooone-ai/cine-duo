@@ -1,71 +1,153 @@
 // ============================================================================
-// CinéDuo — Mode 1 : Diagnostic d'Humeur en 3 Clics + Podium 3D & Destin 3D
+// CinéDuo — Mode 1 : Mood 3 Clics (10 Envies · 4 Tons · 5 Formats) + Destin 3D
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js';
+import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js';
 import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
 import { getFilteredMovies } from '../services/state.js';
 import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
 
-const TIME_OPTIONS = [
-  { id: 'short', emoji: '⚡', title: 'Court & efficace', sub: 'Moins d\'1h45, parfait si la journée était longue', refDur: 98 },
-  { id: 'medium', emoji: '🍿', title: 'Format cinéma idéal', sub: 'Entre 1h45 et 2h15, le juste milieu', refDur: 118 },
-  { id: 'epic', emoji: '🏔️', title: 'Grande fresque', sub: 'Plus de 2h10 pour vraiment plonger dans un monde', refDur: 150 },
-  { id: 'any', emoji: '🌙', title: 'Peu importe la durée', sub: 'Tant que le film est excellent', refDur: 115 }
+export const TONE_OPTIONS = [
+  {
+    id: 'fun',
+    emoji: '🍿',
+    title: 'Fun, fluide & cerveau posé',
+    sub: 'Divertissant tout de suite, rythmé et facile à suivre',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.30), rgba(46, 230, 197, 0.12) 56%, transparent 80%)'
+  },
+  {
+    id: 'malin',
+    emoji: '🧠',
+    title: 'Malin, captivant & scotchant',
+    sub: 'Un scénario béton où personne ne regarde son téléphone',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.34), rgba(56, 189, 248, 0.14) 56%, transparent 80%)'
+  },
+  {
+    id: 'doux',
+    emoji: '💫',
+    title: 'Doux, esthétique & enveloppant',
+    sub: 'Belle image, bande-son canon et vraie atmosphère',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.32), rgba(168, 85, 247, 0.14) 56%, transparent 80%)'
+  },
+  {
+    id: 'intense',
+    emoji: '🔥',
+    title: 'Intense & claque cinéma',
+    sub: 'Fort, marquant, on en reparle encore après le générique',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(244, 63, 94, 0.32), rgba(124, 92, 255, 0.16) 56%, transparent 80%)'
+  }
 ];
 
-const VIBE_OPTIONS = [
-  { id: 'recent', emoji: '✨', title: 'Récent & moderne', sub: 'Rythme actuel, image léchée (2013–2026)' },
-  { id: 'classic', emoji: '🎞️', title: 'Pépite culte', sub: 'Classiques indémodables à voir ou revoir' },
-  { id: 'animation', emoji: '🎨', title: 'Animation & magie', sub: 'Ghibli, Pixar, chefs-d\'œuvre visuels' },
-  { id: 'surprise', emoji: '🎲', title: 'Surprends-nous !', sub: 'Tout mélanger dans le catalogue infini' }
+export const FORMAT_OPTIONS = [
+  {
+    id: 'short-modern',
+    emoji: '⚡',
+    title: 'Court & récent',
+    sub: 'Moins d\'1h48 · sorties modernes (2017–2026)',
+    refDur: 98,
+    aura: 'radial-gradient(circle at 20% 18%, rgba(46, 230, 197, 0.30), rgba(56, 189, 248, 0.12) 56%, transparent 80%)'
+  },
+  {
+    id: 'modern',
+    emoji: '🎬',
+    title: 'Grand film moderne',
+    sub: 'Les meilleures pépites récentes (2016–2026, toutes durées)',
+    refDur: 124,
+    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.34), rgba(255, 77, 141, 0.12) 56%, transparent 80%)'
+  },
+  {
+    id: 'classic',
+    emoji: '🏆',
+    title: 'Classique culte immanquable',
+    sub: 'Valeurs sûres légendaires d\'avant 2016 à voir ou revoir',
+    refDur: 118,
+    aura: 'radial-gradient(circle at 20% 18%, rgba(168, 85, 247, 0.32), rgba(56, 189, 248, 0.12) 56%, transparent 80%)'
+  },
+  {
+    id: 'short-any',
+    emoji: '⏱️',
+    title: 'Format court avant tout',
+    sub: 'Moins d\'1h45 peu importe l\'année, pour ne pas finir tard',
+    refDur: 96,
+    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.32), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
+  },
+  {
+    id: 'best',
+    emoji: '🎲',
+    title: 'Peu importe : les 3 meilleurs !',
+    sub: 'Aucune limite de date ou de durée, 100 % affinité',
+    refDur: 115,
+    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.32), rgba(124, 92, 255, 0.14) 56%, transparent 80%)'
+  }
 ];
 
 /**
- * Pure weighted scoring algorithm returning top 3 matched movies with percentage affinity.
+ * Pure weighted scoring algorithm across the 10 refined Mood categories, 4 sofa tones, and 5 formats.
  */
 export function scoreMoviesForMood(movies, answers) {
-  const { mood = 'plaid', time = 'any', vibe = 'surprise' } = answers || {};
+  const { mood = 'doudou', tone = 'fun', format = 'best' } = answers || {};
   const list = Array.isArray(movies) ? movies : [];
 
   const scored = list.map((movie) => {
-    let score = 40;
-
-    const mMoods = Array.isArray(movie.moods) ? movie.moods : [];
-    if (mMoods[0] === mood) score += 38;
-    else if (mMoods.includes(mood)) score += 26;
-
+    let score = 30;
+    const genresStr = (Array.isArray(movie.genres) ? movie.genres : []).join(' ').toLowerCase();
     const dur = movie.duration || 110;
-    if (time === 'short') {
-      if (dur <= 105) score += 16;
-      else if (dur <= 115) score += 7;
+    const yr = movie.year || 2015;
+    const rating = movie.rating || 7.2;
+
+    // 1. Category Match (strongest discriminator)
+    const catLevel = matchMovieCategory(movie, mood);
+    if (catLevel === 2) score += 44;
+    else if (catLevel === 1) score += 26;
+    else score -= 22;
+
+    // 2. Sofa Tone Match (Clic 2)
+    if (tone === 'fun') {
+      if (movie.feelGood) score += 12;
+      if (genresStr.includes('comédie') || genresStr.includes('action') || genresStr.includes('aventure')) score += 8;
+      if (dur <= 122) score += 6;
+      if (!movie.feelGood && genresStr.includes('drame')) score -= 10;
+    } else if (tone === 'malin') {
+      if (genresStr.includes('enquête') || genresStr.includes('mystère') || genresStr.includes('thriller') || genresStr.includes('braquage') || genresStr.includes('science-fiction') || genresStr.includes('boucle')) score += 14;
+      if (rating >= 7.8) score += 8;
+    } else if (tone === 'doux') {
+      if (movie.feelGood) score += 10;
+      if (genresStr.includes('poétique') || genresStr.includes('romance') || genresStr.includes('musique') || genresStr.includes('animation') || genresStr.includes('esthétique') || genresStr.includes('cosy')) score += 12;
+      if (movie.isHorror) score -= 18;
+    } else if (tone === 'intense') {
+      if (rating >= 8.0) score += 12;
+      if (dur >= 115) score += 6;
+      if (genresStr.includes('thriller') || genresStr.includes('drame') || genresStr.includes('épopée') || genresStr.includes('action') || genresStr.includes('horreur') || genresStr.includes('tension')) score += 10;
+    }
+
+    // 3. Format & Era Match (Clic 3)
+    if (format === 'short-modern') {
+      if (dur <= 108) score += 15;
+      else if (dur <= 118) score += 4;
+      else score -= 16;
+      if (yr >= 2017) score += 14;
+      else if (yr >= 2013) score += 4;
+      else score -= 10;
+    } else if (format === 'modern') {
+      if (yr >= 2016) score += 16;
+      else if (yr >= 2013) score += 5;
       else score -= 12;
-    } else if (time === 'medium') {
-      if (dur >= 100 && dur <= 135) score += 14;
-      else score += 4;
-    } else if (time === 'epic') {
-      if (dur >= 130) score += 16;
-      else if (dur >= 115) score += 6;
-      else score -= 8;
+    } else if (format === 'classic') {
+      if (yr <= 2015) score += 16;
+      else score -= 12;
+    } else if (format === 'short-any') {
+      if (dur <= 105) score += 18;
+      else if (dur <= 114) score += 6;
+      else score -= 18;
     } else {
       score += 10;
     }
 
-    if (vibe === 'surprise') {
-      score += 8;
-    } else if (movie.vibe === vibe) {
-      score += 15;
-    } else if (vibe === 'recent' && movie.year >= 2013) {
-      score += 10;
-    } else if (vibe === 'classic' && movie.year < 2013) {
-      score += 10;
-    } else {
-      score -= 4;
-    }
+    // 4. Quality boost
+    score += Math.round((rating - 6.6) * 4);
 
-    score += Math.round(((movie.rating || 7.2) - 6.5) * 4);
-    const pct = Math.min(99, Math.max(68, Math.round(score)));
-    return { movie, score, pct };
+    const pct = Math.min(99, Math.max(66, Math.round(score)));
+    return { movie, score, pct, catLevel };
   });
 
   scored.sort((a, b) => b.score - a.score || (b.movie.rating || 0) - (a.movie.rating || 0));
@@ -73,12 +155,18 @@ export function scoreMoviesForMood(movies, answers) {
 }
 
 export function renderMoodView(container, ctx) {
-  const { state, filteredMovies, store, celebrateMovie, resetFilters } = ctx;
+  const { state, filteredMovies, store, celebrateMovie, resetFilters, initialMood, clearInitialMood } = ctx;
   const herName = state.couple.herName;
 
+  const hasInitial = Boolean(initialMood && MOOD_META[initialMood]);
+
   const session = {
-    step: 0,
-    answers: { mood: null, time: null, vibe: null },
+    step: hasInitial ? 1 : 0, // 0: mood (10), 1: tone (4), 2: format (5), 3: podium
+    answers: {
+      mood: hasInitial ? initialMood : null,
+      tone: null,
+      format: null
+    },
     podium: [],
     destinyWinnerId: null,
     orbiting: false,
@@ -87,29 +175,37 @@ export function renderMoodView(container, ctx) {
     seenIds: new Set()
   };
 
+  if (hasInitial) {
+    loadFreshInfinitePool(initialMood);
+    if (clearInitialMood) clearInitialMood();
+  }
+
   let orbitTimer = null;
 
   function getActivePool() {
-    if (!session.useInfinite) {
-      return filteredMovies.length >= 3 ? filteredMovies : store.getAllKnownMovies();
-    }
-    const combined = getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies;
-    return combined.length >= 3 ? combined : store.getAllKnownMovies();
+    const rawState = store.getState();
+    // If user explicitly asked for "Frisson & Tension", allow horror/dark thrillers!
+    const effectiveState = session.answers.mood === 'frisson'
+      ? { ...rawState, filters: { ...rawState.filters, noHorror: false, feelGoodOnly: false } }
+      : rawState;
+
+    const source = session.useInfinite ? getAllInfiniteMovies() : store.getAllKnownMovies();
+    const { movies } = getFilteredMovies(source, effectiveState, new Date(), { allowUnknownPlatforms: session.useInfinite });
+    return movies.length >= 3 ? movies : source;
   }
 
   function computePodium() {
     const basePool = getActivePool();
     const unseen = basePool.filter((m) => !session.seenIds.has(m.id));
-    const pool = unseen.length >= 6 ? unseen : basePool;
+    const pool = unseen.length >= 8 ? unseen : basePool;
 
     if (pool.length >= 6) {
-      const topRanked = pool
-        .map((m) => ({ m, r: scoreMoviesForMood([m], session.answers)[0] }))
-        .sort((a, b) => (b.r.score + Math.random() * 8) - (a.r.score + Math.random() * 8))
-        .slice(0, 3)
-        .map((x) => x.r);
-      topRanked.sort((a, b) => b.pct - a.pct);
-      session.podium = topRanked;
+      const ranked = pool
+        .map((m) => scoreMoviesForMood([m], session.answers)[0])
+        .sort((a, b) => (b.score + Math.random() * 6) - (a.score + Math.random() * 6))
+        .slice(0, 3);
+      ranked.sort((a, b) => b.pct - a.pct);
+      session.podium = ranked;
     } else {
       session.podium = scoreMoviesForMood(pool, session.answers);
     }
@@ -137,56 +233,49 @@ export function renderMoodView(container, ctx) {
     ` : '';
 
     if (session.step < 3) {
+      const selectedMoodObj = session.answers.mood ? MOOD_META[session.answers.mood] : null;
       const stepTitles = [
         {
-          eyebrow: 'Étape 1 / 3 · L\'ambiance',
-          title: `Quelle est l'énergie ${herName === 'Elle' ? 'de ce soir' : `de ${herName} ce soir`} ?`,
-          sub: 'Choisissez au feeling — on pioche dans tout le catalogue mondial.'
+          eyebrow: 'Clic 1 / 3 · L\'envie précise',
+          title: `Qu'est-ce qui ferait plaisir ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
+          sub: '10 catégories claires et sans fourre-tout — choisissez ce qui vous appelle vraiment.'
         },
         {
-          eyebrow: 'Étape 2 / 3 · Le timing',
-          title: 'Combien de temps devant vous ?',
-          sub: 'On calcule en direct à quelle heure le générique de fin tombera.'
+          eyebrow: `Clic 2 / 3 · ${selectedMoodObj ? `${selectedMoodObj.emoji} ${selectedMoodObj.label}` : 'Le ton'}`,
+          title: 'Quel état d\'esprit sur le canapé ?',
+          sub: 'Pour viser juste entre un film léger qui coule tout seul et une vraie claque cinéma.'
         },
         {
-          eyebrow: 'Étape 3 / 3 · La touche finale',
-          title: 'Plutôt quelle couleur de cinéma ?',
-          sub: 'Dernier clic avant votre podium personnalisé de 3 pépites.'
+          eyebrow: 'Clic 3 / 3 · Format & époque',
+          title: 'Plutôt quel format pour finir la soirée ?',
+          sub: 'Dernier clic avant votre podium 3D sur-mesure.'
         }
       ][session.step];
 
-      const moodAuras = {
-        plaid: 'var(--aura-amber)',
-        rire: 'var(--aura-coral)',
-        twist: 'var(--aura-mint)',
-        romance: 'var(--aura-rose)',
-        voyage: 'radial-gradient(circle at 22% 18%, rgba(120, 191, 255, 0.30), rgba(167, 139, 250, 0.12) 55%, transparent 80%)',
-        emotion: 'var(--aura-amber)'
-      };
       let gridHtml = '';
       if (session.step === 0) {
         gridHtml = Object.values(MOOD_META).map((m) => `
-          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" style="--choice-aura:${moodAuras[m.id] || 'var(--aura-amber)'}" data-pick-mood="${m.id}">
+          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" style="--choice-aura:${m.aura}" data-pick-mood="${m.id}">
             <span class="mood-choice-emoji">${m.emoji}</span>
             <span class="mood-choice-title">${escapeHtml(m.label)}</span>
             <span class="mood-choice-sub">${escapeHtml(m.sub)}</span>
           </button>
         `).join('');
       } else if (session.step === 1) {
-        gridHtml = TIME_OPTIONS.map((t) => `
-          <button type="button" class="mood-choice-card ${session.answers.time === t.id ? 'is-selected' : ''}" data-pick-time="${t.id}">
+        gridHtml = TONE_OPTIONS.map((t) => `
+          <button type="button" class="mood-choice-card ${session.answers.tone === t.id ? 'is-selected' : ''}" style="--choice-aura:${t.aura}" data-pick-tone="${t.id}">
             <span class="mood-choice-emoji">${t.emoji}</span>
             <span class="mood-choice-title">${escapeHtml(t.title)}</span>
             <span class="mood-choice-sub">${escapeHtml(t.sub)}</span>
-            <span class="mood-choice-meta">≈ Fin vers ${computeEndTime(t.refDur).formatted} si lancé maintenant</span>
           </button>
         `).join('');
       } else {
-        gridHtml = VIBE_OPTIONS.map((v) => `
-          <button type="button" class="mood-choice-card ${session.answers.vibe === v.id ? 'is-selected' : ''}" data-pick-vibe="${v.id}">
-            <span class="mood-choice-emoji">${v.emoji}</span>
-            <span class="mood-choice-title">${escapeHtml(v.title)}</span>
-            <span class="mood-choice-sub">${escapeHtml(v.sub)}</span>
+        gridHtml = FORMAT_OPTIONS.map((f) => `
+          <button type="button" class="mood-choice-card ${session.answers.format === f.id ? 'is-selected' : ''}" style="--choice-aura:${f.aura}" data-pick-format="${f.id}">
+            <span class="mood-choice-emoji">${f.emoji}</span>
+            <span class="mood-choice-title">${escapeHtml(f.title)}</span>
+            <span class="mood-choice-sub">${escapeHtml(f.sub)}</span>
+            <span class="mood-choice-meta">≈ Fin vers ${computeEndTime(f.refDur).formatted} si lancé maintenant</span>
           </button>
         `).join('');
       }
@@ -209,7 +298,7 @@ export function renderMoodView(container, ctx) {
           </div>
 
           <div class="mood-step-card">
-            <span class="eyebrow">${stepTitles.eyebrow}</span>
+            <span class="eyebrow">${escapeHtml(stepTitles.eyebrow)}</span>
             <h1 class="display-title">${escapeHtml(stepTitles.title)}</h1>
             <p class="lead-copy">${escapeHtml(stepTitles.sub)}</p>
             <div class="mood-options-grid">${gridHtml}</div>
@@ -222,14 +311,15 @@ export function renderMoodView(container, ctx) {
     }
 
     const rankLabels = ['#1 Coup de cœur absolu', '#2 L\'alternative idéale', '#3 La pépite surprise'];
-    const chosenMood = MOOD_META[session.answers.mood]?.label || 'Sur-mesure';
+    const chosenMood = MOOD_META[session.answers.mood];
+    const chosenTone = TONE_OPTIONS.find((t) => t.id === session.answers.tone);
 
     container.innerHTML = `
       <div class="view-enter">
         ${tightWarning}
         <div class="mood-header">
           <div>
-            <span class="eyebrow">✦ Podium du soir · ${escapeHtml(chosenMood)}</span>
+            <span class="eyebrow">${chosenMood ? `${chosenMood.emoji} ${escapeHtml(chosenMood.label)}` : '✦ Sur-mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
             <h1 class="section-heading" style="margin-top:8px">Vos 3 meilleures options ce soir</h1>
             <p class="lead-copy">Cliquez sur une affiche pour la bande-annonce, ou laissez le Destin 3D trancher entre les trois.</p>
           </div>
@@ -243,7 +333,7 @@ export function renderMoodView(container, ctx) {
             <button type="button" id="mood-reroll-btn" class="btn btn-secondary" ${session.loadingMore ? 'disabled' : ''}>
               ${session.loadingMore ? 'Chargement…' : '3 autres idées'}
             </button>
-            <button type="button" id="mood-restart-btn" class="btn btn-ghost">Refaire le quiz</button>
+            <button type="button" id="mood-restart-btn" class="btn btn-ghost">Refaire les 3 clics</button>
           </div>
         </div>
 
@@ -287,9 +377,7 @@ export function renderMoodView(container, ctx) {
     if (infBtn) {
       infBtn.addEventListener('click', () => {
         session.useInfinite = !session.useInfinite;
-        if (session.step === 3) {
-          computePodium();
-        }
+        if (session.step === 3) computePodium();
         render();
       });
     }
@@ -300,25 +388,23 @@ export function renderMoodView(container, ctx) {
     container.querySelectorAll('[data-pick-mood]').forEach((btn) => {
       btn.addEventListener('click', () => {
         session.answers.mood = btn.dataset.pickMood;
-        if (session.useInfinite) {
-          loadFreshInfinitePool(session.answers.mood);
-        }
+        if (session.useInfinite) loadFreshInfinitePool(session.answers.mood);
         session.step = 1;
         render();
       });
     });
 
-    container.querySelectorAll('[data-pick-time]').forEach((btn) => {
+    container.querySelectorAll('[data-pick-tone]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        session.answers.time = btn.dataset.pickTime;
+        session.answers.tone = btn.dataset.pickTone;
         session.step = 2;
         render();
       });
     });
 
-    container.querySelectorAll('[data-pick-vibe]').forEach((btn) => {
+    container.querySelectorAll('[data-pick-format]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        session.answers.vibe = btn.dataset.pickVibe;
+        session.answers.format = btn.dataset.pickFormat;
         session.step = 3;
         computePodium();
         render();

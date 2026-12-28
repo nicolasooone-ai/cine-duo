@@ -14,24 +14,30 @@ const FR_WIKI_SUMMARY = 'https://fr.wikipedia.org/api/rest_v1/page/summary/';
 export const INFINITE_CATEGORIES = [
   { id: 'popular', label: '🔥 Populaires', mode: 'top', genre: '' },
   { id: 'top-rated', label: '⭐ Top IMDb', mode: 'imdbRating', genre: '' },
-  { id: 'plaid', label: '🛋️ Cosy & Famille', mode: 'top', genre: 'Family' },
   { id: 'rire', label: '😂 Comédie', mode: 'top', genre: 'Comedy' },
-  { id: 'romance', label: '✨ Romance', mode: 'top', genre: 'Romance' },
-  { id: 'twist', label: '🧩 Thriller & Mystère', mode: 'top', genre: 'Thriller' },
-  { id: 'voyage', label: '🎨 Animation', mode: 'top', genre: 'Animation' },
+  { id: 'romance', label: '💕 Romance', mode: 'top', genre: 'Romance' },
+  { id: 'doudou', label: '🛋️ Doudou & Famille', mode: 'top', genre: 'Family' },
+  { id: 'twist', label: '🧩 Enquête & Mystère', mode: 'top', genre: 'Mystery' },
+  { id: 'action', label: '💥 Action & Aventure', mode: 'top', genre: 'Action' },
   { id: 'scifi', label: '🌌 SF & Fantastique', mode: 'top', genre: 'Sci-Fi' },
-  { id: 'action', label: '⚔️ Action & Aventure', mode: 'top', genre: 'Adventure' },
-  { id: 'emotion', label: '🎬 Drame', mode: 'top', genre: 'Drama' },
+  { id: 'frisson', label: '👻 Frisson & Horreur', mode: 'top', genre: 'Horror' },
+  { id: 'animation', label: '✨ Animation', mode: 'top', genre: 'Animation' },
+  { id: 'emotion', label: '🥺 Drame', mode: 'top', genre: 'Drama' },
+  { id: 'biopic', label: '🌍 Histoires Vraies', mode: 'top', genre: 'Biography' },
   { id: 'curated', label: '💎 Sélection FR (102)', mode: 'local', genre: '' }
 ];
 
 const MOOD_TO_CINEMETA_GENRES = {
-  plaid: ['Family', 'Comedy', 'Adventure'],
   rire: ['Comedy'],
-  twist: ['Thriller', 'Mystery', 'Crime'],
   romance: ['Romance'],
-  voyage: ['Animation', 'Sci-Fi', 'Adventure', 'Fantasy'],
-  emotion: ['Drama', 'Biography']
+  doudou: ['Family', 'Comedy'],
+  twist: ['Mystery', 'Thriller', 'Crime'],
+  action: ['Action', 'Adventure'],
+  scifi: ['Sci-Fi', 'Fantasy'],
+  frisson: ['Horror', 'Thriller'],
+  emotion: ['Drama'],
+  animation: ['Animation'],
+  biopic: ['Biography', 'History']
 };
 
 const GENRE_FR_MAP = {
@@ -59,11 +65,11 @@ const GENRE_FR_MAP = {
 };
 
 const PALETTES = [
-  ['#a84638', '#1b1d2b', '#f2b866'],
-  ['#2b5d85', '#151b2a', '#e8a855'],
-  ['#6a3d78', '#181529', '#f0a672'],
-  ['#2d6b5e', '#141e1d', '#e8c168'],
-  ['#b54563', '#201729', '#f4c078']
+  ['#4c38c9', '#0e1430', '#38bdf8'],
+  ['#c92a76', '#141133', '#c084fc'],
+  ['#1d78a6', '#0c152b', '#2ee6c5'],
+  ['#6d28d9', '#0d1229', '#ff4d8d'],
+  ['#0f766e', '#0c1829', '#7dd3fc']
 ];
 
 // Global deduplicated movie registry (static 102 + infinite streamed movies)
@@ -110,14 +116,18 @@ function parseRuntimeMinutes(val) {
 function inferMoodsFromGenres(rawGenres) {
   const moods = new Set();
   for (const g of rawGenres) {
-    if (g === 'Comedy') { moods.add('rire'); moods.add('plaid'); }
-    if (g === 'Family') moods.add('plaid');
+    if (g === 'Comedy') { moods.add('rire'); moods.add('doudou'); }
+    if (g === 'Family') moods.add('doudou');
     if (g === 'Romance') moods.add('romance');
     if (g === 'Thriller' || g === 'Mystery' || g === 'Crime') moods.add('twist');
-    if (g === 'Animation' || g === 'Sci-Fi' || g === 'Adventure' || g === 'Fantasy') moods.add('voyage');
-    if (g === 'Drama' || g === 'Biography' || g === 'Music') moods.add('emotion');
+    if (g === 'Action' || g === 'Adventure') moods.add('action');
+    if (g === 'Sci-Fi' || g === 'Fantasy') moods.add('scifi');
+    if (g === 'Horror') moods.add('frisson');
+    if (g === 'Animation') moods.add('animation');
+    if (g === 'Drama' || g === 'Music') moods.add('emotion');
+    if (g === 'Biography' || g === 'History' || g === 'Sport') moods.add('biopic');
   }
-  if (moods.size === 0) { moods.add('voyage'); moods.add('plaid'); }
+  if (moods.size === 0) { moods.add('doudou'); moods.add('action'); }
   return Array.from(moods);
 }
 

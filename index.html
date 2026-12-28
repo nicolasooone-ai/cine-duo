@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090d" id="meta-theme-color" />
+  <meta name="theme-color" content="#060813" id="meta-theme-color" />
   <title>CinéDuo — Qu'est-ce qu'on regarde ce soir ?</title>
   <meta name="description" content="Choisissez votre film du soir à deux sans scroller 45 minutes : Mood Picker 3 clics, Tournoi Duel 1v1, Swipe Duo et Bocal 3D avec Jeton Veto." />
   <script>
@@ -15,7 +15,7 @@
           : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
         var meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f2ea' : '#09090d');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f5fc' : '#060813');
       } catch (e) {
         document.documentElement.dataset.theme = 'dark';
       }
@@ -24,9 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/tokens.css" />
-  <link rel="stylesheet" href="./css/layout.css" />
-  <link rel="stylesheet" href="./css/components3d.css" />
+  <link rel="stylesheet" href="./css/tokens.css?v=5" />
+  <link rel="stylesheet" href="./css/layout.css?v=5" />
+  <link rel="stylesheet" href="./css/components3d.css?v=5" />
 </head>
 <body>
   <canvas id="stage-3d" aria-hidden="true"></canvas>
@@ -91,7 +91,7 @@
             <span id="jars-count-badge" class="tabular">8</span>
           </button>
 
-          <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Changer de thème (Sombre / Clair)" title="Basculer Salle Obscure / Matinée Crème">
+          <button type="button" id="theme-toggle-btn" class="theme-toggle" aria-label="Changer de thème (Sombre / Clair)" title="Basculer Nuit Astrale / Aube Polaire">
             <span class="theme-toggle__track">
               <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
               <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -191,6 +191,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>

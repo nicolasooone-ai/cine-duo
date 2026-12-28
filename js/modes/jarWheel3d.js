@@ -180,7 +180,7 @@ export function renderJarsView(container, ctx) {
               </div>
               <div style="text-align:left;max-width:340px">
                 <strong style="display:block;font-size:0.9rem">
-                  ${canVeto ? '1 Jeton Veto doré disponible ce soir' : 'Jeton Veto déjà utilisé ce soir'}
+                  ${canVeto ? '1 Jeton Veto disponible ce soir' : 'Jeton Veto déjà utilisé ce soir'}
                 </strong>
                 <span style="font-size:0.8rem;color:var(--text-secondary)">
                   ${canVeto

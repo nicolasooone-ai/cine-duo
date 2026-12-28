@@ -213,10 +213,10 @@ export function renderHubView(container, ctx) {
         </div>
       </section>
 
-      <!-- Quick Mood Shortcuts -->
+      <!-- Quick Mood Shortcuts (jumps directly to Step 2 of Mood 3 clics!) -->
       <div class="quick-mood-bar" aria-label="Accès rapide par envie">
         ${Object.values(MOOD_META).map((m) => `
-          <button type="button" class="quick-mood-pill" data-route="mood">
+          <button type="button" class="quick-mood-pill" data-quick-mood="${m.id}">
             <span>${m.emoji}</span>
             <span>${escapeHtml(m.label)}</span>
           </button>

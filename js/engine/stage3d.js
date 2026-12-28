@@ -1,5 +1,5 @@
 // ============================================================================
-// CinéDuo — Interactive 3D Cinema Aurora & Perspective Bokeh Stage
+// CinéDuo — Interactive 3D Astral Aurora & Perspective Bokeh Stage (2026)
 // ============================================================================
 
 export function initStage3D(canvas) {
@@ -18,7 +18,7 @@ export function initStage3D(canvas) {
   const cam = { x: 0, y: 0, tx: 0, ty: 0 };
   const FOV = 540;
   const DEPTH = 980;
-  const PARTICLE_COUNT = reducedMotion ? 28 : 86;
+  const PARTICLE_COUNT = reducedMotion ? 28 : 88;
 
   const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
     x: (Math.random() - 0.5) * 1750,
@@ -65,34 +65,34 @@ export function initStage3D(canvas) {
     const isLight = theme === 'light';
     const maxDim = Math.max(width, height);
 
-    // 1. Warm Projector Amber Bloom (top-right)
+    // 1. Electric Iris / Sapphire Aurora (top-right)
     drawAuroraBloom(
       width * (0.82 + Math.sin(t * 0.00024) * 0.07) - cam.x * 0.35,
       height * (0.14 + Math.cos(t * 0.00020) * 0.06) - cam.y * 0.35,
-      maxDim * 0.56,
+      maxDim * 0.58,
       isLight
-        ? [[0, 'rgba(240, 168, 86, 0.24)'], [0.48, 'rgba(232, 126, 98, 0.09)'], [1, 'rgba(250, 246, 239, 0)']]
-        : [[0, 'rgba(246, 188, 103, 0.19)'], [0.45, 'rgba(239, 111, 89, 0.085)'], [1, 'rgba(7, 7, 12, 0)']]
+        ? [[0, 'rgba(99, 68, 245, 0.17)'], [0.48, 'rgba(56, 189, 248, 0.08)'], [1, 'rgba(243, 245, 252, 0)']]
+        : [[0, 'rgba(124, 92, 255, 0.22)'], [0.46, 'rgba(56, 189, 248, 0.08)'], [1, 'rgba(6, 8, 19, 0)']]
     );
 
-    // 2. Velvet Rose / Romantic Glow (center-left)
+    // 2. Vivid Berry Rose Glow (center-left)
     drawAuroraBloom(
-      width * (0.18 + Math.cos(t * 0.00021) * 0.08) + cam.x * 0.28,
-      height * (0.42 + Math.sin(t * 0.00018) * 0.07) - cam.y * 0.2,
-      maxDim * 0.48,
+      width * (0.16 + Math.cos(t * 0.00021) * 0.08) + cam.x * 0.28,
+      height * (0.44 + Math.sin(t * 0.00018) * 0.07) - cam.y * 0.2,
+      maxDim * 0.50,
       isLight
-        ? [[0, 'rgba(230, 112, 146, 0.16)'], [0.5, 'rgba(240, 194, 134, 0.07)'], [1, 'rgba(250, 246, 239, 0)']]
-        : [[0, 'rgba(240, 123, 153, 0.13)'], [0.5, 'rgba(130, 88, 224, 0.075)'], [1, 'rgba(7, 7, 12, 0)']]
+        ? [[0, 'rgba(230, 53, 120, 0.13)'], [0.5, 'rgba(168, 59, 242, 0.06)'], [1, 'rgba(243, 245, 252, 0)']]
+        : [[0, 'rgba(255, 77, 141, 0.16)'], [0.5, 'rgba(168, 85, 247, 0.08)'], [1, 'rgba(6, 8, 19, 0)']]
     );
 
-    // 3. Twilight Indigo / Champagne Glow (bottom-right)
+    // 3. Polar Cyan / Mint Halo (bottom-right)
     drawAuroraBloom(
       width * (0.72 + Math.sin(t * 0.00017) * 0.08) + cam.x * 0.22,
       height * (0.88 + Math.cos(t * 0.00023) * 0.05) + cam.y * 0.26,
       maxDim * 0.52,
       isLight
-        ? [[0, 'rgba(232, 188, 118, 0.19)'], [0.55, 'rgba(208, 120, 96, 0.06)'], [1, 'rgba(250, 246, 239, 0)']]
-        : [[0, 'rgba(116, 92, 220, 0.16)'], [0.52, 'rgba(239, 111, 89, 0.055)'], [1, 'rgba(7, 7, 12, 0)']]
+        ? [[0, 'rgba(14, 165, 138, 0.13)'], [0.55, 'rgba(2, 132, 199, 0.06)'], [1, 'rgba(243, 245, 252, 0)']]
+        : [[0, 'rgba(46, 230, 197, 0.14)'], [0.52, 'rgba(56, 189, 248, 0.06)'], [1, 'rgba(6, 8, 19, 0)']]
     );
   }
 
@@ -113,16 +113,16 @@ export function initStage3D(canvas) {
     const isLight = theme === 'light';
 
     const darkColors = [
-      [246, 188, 103], // golden dust
-      [239, 111, 89],  // cinema coral
-      [240, 123, 153], // velvet rose
-      [205, 192, 255]  // twilight starlight
+      [139, 110, 255], // electric iris
+      [255, 77, 141],  // berry rose
+      [56, 189, 248],  // glacier sky
+      [46, 230, 197]   // aurora mint
     ];
     const lightColors = [
-      [212, 134, 42],  // warm ochre
-      [204, 76, 54],   // terracotta
-      [199, 65, 108],  // soft rose
-      [168, 132, 86]   // champagne bronze
+      [99, 68, 245],   // indigo violet
+      [230, 53, 120],  // vivid rose
+      [2, 132, 199],   // ocean sky
+      [14, 165, 138]   // polar teal
     ];
     const palette = isLight ? lightColors : darkColors;
 
@@ -148,7 +148,7 @@ export function initStage3D(canvas) {
       const size = Math.max(0.8, p.radius * scale * 1.5);
       const depthAlpha = Math.min(1, Math.max(0, 1 - p.z / DEPTH));
       const twinkle = 0.62 + 0.38 * Math.sin(t * 0.002 + p.phase);
-      const alpha = depthAlpha * twinkle * (isLight ? 0.34 : 0.58);
+      const alpha = depthAlpha * twinkle * (isLight ? 0.32 : 0.60);
       const [r, g, b] = palette[p.hueType];
 
       if (size > 2.0) {
@@ -194,9 +194,6 @@ export function initStage3D(canvas) {
   };
 }
 
-/**
- * Cinema golden confetti burst for Duel winner & Tonight Movie celebration.
- */
 export function fireCinemaConfetti(canvas) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -209,7 +206,7 @@ export function fireCinemaConfetti(canvas) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ['#f8c678', '#ef6f59', '#ffe5a3', '#f07b99', '#5be0a9', '#ffffff'];
+  const colors = ['#7c5cff', '#ff4d8d', '#2ee6c5', '#38bdf8', '#c084fc', '#ffffff'];
   const pieces = Array.from({ length: 95 }, () => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
     const speed = 5.5 + Math.random() * 10.5;

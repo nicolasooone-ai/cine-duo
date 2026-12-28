@@ -57,7 +57,7 @@
 }
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 16px 40px -6px rgba(239, 111, 89, 0.54);
+  box-shadow: 0 16px 40px -6px rgba(124, 92, 255, 0.56);
 }
 
 .btn-secondary {
@@ -539,10 +539,10 @@
   border-radius: var(--radius-xl);
   overflow: hidden;
   min-height: 440px;
-  background: linear-gradient(135deg, #1b172a 0%, #0d0e17 100%);
-  border: 1px solid rgba(255, 245, 230, 0.16);
+  background: linear-gradient(135deg, #13193a 0%, #090d1f 100%);
+  border: 1px solid rgba(186, 208, 255, 0.18);
   box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  color: #faf6ee;
+  color: #f4f7ff;
 }
 
 .cinema-hero__backdrop {
@@ -581,22 +581,22 @@
 }
 
 .cinema-hero__copy .lead-copy {
-  color: rgba(250, 246, 238, 0.84);
+  color: rgba(244, 247, 255, 0.84);
 }
 .cinema-hero__copy .eyebrow {
-  background: rgba(246, 188, 103, 0.18);
-  border-color: rgba(246, 188, 103, 0.45);
-  color: #ffd486;
+  background: rgba(124, 92, 255, 0.24);
+  border-color: rgba(167, 139, 250, 0.52);
+  color: #d8cfff;
 }
 
 .cinema-hero__spotlight-bar {
   margin-top: 20px;
   padding: 13px 16px;
   border-radius: var(--radius-md);
-  background: rgba(12, 13, 22, 0.68);
+  background: rgba(9, 13, 28, 0.72);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(186, 208, 255, 0.18);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -615,7 +615,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #ffd17a;
+  color: #7dd3fc;
 }
 .cinema-hero__spotlight-title {
   font-family: var(--font-display);
@@ -624,7 +624,7 @@
 }
 .cinema-hero__spotlight-sub {
   font-size: 0.78rem;
-  color: rgba(250, 246, 238, 0.78);
+  color: rgba(244, 247, 255, 0.78);
   font-variant-numeric: tabular-nums;
 }
 
@@ -665,8 +665,8 @@
 .hero-thumb-btn.is-active {
   opacity: 1;
   transform: scale(1.08) translateY(-3px);
-  border-color: #f8c678;
-  box-shadow: 0 8px 22px rgba(246, 188, 103, 0.5);
+  border-color: #a78bfa;
+  box-shadow: 0 8px 24px rgba(124, 92, 255, 0.56);
 }
 
 /* Quick Mood Strip */
@@ -812,7 +812,7 @@
 }
 .hub-stat span {
   font-size: 0.76rem;
-  color: rgba(250, 246, 238, 0.72);
+  color: rgba(244, 247, 255, 0.72);
 }
 
 .mode-card__tag {
@@ -890,7 +890,7 @@
 
 .mood-options-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 14px;
   margin-top: 22px;
 }
@@ -967,7 +967,7 @@
 }
 .podium-card-wrap.is-destiny-winner {
   border-color: var(--accent-amber);
-  box-shadow: var(--shadow-lg), 0 0 55px -6px rgba(243, 181, 98, 0.55);
+  box-shadow: var(--shadow-lg), 0 0 55px -6px rgba(124, 92, 255, 0.58);
   transform: scale(1.03) translateY(-6px);
 }
 .podium-card-wrap.is-destiny-dim {
@@ -1086,11 +1086,11 @@
 .swipe-circle-btn:active:not(:disabled) { transform: scale(0.94); }
 .swipe-circle-btn--sm { width: 44px; height: 44px; font-size: 1rem; }
 .swipe-circle-btn--no { color: var(--accent-coral); }
-.swipe-circle-btn--no:hover { border-color: var(--accent-coral); background: rgba(233, 106, 84, 0.14); }
+.swipe-circle-btn--no:hover { border-color: var(--accent-coral); background: rgba(255, 77, 141, 0.16); }
 .swipe-circle-btn--super { color: var(--accent-amber); width: 62px; height: 62px; font-size: 1.4rem; }
-.swipe-circle-btn--super:hover { border-color: var(--accent-amber); background: rgba(243, 181, 98, 0.18); }
+.swipe-circle-btn--super:hover { border-color: var(--accent-amber); background: rgba(124, 92, 255, 0.20); }
 .swipe-circle-btn--yes { color: var(--accent-mint); }
-.swipe-circle-btn--yes:hover { border-color: var(--accent-mint); background: rgba(91, 214, 162, 0.15); }
+.swipe-circle-btn--yes:hover { border-color: var(--accent-mint); background: rgba(46, 230, 197, 0.16); }
 
 .curtain-panel {
   max-width: 540px;
@@ -1267,7 +1267,7 @@
   height: 215px;
   width: 100%;
   overflow: hidden;
-  background: var(--banner-bg, linear-gradient(135deg, #2b1d28 0%, #11121c 100%));
+  background: var(--banner-bg, linear-gradient(135deg, #1b1742 0%, #0d1224 100%));
 }
 .modal-backdrop-banner img {
   width: 100%;

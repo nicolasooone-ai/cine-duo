@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CinéDuo — Luxury Cinema Design Tokens (Salle Obscure / Matinée Crème)
+   CinéDuo — Design Tokens (Nuit Astrale / Aube Polaire · 2026 Palette)
    ========================================================================== */
 
 :root {
@@ -22,103 +22,104 @@
   --max-w: 1320px;
 }
 
-/* ---------- DARK THEME: Salle Obscure / Velours Cinéma ---------- */
+/* ---------- DARK THEME: Nuit Astrale (Sapphire, Electric Iris & Berry Rose) ---------- */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-base: #07070c;
-  --bg-elevated: #11121c;
-  --bg-surface: #171926;
-  --bg-surface-hover: #212436;
-  --bg-glass: rgba(17, 19, 30, 0.72);
-  --bg-glass-strong: rgba(13, 15, 24, 0.90);
-  --bg-chip: rgba(255, 255, 255, 0.065);
-  --bg-chip-hover: rgba(255, 255, 255, 0.13);
+  --bg-base: #060813;
+  --bg-elevated: #0d1224;
+  --bg-surface: #131a33;
+  --bg-surface-hover: #1b2444;
+  --bg-glass: rgba(13, 18, 36, 0.74);
+  --bg-glass-strong: rgba(9, 13, 27, 0.90);
+  --bg-chip: rgba(186, 208, 255, 0.075);
+  --bg-chip-hover: rgba(186, 208, 255, 0.14);
 
-  --border-subtle: rgba(255, 255, 255, 0.095);
-  --border-strong: rgba(255, 255, 255, 0.20);
-  --border-specular: rgba(255, 244, 224, 0.20);
+  --border-subtle: rgba(186, 208, 255, 0.12);
+  --border-strong: rgba(186, 208, 255, 0.23);
+  --border-specular: rgba(255, 255, 255, 0.18);
 
-  --text-primary: #faf6ee;
-  --text-secondary: #bcb7c7;
-  --text-muted: #827e93;
-  --text-on-accent: #140d09;
+  --text-primary: #f4f7ff;
+  --text-secondary: #a2b2d4;
+  --text-muted: #6e7fa4;
+  --text-on-accent: #ffffff;
 
-  --accent-amber: #f6bc67;
-  --accent-coral: #ef6f59;
-  --accent-gold: #e5b869;
-  --accent-rose: #f07b99;
-  --accent-mint: #5be0a9;
-  --accent-sky: #78bfff;
-  --accent-violet: #a78bfa;
+  /* Brand signature palette (legacy token names cleanly mapped to new Iris/Rose/Cyan) */
+  --accent-amber: #8b6eff;
+  --accent-coral: #ff4d8d;
+  --accent-gold: #38bdf8;
+  --accent-rose: #ff4d8d;
+  --accent-mint: #2ee6c5;
+  --accent-sky: #38bdf8;
+  --accent-violet: #a855f7;
 
-  --accent-gradient: linear-gradient(135deg, #f8c678 0%, #ef6f59 58%, #e45d88 100%);
-  --accent-soft: rgba(246, 188, 103, 0.15);
-  --accent-soft-border: rgba(246, 188, 103, 0.42);
+  --accent-gradient: linear-gradient(135deg, #7c5cff 0%, #b845f5 52%, #ff4d8d 100%);
+  --accent-soft: rgba(124, 92, 255, 0.17);
+  --accent-soft-border: rgba(139, 110, 255, 0.48);
 
-  --aura-amber: radial-gradient(circle at 22% 18%, rgba(246, 188, 103, 0.34), rgba(239, 111, 89, 0.10) 52%, transparent 78%);
-  --aura-coral: radial-gradient(circle at 78% 18%, rgba(239, 111, 89, 0.36), rgba(246, 188, 103, 0.12) 52%, transparent 78%);
-  --aura-rose: radial-gradient(circle at 50% 15%, rgba(240, 123, 153, 0.36), rgba(167, 139, 250, 0.14) 55%, transparent 80%);
-  --aura-mint: radial-gradient(circle at 50% 18%, rgba(91, 224, 169, 0.30), rgba(246, 188, 103, 0.13) 55%, transparent 80%);
+  --aura-amber: radial-gradient(circle at 22% 18%, rgba(124, 92, 255, 0.36), rgba(56, 189, 248, 0.12) 52%, transparent 78%);
+  --aura-coral: radial-gradient(circle at 78% 18%, rgba(255, 77, 141, 0.34), rgba(168, 85, 247, 0.14) 52%, transparent 78%);
+  --aura-rose: radial-gradient(circle at 50% 15%, rgba(255, 77, 141, 0.35), rgba(124, 92, 255, 0.15) 55%, transparent 80%);
+  --aura-mint: radial-gradient(circle at 50% 18%, rgba(46, 230, 197, 0.30), rgba(56, 189, 248, 0.14) 55%, transparent 80%);
 
-  --shadow-sm: 0 8px 24px -6px rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 22px 54px -14px rgba(0, 0, 0, 0.72);
-  --shadow-lg: 0 38px 90px -18px rgba(0, 0, 0, 0.88);
-  --shadow-glow: 0 10px 44px -8px rgba(246, 188, 103, 0.42);
+  --shadow-sm: 0 8px 24px -6px rgba(2, 5, 18, 0.62);
+  --shadow-md: 0 22px 54px -14px rgba(2, 5, 18, 0.78);
+  --shadow-lg: 0 38px 90px -18px rgba(1, 3, 12, 0.90);
+  --shadow-glow: 0 12px 44px -8px rgba(124, 92, 255, 0.48);
 
-  --skeleton-a: #161826;
-  --skeleton-b: #24283e;
-  --modal-scrim: rgba(4, 5, 10, 0.82);
-  --grain-opacity: 0.032;
+  --skeleton-a: #10172e;
+  --skeleton-b: #1e2a4f;
+  --modal-scrim: rgba(3, 5, 14, 0.84);
+  --grain-opacity: 0.028;
 }
 
-/* ---------- LIGHT THEME: Matinée Crème / Papier d'Art ---------- */
+/* ---------- LIGHT THEME: Aube Polaire (Frosted Pearl, Indigo & Vivid Rose) ---------- */
 [data-theme="light"] {
   color-scheme: light;
-  --bg-base: #faf6ef;
+  --bg-base: #f3f5fc;
   --bg-elevated: #ffffff;
-  --bg-surface: #fcfaf5;
-  --bg-surface-hover: #f2ebe0;
-  --bg-glass: rgba(255, 253, 248, 0.82);
-  --bg-glass-strong: rgba(255, 254, 250, 0.95);
-  --bg-chip: rgba(34, 24, 15, 0.055);
-  --bg-chip-hover: rgba(34, 24, 15, 0.11);
+  --bg-surface: #f8faff;
+  --bg-surface-hover: #e9eefb;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+  --bg-glass-strong: rgba(255, 255, 255, 0.95);
+  --bg-chip: rgba(36, 48, 108, 0.06);
+  --bg-chip-hover: rgba(36, 48, 108, 0.12);
 
-  --border-subtle: rgba(34, 24, 15, 0.10);
-  --border-strong: rgba(34, 24, 15, 0.19);
+  --border-subtle: rgba(36, 48, 108, 0.11);
+  --border-strong: rgba(36, 48, 108, 0.21);
   --border-specular: rgba(255, 255, 255, 0.96);
 
-  --text-primary: #1a1512;
-  --text-secondary: #5a5046;
-  --text-muted: #877b6f;
-  --text-on-accent: #fffdf8;
+  --text-primary: #0c1226;
+  --text-secondary: #485678;
+  --text-muted: #7886a8;
+  --text-on-accent: #ffffff;
 
-  --accent-amber: #c97d1e;
-  --accent-coral: #cc4c36;
-  --accent-gold: #a67222;
-  --accent-rose: #c7416c;
-  --accent-mint: #168b5e;
-  --accent-sky: #256ec2;
-  --accent-violet: #6d4cd1;
+  --accent-amber: #6344f5;
+  --accent-coral: #e63578;
+  --accent-gold: #0284c7;
+  --accent-rose: #e63578;
+  --accent-mint: #0ea58a;
+  --accent-sky: #0284c7;
+  --accent-violet: #7c3aed;
 
-  --accent-gradient: linear-gradient(135deg, #de8b26 0%, #cc4c36 58%, #c7416c 100%);
-  --accent-soft: rgba(204, 76, 54, 0.11);
-  --accent-soft-border: rgba(204, 76, 54, 0.34);
+  --accent-gradient: linear-gradient(135deg, #6344f5 0%, #a83bf2 52%, #e63578 100%);
+  --accent-soft: rgba(99, 68, 245, 0.11);
+  --accent-soft-border: rgba(99, 68, 245, 0.34);
 
-  --aura-amber: radial-gradient(circle at 22% 18%, rgba(235, 166, 74, 0.28), rgba(224, 118, 92, 0.08) 55%, transparent 80%);
-  --aura-coral: radial-gradient(circle at 78% 18%, rgba(224, 98, 76, 0.25), rgba(235, 166, 74, 0.09) 55%, transparent 80%);
-  --aura-rose: radial-gradient(circle at 50% 15%, rgba(218, 86, 128, 0.24), rgba(140, 108, 224, 0.09) 55%, transparent 80%);
-  --aura-mint: radial-gradient(circle at 50% 18%, rgba(36, 176, 122, 0.22), rgba(226, 168, 72, 0.10) 55%, transparent 80%);
+  --aura-amber: radial-gradient(circle at 22% 18%, rgba(99, 68, 245, 0.22), rgba(56, 189, 248, 0.09) 55%, transparent 80%);
+  --aura-coral: radial-gradient(circle at 78% 18%, rgba(230, 53, 120, 0.22), rgba(168, 59, 242, 0.09) 55%, transparent 80%);
+  --aura-rose: radial-gradient(circle at 50% 15%, rgba(230, 53, 120, 0.20), rgba(99, 68, 245, 0.09) 55%, transparent 80%);
+  --aura-mint: radial-gradient(circle at 50% 18%, rgba(14, 165, 138, 0.20), rgba(2, 132, 199, 0.09) 55%, transparent 80%);
 
-  --shadow-sm: 0 8px 24px -8px rgba(48, 32, 16, 0.10);
-  --shadow-md: 0 22px 52px -16px rgba(48, 32, 16, 0.15);
-  --shadow-lg: 0 36px 76px -20px rgba(48, 32, 16, 0.22);
-  --shadow-glow: 0 12px 38px -10px rgba(204, 76, 54, 0.28);
+  --shadow-sm: 0 8px 24px -8px rgba(24, 34, 88, 0.11);
+  --shadow-md: 0 22px 52px -16px rgba(24, 34, 88, 0.15);
+  --shadow-lg: 0 36px 76px -20px rgba(24, 34, 88, 0.22);
+  --shadow-glow: 0 12px 38px -10px rgba(99, 68, 245, 0.30);
 
-  --skeleton-a: #efe9de;
-  --skeleton-b: #faf6ee;
-  --modal-scrim: rgba(22, 17, 13, 0.62);
-  --grain-opacity: 0.022;
+  --skeleton-a: #e6ebf8;
+  --skeleton-b: #f4f7ff;
+  --modal-scrim: rgba(12, 18, 38, 0.62);
+  --grain-opacity: 0.018;
 }
 
 /* ---------- Base Reset & Smooth Theme Transition ---------- */
@@ -180,7 +181,6 @@ a {
   border: 0;
 }
 
-/* Shimmer skeleton under loading movie covers */
 .img-skeleton {
   background: linear-gradient(110deg, var(--skeleton-a) 8%, var(--skeleton-b) 24%, var(--skeleton-a) 40%);
   background-size: 220% 100%;
@@ -192,7 +192,6 @@ a {
   to { background-position: -120% 0; }
 }
 
-/* Subtle 35mm cinema grain overlay */
 .film-grain {
   position: fixed;
   inset: 0;
@@ -219,7 +218,6 @@ a {
   flex-direction: column;
 }
 
-/* Platform color hints */
 .platform-pill {
   display: inline-flex;
   align-items: center;
@@ -238,12 +236,12 @@ a {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--plat-color, var(--accent-amber));
+  background: var(--plat-color, var(--accent-sky));
   flex-shrink: 0;
 }
 .platform-pill[data-platform="Netflix"] { --plat-color: #e50914; }
 .platform-pill[data-platform="Prime Video"] { --plat-color: #00a8e1; }
-.platform-pill[data-platform="Disney+"] { --plat-color: #2f72ff; }
-.platform-pill[data-platform="Canal+"] { --plat-color: #d4af37; }
-.platform-pill[data-platform="Apple TV+"] { --plat-color: #a3a3b5; }
-.platform-pill[data-platform="Max"] { --plat-color: #7b61ff; }
+.platform-pill[data-platform="Disney+"] { --plat-color: #3b82f6; }
+.platform-pill[data-platform="Canal+"] { --plat-color: #a855f7; }
+.platform-pill[data-platform="Apple TV+"] { --plat-color: #94a3b8; }
+.platform-pill[data-platform="Max"] { --plat-color: #6366f1; }

@@ -152,7 +152,7 @@ export function createStore() {
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.theme = next;
         const meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', next === 'light' ? '#f6f2ea' : '#09090d');
+        if (meta) meta.setAttribute('content', next === 'light' ? '#f3f5fc' : '#060813');
       }
       notify();
     },

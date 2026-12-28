@@ -48,6 +48,7 @@ const toastContainer = document.getElementById('toast-container');
 let currentRoute = 'hub';
 let currentUnmount = null;
 let incomingDuoPayload = null;
+let pendingInitialMood = null;
 let openModalMovieId = null;
 const transientMovies = new Map();
 
@@ -199,6 +200,10 @@ function renderRoute(route, opts = {}) {
       if (window.location.hash.startsWith('#duo=')) {
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
+    },
+    initialMood: pendingInitialMood,
+    clearInitialMood: () => {
+      pendingInitialMood = null;
     }
   };
 
@@ -441,7 +446,7 @@ document.querySelectorAll('[data-filter-bool]').forEach((btn) => {
 themeToggleBtn.addEventListener('click', () => {
   store.toggleTheme();
   const next = store.getState().theme;
-  showToast(next === 'light' ? 'Thème Matinée Crème activé ☀' : 'Thème Salle Obscure activé 🌙');
+  showToast(next === 'light' ? 'Thème Aube Polaire activé ☀' : 'Thème Nuit Astrale activé 🌙');
 });
 
 // Couple popover
@@ -489,6 +494,13 @@ document.addEventListener('click', (e) => {
       jarBtn.textContent = '♥';
       showToast(`« ${movie.title} » ajouté à vos bocaux !`);
     }
+    return;
+  }
+
+  const quickMoodBtn = e.target.closest('[data-quick-mood]');
+  if (quickMoodBtn) {
+    pendingInitialMood = quickMoodBtn.dataset.quickMood;
+    renderRoute('mood', { scrollTop: true });
     return;
   }
 

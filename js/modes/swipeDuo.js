@@ -272,10 +272,10 @@ export function renderSwipeDuoView(container, ctx) {
           reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(91, 224, 169, 0.55), transparent 70%)');
           reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + yesAlpha * 0.55));
         } else if (noAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(239, 111, 89, 0.55), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(255, 77, 141, 0.58), transparent 70%)');
           reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + noAlpha * 0.55));
         } else if (superAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(246, 188, 103, 0.65), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(124, 92, 255, 0.68), transparent 70%)');
           reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.28 + superAlpha * 0.6));
         } else {
           reactiveAura.style.setProperty('--swipe-aura-opacity', '0.22');
