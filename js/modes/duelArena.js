@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { computeEndTime, formatDuration } from '../data/movies.js';
+import { getBackdropUrl } from '../services/posterService.js';
 import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
 import { getFilteredMovies } from '../services/state.js';
 import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
@@ -157,9 +158,12 @@ export function renderDuelView(container, ctx) {
       : (winnerSide === sideIdx ? 'is-winner' : 'is-loser');
     const sideClass = sideIdx === 0 ? 'duel-contender--left' : 'duel-contender--right';
 
+    const backdrop = getBackdropUrl(movie);
+
     return `
       <div class="duel-contender ${sideClass} ${stateClass}">
         <div class="duel-contender__panel">
+          ${backdrop ? `<img class="duel-contender__bg" src="${escapeHtml(backdrop)}" data-backdrop-img="1" alt="" />` : ''}
           <div class="duel-contender__poster-box">
             ${renderPosterCardHTML(movie, { inJar: store.isInJar(movie.id), clickableDetail: false })}
           </div>

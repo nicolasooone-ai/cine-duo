@@ -129,6 +129,21 @@ export function getMetahubPosterUrl(imdbId) {
   return `https://images.metahub.space/poster/medium/${imdbId}/img`;
 }
 
+export function getBackdropUrl(movie) {
+  if (!movie) return null;
+  if (movie.backdropUrl) return movie.backdropUrl;
+  const imdb = movie.imdbId || (String(movie.id || '').startsWith('tt') ? movie.id : null);
+  if (!imdb || !/^tt\d+$/.test(imdb)) return null;
+  return `https://images.metahub.space/background/medium/${imdb}/img`;
+}
+
+export function getLogoUrl(movie) {
+  if (!movie) return null;
+  const imdb = movie.imdbId || (String(movie.id || '').startsWith('tt') ? movie.id : null);
+  if (!imdb || !/^tt\d+$/.test(imdb)) return null;
+  return `https://images.metahub.space/logo/medium/${imdb}/img`;
+}
+
 export function upgradeArtworkUrl(url) {
   if (!url) return null;
   return String(url).replace(/\d+x\d+bb/i, '600x900bb');
@@ -348,7 +363,19 @@ export function initPosterFallbackHandler(resolveMovieFn) {
   if (typeof window === 'undefined') return;
   window.addEventListener('error', (e) => {
     const img = e.target;
-    if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.posterId) return;
+    if (!img || img.tagName !== 'IMG' || !img.dataset) return;
+
+    // Gracefully hide missing widescreen backdrops (CSS palette gradient shines through)
+    if (img.dataset.backdropImg === '1') {
+      img.style.display = 'none';
+      return;
+    }
+    if (img.dataset.logoImg === '1') {
+      img.style.display = 'none';
+      return;
+    }
+
+    if (!img.dataset.posterId) return;
     const movieId = img.dataset.posterId;
     const movie = resolveMovieFn ? resolveMovieFn(movieId) : { id: movieId, title: img.alt || 'Film' };
     const step = Number(img.dataset.fbStep || '0');

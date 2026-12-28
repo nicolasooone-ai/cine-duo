@@ -4,7 +4,7 @@
 
 import { PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js';
 import { store, getFilteredMovies, countActiveFilters } from './services/state.js';
-import { getInitialPosterUrl, getCachedMedia, initPosterFallbackHandler, getYouTubeTrailerUrl } from './services/posterService.js';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler, getYouTubeTrailerUrl } from './services/posterService.js';
 import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId } from './services/infiniteCatalog.js';
 import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js';
 import { initTilt3D, escapeHtml } from './engine/tilt3d.js';
@@ -219,18 +219,25 @@ function renderRoute(route, opts = {}) {
 function renderMovieModalContent(movie) {
   const end = computeEndTime(movie.duration).formatted;
   const poster = getInitialPosterUrl(movie);
+  const backdrop = getBackdropUrl(movie);
   const media = getCachedMedia(movie);
   const inJar = store.isInJar(movie.id);
   const watched = store.isWatched(movie.id);
   const ytUrl = getYouTubeTrailerUrl(movie);
   const justWatchUrl = `https://www.justwatch.com/fr/recherche?q=${encodeURIComponent(movie.title)}`;
+  const [c1, c2] = Array.isArray(movie.palette) && movie.palette.length >= 2 ? movie.palette : ['#8a3b4a', '#141726'];
 
   movieModalBody.innerHTML = `
+    <div class="modal-backdrop-banner" style="--banner-bg: linear-gradient(135deg, ${escapeHtml(c1)} 0%, ${escapeHtml(c2)} 100%)">
+      ${backdrop ? `<img src="${escapeHtml(backdrop)}" data-backdrop-img="1" alt="" />` : ''}
+      <div class="modal-backdrop-banner__fade"></div>
+    </div>
+    <div class="modal-body-pad">
     <div class="modal-movie-layout">
       <div class="modal-movie-poster-col">
         <div class="poster-card-stage">
           <div class="poster-card" data-tilt3d data-tilt-max="8">
-            <div class="poster-card__surface">
+            <div class="poster-card__surface img-skeleton">
               <img class="poster-card__img" src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="Affiche de ${escapeHtml(movie.title)}" />
             </div>
             <div class="poster-card__glare"></div>
@@ -238,7 +245,7 @@ function renderMovieModalContent(movie) {
         </div>
       </div>
 
-      <div>
+      <div style="padding-top:16px">
         <span class="eyebrow">${escapeHtml((movie.genres || ['Cinéma']).join(' · '))}</span>
         <h2 id="modal-movie-title" class="section-heading" style="margin-top:8px">${escapeHtml(movie.title)}</h2>
         ${movie.originalTitle && movie.originalTitle !== movie.title ? `<p style="margin:0 0 8px;font-size:0.84rem;color:var(--text-muted)">Titre original : ${escapeHtml(movie.originalTitle)}</p>` : ''}
@@ -288,6 +295,7 @@ function renderMovieModalContent(movie) {
           </button>
         </div>
       </div>
+    </div>
     </div>
   `;
 

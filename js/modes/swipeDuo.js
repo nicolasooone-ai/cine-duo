@@ -231,6 +231,7 @@ export function renderSwipeDuoView(container, ctx) {
     const stampYes = card.querySelector('.swipe-stamp--yes');
     const stampNo = card.querySelector('.swipe-stamp--no');
     const stampSuper = card.querySelector('.swipe-stamp--super');
+    const reactiveAura = container.querySelector('#swipe-reactive-aura');
 
     let dragging = false;
     let startX = 0;
@@ -266,6 +267,20 @@ export function renderSwipeDuoView(container, ctx) {
       if (stampYes) stampYes.style.opacity = String(yesAlpha);
       if (stampNo) stampNo.style.opacity = String(noAlpha);
       if (stampSuper) stampSuper.style.opacity = String(superAlpha);
+      if (reactiveAura) {
+        if (yesAlpha > 0.1) {
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(91, 224, 169, 0.55), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + yesAlpha * 0.55));
+        } else if (noAlpha > 0.1) {
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(239, 111, 89, 0.55), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + noAlpha * 0.55));
+        } else if (superAlpha > 0.1) {
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(246, 188, 103, 0.65), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.28 + superAlpha * 0.6));
+        } else {
+          reactiveAura.style.setProperty('--swipe-aura-opacity', '0.22');
+        }
+      }
     }
 
     function onUp() {
@@ -281,6 +296,7 @@ export function renderSwipeDuoView(container, ctx) {
         if (stampYes) stampYes.style.opacity = '0';
         if (stampNo) stampNo.style.opacity = '0';
         if (stampSuper) stampSuper.style.opacity = '0';
+        if (reactiveAura) reactiveAura.style.setProperty('--swipe-aura-opacity', '0.22');
       }
     }
 
@@ -530,7 +546,9 @@ export function renderSwipeDuoView(container, ctx) {
           <button type="button" id="swipe-abort-btn" class="btn btn-ghost btn-sm">Changer de mode</button>
         </div>
 
-        <div class="swipe-arena-3d" aria-label="Pile de films à swiper">
+        <div class="swipe-arena-wrap">
+          <div id="swipe-reactive-aura" class="swipe-reactive-aura" aria-hidden="true"></div>
+          <div class="swipe-arena-3d" aria-label="Pile de films à swiper">
           ${visibleCards.slice().reverse().map((movie, revIdx, arr) => {
             const depth = arr.length - 1 - revIdx;
             const isTop = depth === 0;
@@ -559,6 +577,7 @@ export function renderSwipeDuoView(container, ctx) {
               </div>
             `;
           }).join('')}
+          </div>
         </div>
 
         <div class="swipe-controls">

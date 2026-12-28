@@ -155,10 +155,18 @@ export function renderMoodView(container, ctx) {
         }
       ][session.step];
 
+      const moodAuras = {
+        plaid: 'var(--aura-amber)',
+        rire: 'var(--aura-coral)',
+        twist: 'var(--aura-mint)',
+        romance: 'var(--aura-rose)',
+        voyage: 'radial-gradient(circle at 22% 18%, rgba(120, 191, 255, 0.30), rgba(167, 139, 250, 0.12) 55%, transparent 80%)',
+        emotion: 'var(--aura-amber)'
+      };
       let gridHtml = '';
       if (session.step === 0) {
         gridHtml = Object.values(MOOD_META).map((m) => `
-          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" data-pick-mood="${m.id}">
+          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" style="--choice-aura:${moodAuras[m.id] || 'var(--aura-amber)'}" data-pick-mood="${m.id}">
             <span class="mood-choice-emoji">${m.emoji}</span>
             <span class="mood-choice-title">${escapeHtml(m.label)}</span>
             <span class="mood-choice-sub">${escapeHtml(m.sub)}</span>

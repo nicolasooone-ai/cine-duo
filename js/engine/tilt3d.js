@@ -1,5 +1,5 @@
 // ============================================================================
-// CinéDuo — Delegated 3D Holographic Card Tilt & Shared Poster Card Renderer
+// CinéDuo — Delegated 3D Holographic Card Tilt & Collector Poster Card Renderer
 // ============================================================================
 
 import { computeEndTime, formatDuration } from '../data/movies.js';
@@ -14,9 +14,6 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Installs a single delegated pointer listener for all `[data-tilt3d]` elements.
- */
 export function initTilt3D() {
   if (typeof window === 'undefined') return;
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +51,7 @@ export function initTilt3D() {
     card.classList.add('is-tilting');
     card.style.setProperty('--rx', `${rx}deg`);
     card.style.setProperty('--ry', `${ry}deg`);
-    card.style.setProperty('--scale', '1.022');
+    card.style.setProperty('--scale', '1.03');
     card.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
     card.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
     card.style.setProperty('--glare-opacity', '1');
@@ -69,7 +66,7 @@ export function initTilt3D() {
 }
 
 /**
- * Shared 3D holographic movie poster card HTML (preserving clean preserve-3d hierarchy).
+ * Collector 3D holographic movie poster card HTML (keeps `preserve-3d` parent strictly clean).
  */
 export function renderPosterCardHTML(movie, options = {}) {
   const {
@@ -88,7 +85,7 @@ export function renderPosterCardHTML(movie, options = {}) {
   return `
     <div class="poster-card-stage">
       <div class="poster-card" data-tilt3d ${actionAttr} role="button" tabindex="0" aria-label="Voir la fiche de ${escapeHtml(movie.title)}">
-        <div class="poster-card__surface">
+        <div class="poster-card__surface img-skeleton">
           <img
             class="poster-card__img"
             src="${escapeHtml(poster)}"
@@ -113,6 +110,9 @@ export function renderPosterCardHTML(movie, options = {}) {
           >
             ${inJar ? '♥' : '♡'}
           </button>
+        ` : ''}
+        ${clickableDetail && !compact ? `
+          <div class="poster-hover-pill" aria-hidden="true">▶ Aperçu &amp; Trailer</div>
         ` : ''}
         <div class="poster-card__bottom">
           <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>
