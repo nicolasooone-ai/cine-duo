@@ -3,7 +3,8 @@
 // ============================================================================
 
 import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js';
-import { getInitialPosterUrl, hydrateMovieList, searchLiveMovies } from '../services/posterService.js';
+import { getInitialPosterUrl } from '../services/posterService.js';
+import { searchUniversalMovies } from '../services/infiniteCatalog.js';
 import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
 
 export function renderJarsView(container, ctx) {
@@ -104,7 +105,6 @@ export function renderJarsView(container, ctx) {
   function render() {
     const jarItems = store.getJarMovies(activeJar);
     const ringItems = jarItems.slice(0, 12);
-    hydrateMovieList(ringItems);
 
     const { cardW, cardH, radius } = computeRingGeometry(ringItems.length);
     const stepDeg = ringItems.length > 0 ? 360 / ringItems.length : 0;
@@ -216,7 +216,7 @@ export function renderJarsView(container, ctx) {
 
         <section aria-label="Ajouter un film au bocal">
           <h2 class="section-heading">Ajouter un film dans vos bocaux</h2>
-          <p class="lead-copy">Cherchez dans nos 86 pépites ou appuyez sur « Recherche mondiale » pour trouver n'importe quel film vu sur TikTok / Instagram.</p>
+          <p class="lead-copy">Cherchez n'importe quel film recensé au monde (en français ou en VO) pour l'ajouter en 1 clic dans ce bocal avec sa vraie affiche.</p>
           <form id="jar-search-form" class="search-bar">
             <div class="search-input-wrap">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -315,7 +315,7 @@ export function renderJarsView(container, ctx) {
         liveLoading = true;
         render();
         try {
-          liveResults = await searchLiveMovies(searchQuery);
+          liveResults = await searchUniversalMovies(searchQuery);
           if (liveResults.length === 0) showToast('Aucun film trouvé en ligne pour cette recherche.');
         } catch {
           showToast('Recherche en ligne indisponible hors connexion.');

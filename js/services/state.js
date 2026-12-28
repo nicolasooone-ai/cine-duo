@@ -48,8 +48,8 @@ function buildDefaultState() {
   return {
     theme: savedTheme === 'light' ? 'light' : 'dark',
     couple: {
-      herName: 'Elle',
-      hisName: 'Toi'
+      herName: 'Cassandre',
+      hisName: 'Nicolas'
     },
     filters: {
       platforms: [], // empty = all platforms
@@ -83,6 +83,10 @@ export function createStore() {
           jars: Array.isArray(parsed.jars) ? parsed.jars : state.jars,
           watched: Array.isArray(parsed.watched) ? parsed.watched : []
         };
+        // Auto-migrate previous generic defaults to Cassandre & Nicolas
+        if (state.couple.herName === 'Elle' && state.couple.hisName === 'Toi') {
+          state.couple = { herName: 'Cassandre', hisName: 'Nicolas' };
+        }
       }
     }
     const savedTheme = storage.getItem(THEME_KEY);
@@ -158,8 +162,8 @@ export function createStore() {
     },
 
     setCouple(herName, hisName) {
-      const cleanHer = String(herName || '').trim() || 'Elle';
-      const cleanHis = String(hisName || '').trim() || 'Toi';
+      const cleanHer = String(herName || '').trim() || 'Cassandre';
+      const cleanHis = String(hisName || '').trim() || 'Nicolas';
       state = {
         ...state,
         couple: { herName: cleanHer, hisName: cleanHis }
@@ -317,8 +321,9 @@ export function createStore() {
  * Pure filtering engine applying global evening settings cleanly.
  * Returns { movies, note } where note explains late-night auto-adjustment if applicable.
  */
-export function getFilteredMovies(allMovies, state, now = new Date()) {
+export function getFilteredMovies(allMovies, state, now = new Date(), options = {}) {
   const f = state.filters;
+  const allowUnknownPlatforms = Boolean(options.allowUnknownPlatforms);
   const watchedIds = new Set((state.watched || []).map((w) => w.movieId));
   let note = '';
   let maxDuration = Infinity;
@@ -347,9 +352,10 @@ export function getFilteredMovies(allMovies, state, now = new Date()) {
     if (f.noHorror && m.isHorror) return false;
     if (f.feelGoodOnly && !m.feelGood) return false;
     if (f.highRatedOnly && (m.rating || 0) < 7.5) return false;
-    if (f.hideWatched && watchedIds.has(m.id)) return false;
-    if (m.duration > maxDuration) return false;
+    if (f.hideWatched && (watchedIds.has(m.id) || (m.imdbId && watchedIds.has(m.imdbId)))) return false;
+    if ((m.duration || 110) > maxDuration) return false;
     if (Array.isArray(f.platforms) && f.platforms.length > 0) {
+      if (allowUnknownPlatforms && m.platformsUnknown) return true;
       const mPlats = Array.isArray(m.platforms) ? m.platforms : [];
       const hasMatch = f.platforms.some((p) => mPlats.includes(p));
       if (!hasMatch) return false;

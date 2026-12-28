@@ -1,12 +1,13 @@
 // ============================================================================
-// CinéDuo — Poster & Trailer Service (Instant Editorial SVG + Live iTunes FR)
+// CinéDuo — Poster & Trailer Service (Direct Covers + Cross-Origin JSONP + Fallback)
 // ============================================================================
 
-const MEDIA_CACHE_KEY = 'cineduo_media_cache_v1';
+const MEDIA_CACHE_KEY = 'cineduo_media_cache_v2';
 const ITUNES_ENDPOINT = 'https://itunes.apple.com/search';
 
 const memoryCache = new Map();
 let cacheLoaded = false;
+let jsonpCounter = 0;
 
 function loadCache() {
   if (cacheLoaded) return;
@@ -32,7 +33,7 @@ function saveCache() {
     for (const [k, v] of memoryCache.entries()) {
       obj[k] = v;
       count++;
-      if (count >= 180) break;
+      if (count >= 240) break;
     }
     localStorage.setItem(MEDIA_CACHE_KEY, JSON.stringify(obj));
   } catch {
@@ -69,17 +70,17 @@ function wrapTitleLines(title, maxChars = 15, maxLines = 4) {
 }
 
 /**
- * Generates an instant luxury editorial SVG poster Data URL (0ms latency, works 100% offline).
+ * Generates an instant luxury editorial SVG poster Data URL as offline/broken-image safety net.
  */
 export function createEditorialPosterDataUrl(movie) {
-  const [c1, c2, c3] = Array.isArray(movie.palette) && movie.palette.length === 3
+  const [c1, c2, c3] = Array.isArray(movie?.palette) && movie.palette.length === 3
     ? movie.palette
     : ['#9e4638', '#171926', '#f2b866'];
 
-  const lines = wrapTitleLines(movie.title, 15, 4);
-  const genre = (movie.genres && movie.genres[0]) || 'Cinéma';
-  const year = movie.year || '';
-  const hash = String(movie.id || movie.title).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const lines = wrapTitleLines(movie?.title || 'Film', 15, 4);
+  const genre = (movie?.genres && movie.genres[0]) || 'Cinéma';
+  const year = movie?.year || '';
+  const hash = String(movie?.id || movie?.title || '0').split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const cx = 110 + (hash % 180);
   const cy = 155 + ((hash * 7) % 130);
   const ringR = 72 + (hash % 42);
@@ -111,50 +112,107 @@ export function createEditorialPosterDataUrl(movie) {
   <g opacity="0.22" stroke="${escapeXml(c3)}" fill="none">
     <circle cx="${cx}" cy="${cy}" r="${ringR}" stroke-width="1.5"/>
     <circle cx="${cx}" cy="${cy}" r="${ringR + 34}" stroke-width="0.9" stroke-dasharray="4 8"/>
-    <line x1="28" y1="64" x2="372" y2="64" stroke-width="0.8"/>
-    <line x1="28" y1="538" x2="372" y2="538" stroke-width="0.8"/>
   </g>
   <rect x="20" y="20" width="360" height="560" rx="14" fill="none" stroke="rgba(255,250,240,0.18)" stroke-width="1"/>
   <rect width="400" height="600" fill="url(#fade)"/>
   <text x="36" y="52" font-family="sans-serif" font-size="12" font-weight="700" letter-spacing="2.8" fill="${escapeXml(c3)}" opacity="0.92">${escapeXml(genre.toUpperCase())}</text>
   <text x="364" y="52" text-anchor="end" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="1.5" fill="rgba(250,246,239,0.75)">${escapeXml(year)}</text>
   ${titleSvg}
-  <text x="36" y="564" font-family="sans-serif" font-size="11" font-weight="600" letter-spacing="2.4" fill="rgba(250,246,239,0.56)">ÉDITION CINÉDUO</text>
+  <text x="36" y="564" font-family="sans-serif" font-size="11" font-weight="600" letter-spacing="2.4" fill="rgba(250,246,239,0.56)">CINÉDUO</text>
 </svg>`;
 
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
+export function getMetahubPosterUrl(imdbId) {
+  if (!imdbId || !/^tt\d+$/.test(imdbId)) return null;
+  return `https://images.metahub.space/poster/medium/${imdbId}/img`;
+}
+
+export function upgradeArtworkUrl(url) {
+  if (!url) return null;
+  return String(url).replace(/\d+x\d+bb/i, '600x900bb');
+}
+
 /**
- * Returns immediately usable poster URL (cached HD poster if known, else instant editorial SVG).
+ * Returns immediately usable real movie cover URL (0ms direct cover if available,
+ * metahub IMDb poster if imdbId present, editorial SVG only if offline/unlisted).
  */
 export function getInitialPosterUrl(movie) {
   loadCache();
+  if (!movie) return createEditorialPosterDataUrl({ title: 'Film' });
   if (movie.posterUrl) return movie.posterUrl;
   const cached = memoryCache.get(movie.id);
   if (cached && cached.posterUrl) return cached.posterUrl;
+  const metahub = getMetahubPosterUrl(movie.imdbId || (String(movie.id).startsWith('tt') ? movie.id : null));
+  if (metahub) return metahub;
   return createEditorialPosterDataUrl(movie);
 }
 
-/**
- * Returns cached media metadata (posterUrl + previewUrl) if available.
- */
 export function getCachedMedia(movie) {
   loadCache();
-  if (movie.posterUrl || movie.previewUrl) {
-    return {
-      posterUrl: movie.posterUrl || getInitialPosterUrl(movie),
-      previewUrl: movie.previewUrl || null
-    };
-  }
-  return memoryCache.get(movie.id) || null;
+  if (!movie) return null;
+  const cached = memoryCache.get(movie.id);
+  return {
+    posterUrl: movie.posterUrl || cached?.posterUrl || getMetahubPosterUrl(movie.imdbId) || null,
+    previewUrl: movie.previewUrl || cached?.previewUrl || null,
+    frenchPitch: cached?.frenchPitch || null,
+    frenchTitle: cached?.frenchTitle || null
+  };
 }
 
-// Concurrency-limited live queue for resolving official 600x900 posters + MP4 trailers via iTunes FR
-const pendingCallbacks = new Map();
-const fetchQueue = [];
-let activeFetches = 0;
-const MAX_CONCURRENT = 3;
+/**
+ * Cross-origin safe Apple iTunes Search API call via JSONP (`<script>&callback=...`).
+ * Works seamlessly on GitHub Pages without CORS rejection.
+ */
+export function itunesJsonp(params, timeoutMs = 8000) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return Promise.resolve({ results: [] });
+  }
+  return new Promise((resolve, reject) => {
+    const cbName = `__cineduo_itunes_cb_${Date.now()}_${++jsonpCounter}`;
+    const qs = new URLSearchParams({
+      country: 'FR',
+      media: 'movie',
+      entity: 'movie',
+      ...params,
+      callback: cbName
+    });
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      try { delete window[cbName]; } catch { window[cbName] = undefined; }
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('iTunes JSONP timeout'));
+    }, timeoutMs);
+
+    window[cbName] = (data) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(data || { results: [] });
+    };
+
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('iTunes JSONP error'));
+    };
+
+    script.async = true;
+    script.src = `${ITUNES_ENDPOINT}?${qs.toString()}`;
+    document.head.appendChild(script);
+  });
+}
 
 function normalizeText(str) {
   return String(str || '')
@@ -165,24 +223,25 @@ function normalizeText(str) {
     .trim();
 }
 
-function pickBestItunesResult(results, movie) {
+export function pickBestItunesResult(results, movie) {
   if (!Array.isArray(results) || results.length === 0) return null;
   const targetTitle = normalizeText(movie.title);
   const targetOrig = normalizeText(movie.originalTitle || movie.title);
-  let best = results[0];
+  let best = null;
   let bestScore = -1;
 
   for (const item of results) {
     const name = normalizeText(item.trackName);
     const releaseYear = item.releaseDate ? Number(String(item.releaseDate).slice(0, 4)) : 0;
     let score = 0;
-    if (name === targetTitle || name === targetOrig) score += 60;
+    if (name === targetTitle || name === targetOrig) score += 65;
     else if (name.includes(targetTitle) || targetTitle.includes(name) || name.includes(targetOrig)) score += 35;
     if (movie.year && releaseYear) {
       const diff = Math.abs(releaseYear - movie.year);
-      if (diff === 0) score += 30;
-      else if (diff <= 1) score += 20;
-      else if (diff <= 3) score += 6;
+      if (diff === 0) score += 35;
+      else if (diff <= 1) score += 24;
+      else if (diff <= 2) score += 10;
+      else score -= 25;
     }
     if (item.artworkUrl100) score += 5;
     if (item.previewUrl) score += 4;
@@ -191,13 +250,13 @@ function pickBestItunesResult(results, movie) {
       best = item;
     }
   }
-  return bestScore >= 20 ? best : results[0];
+  return bestScore >= 30 ? best : null;
 }
 
-function upgradeArtworkUrl(url) {
-  if (!url) return null;
-  return url.replace(/100x100bb/i, '600x900bb').replace(/60x60bb/i, '600x900bb');
-}
+const pendingCallbacks = new Map();
+const fetchQueue = [];
+let activeFetches = 0;
+const MAX_CONCURRENT = 2;
 
 async function processQueue() {
   if (activeFetches >= MAX_CONCURRENT || fetchQueue.length === 0) return;
@@ -206,26 +265,26 @@ async function processQueue() {
 
   activeFetches++;
   try {
-    const query = movie.originalTitle || movie.title;
-    const url = `${ITUNES_ENDPOINT}?country=FR&media=movie&entity=movie&limit=5&term=${encodeURIComponent(query)}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
+    const query = movie.title || movie.originalTitle;
+    const data = await itunesJsonp({ term: query, limit: '6' });
     const match = pickBestItunesResult(data.results, movie);
-    if (match && match.artworkUrl100) {
+    if (match) {
       const media = {
-        posterUrl: upgradeArtworkUrl(match.artworkUrl100),
-        previewUrl: match.previewUrl || null,
+        posterUrl: upgradeArtworkUrl(match.artworkUrl100) || movie.posterUrl || null,
+        previewUrl: match.previewUrl || movie.previewUrl || null,
+        frenchPitch: match.longDescription || match.shortDescription || null,
+        frenchTitle: match.trackName || null,
+        duration: match.trackTimeMillis ? Math.max(65, Math.round(match.trackTimeMillis / 60000)) : null,
         ts: Date.now()
       };
       memoryCache.set(movie.id, media);
       saveCache();
       notifyMediaReady(movie.id, media);
     } else {
-      memoryCache.set(movie.id, { posterUrl: null, previewUrl: null, ts: Date.now() });
+      memoryCache.set(movie.id, { posterUrl: movie.posterUrl || null, previewUrl: movie.previewUrl || null, ts: Date.now() });
     }
   } catch {
-    // Offline or blocked: editorial SVG poster stays gracefully displayed
+    // Graceful offline / timeout
   } finally {
     activeFetches--;
     pendingCallbacks.delete(movie.id);
@@ -239,33 +298,32 @@ function notifyMediaReady(movieId, media) {
     try { cb(media); } catch { /* noop */ }
   });
   if (typeof window !== 'undefined' && media && media.posterUrl) {
-    // Preload before swapping DOM images cleanly
     const preload = new Image();
     preload.onload = () => {
       document.querySelectorAll(`img[data-poster-id="${CSS.escape(movieId)}"]`).forEach((img) => {
-        if (img.src !== media.posterUrl) {
+        if (img.src.startsWith('data:image/svg') || img.dataset.needsCover === '1') {
           img.src = media.posterUrl;
+          delete img.dataset.needsCover;
         }
       });
-      window.dispatchEvent(new CustomEvent('cineduo:media-ready', { detail: { movieId, media } }));
     };
     preload.src = media.posterUrl;
   }
 }
 
 /**
- * Triggers non-blocking background HD poster + trailer resolution for a movie.
+ * Triggers non-blocking JSONP enrichment (FR cover + FR trailer MP4 + FR pitch) when missing.
  */
 export function hydrateMovieMedia(movie, onReady) {
   loadCache();
   if (!movie || !movie.id) return;
-  if (movie.posterUrl && movie.previewUrl) {
-    if (onReady) onReady({ posterUrl: movie.posterUrl, previewUrl: movie.previewUrl });
+  const cached = memoryCache.get(movie.id);
+  if (cached && (cached.previewUrl || cached.frenchPitch || cached.posterUrl)) {
+    if (onReady) onReady(cached);
     return;
   }
-  const cached = memoryCache.get(movie.id);
-  if (cached) {
-    if (cached.posterUrl && onReady) onReady(cached);
+  if (movie.posterUrl && movie.previewUrl && !movie.needsFrenchDetails) {
+    if (onReady) onReady({ posterUrl: movie.posterUrl, previewUrl: movie.previewUrl });
     return;
   }
 
@@ -277,73 +335,109 @@ export function hydrateMovieMedia(movie, onReady) {
   processQueue();
 }
 
-/**
- * Hydrate an array of visible movies cleanly.
- */
 export function hydrateMovieList(movies) {
   if (!Array.isArray(movies)) return;
-  movies.slice(0, 18).forEach((m) => hydrateMovieMedia(m));
+  // Only queue movies that actually lack a direct posterUrl
+  movies.filter((m) => m && !m.posterUrl && !getMetahubPosterUrl(m.imdbId)).slice(0, 12).forEach((m) => hydrateMovieMedia(m));
 }
 
 /**
- * Live search any movie worldwide (FR metadata, HD poster, MP4 trailer preview) via Apple iTunes Movies FR.
+ * Global capture-phase fallback handler so no movie poster ever displays a broken image icon.
  */
-export async function searchLiveMovies(query) {
+export function initPosterFallbackHandler(resolveMovieFn) {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img || img.tagName !== 'IMG' || !img.dataset || !img.dataset.posterId) return;
+    const movieId = img.dataset.posterId;
+    const movie = resolveMovieFn ? resolveMovieFn(movieId) : { id: movieId, title: img.alt || 'Film' };
+    const step = Number(img.dataset.fbStep || '0');
+
+    if (step === 0) {
+      img.dataset.fbStep = '1';
+      const backup = movie?.fallbackPosterUrl || getMetahubPosterUrl(movie?.imdbId);
+      if (backup && backup !== img.src) {
+        img.src = backup;
+        return;
+      }
+    }
+
+    if (step <= 1) {
+      img.dataset.fbStep = '2';
+      img.dataset.needsCover = '1';
+      img.src = createEditorialPosterDataUrl(movie || { id: movieId, title: img.alt || 'Film' });
+      if (movie) {
+        hydrateMovieMedia(movie, (media) => {
+          if (media && media.posterUrl && media.posterUrl !== img.src) {
+            img.src = media.posterUrl;
+            delete img.dataset.needsCover;
+          }
+        });
+      }
+    }
+  }, true);
+}
+
+/**
+ * Convert an Apple iTunes Movies FR result to a unified CinéDuo movie object.
+ */
+export function convertItunesToMovie(item) {
+  const year = item.releaseDate ? Number(String(item.releaseDate).slice(0, 4)) : 2020;
+  const duration = item.trackTimeMillis ? Math.max(70, Math.round(item.trackTimeMillis / 60000)) : 108;
+  const genre = item.primaryGenreName || 'Cinéma';
+  const gLow = genre.toLowerCase();
+  const moods = [];
+  if (gLow.includes('coméd') || gLow.includes('comed')) moods.push('rire', 'plaid');
+  if (gLow.includes('roman')) moods.push('romance', 'plaid');
+  if (gLow.includes('thril') || gLow.includes('polic') || gLow.includes('myst')) moods.push('twist');
+  if (gLow.includes('anim') || gLow.includes('fant') || gLow.includes('scien') || gLow.includes('aven')) moods.push('voyage');
+  if (gLow.includes('dram')) moods.push('emotion');
+  if (moods.length === 0) moods.push('plaid', 'voyage');
+
+  const id = `itunes-${item.trackId}`;
+  const posterUrl = upgradeArtworkUrl(item.artworkUrl100);
+  if (posterUrl) {
+    memoryCache.set(id, { posterUrl, previewUrl: item.previewUrl || null, ts: Date.now() });
+  }
+
+  return {
+    id,
+    title: item.trackName,
+    originalTitle: item.trackName,
+    year,
+    duration,
+    rating: 7.4,
+    moods: [...new Set(moods)],
+    vibe: gLow.includes('anim') ? 'animation' : (year >= 2013 ? 'recent' : 'classic'),
+    genres: [genre],
+    platforms: [],
+    platformsUnknown: true,
+    isHorror: gLow.includes('horr') || gLow.includes('épouv'),
+    feelGood: !gLow.includes('horr') && !gLow.includes('épouv'),
+    palette: ['#8a4b38', '#1b1d2b', '#f2b866'],
+    pitch: item.longDescription || item.shortDescription || 'Film issu du catalogue cinéma France.',
+    whyTonight: `Catalogue cinéma France · ${duration} min — idéal pour découvrir autre chose ce soir.`,
+    posterUrl,
+    previewUrl: item.previewUrl || null,
+    isLive: true
+  };
+}
+
+export async function searchLiveMovies(query, limit = 24) {
   const trimmed = String(query || '').trim();
   if (trimmed.length < 2) return [];
-  const url = `${ITUNES_ENDPOINT}?country=FR&media=movie&entity=movie&limit=12&term=${encodeURIComponent(trimmed)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Recherche indisponible');
-  const data = await res.json();
+  const data = await itunesJsonp({ term: trimmed, limit: String(limit) });
   const list = Array.isArray(data.results) ? data.results : [];
-
-  return list
-    .filter((item) => item.trackName)
-    .map((item) => {
-      const year = item.releaseDate ? Number(String(item.releaseDate).slice(0, 4)) : 2020;
-      const duration = item.trackTimeMillis ? Math.max(70, Math.round(item.trackTimeMillis / 60000)) : 108;
-      const genre = item.primaryGenreName || 'Cinéma';
-      const gLow = genre.toLowerCase();
-      const moods = [];
-      if (gLow.includes('coméd') || gLow.includes('comed')) moods.push('rire', 'plaid');
-      if (gLow.includes('roman')) moods.push('romance', 'plaid');
-      if (gLow.includes('thril') || gLow.includes('polic') || gLow.includes('myst')) moods.push('twist');
-      if (gLow.includes('anim') || gLow.includes('fant') || gLow.includes('scien') || gLow.includes('aven')) moods.push('voyage');
-      if (gLow.includes('dram')) moods.push('emotion');
-      if (moods.length === 0) moods.push('plaid', 'voyage');
-
-      const id = `live-${item.trackId}`;
-      const posterUrl = upgradeArtworkUrl(item.artworkUrl100);
-      const media = { posterUrl, previewUrl: item.previewUrl || null, ts: Date.now() };
-      memoryCache.set(id, media);
-
-      return {
-        id,
-        title: item.trackName,
-        originalTitle: item.trackName,
-        year,
-        duration,
-        rating: 7.4,
-        moods: [...new Set(moods)],
-        vibe: gLow.includes('anim') ? 'animation' : (year >= 2013 ? 'recent' : 'classic'),
-        genres: [genre],
-        platforms: ['Apple TV+'],
-        isHorror: gLow.includes('horr') || gLow.includes('épouv'),
-        feelGood: !gLow.includes('horr') && !gLow.includes('épouv'),
-        palette: ['#8a4b38', '#1b1d2b', '#f2b866'],
-        pitch: item.longDescription || item.shortDescription || 'Fiche récupérée en direct depuis le catalogue cinéma France.',
-        whyTonight: `Trouvé en direct via votre recherche — ${duration} min de séance.`,
-        posterUrl,
-        previewUrl: item.previewUrl || null,
-        isLive: true
-      };
-    });
+  return list.filter((item) => item.trackName && item.artworkUrl100).map(convertItunesToMovie);
 }
 
 /**
- * Build safe YouTube trailer search URL (never fails with YouTube iframe Error 153).
+ * Direct YouTube trailer link (exact watch URL when YouTube ID is known, else VF search).
  */
 export function getYouTubeTrailerUrl(movie) {
+  if (movie && movie.youtubeTrailerId) {
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(movie.youtubeTrailerId)}`;
+  }
   const q = `${movie.title} ${movie.year || ''} bande annonce VF`;
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(q.trim())}`;
 }

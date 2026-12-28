@@ -1,9 +1,11 @@
 // ============================================================================
-// CinéDuo — Mode 3 : Swipe Duo (Même écran Canapé + Lien Duo 2 Téléphones)
+// CinéDuo — Mode 3 : Swipe Duo (Canapé + Lien Duo 2 Téléphones · Catalogue Infini)
 // ============================================================================
 
 import { computeEndTime, formatDuration } from '../data/movies.js';
-import { getInitialPosterUrl, hydrateMovieList } from '../services/posterService.js';
+import { getInitialPosterUrl } from '../services/posterService.js';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
+import { getFilteredMovies } from '../services/state.js';
 import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
 
 function utf8ToBase64Url(str) {
@@ -25,23 +27,16 @@ function base64UrlToUtf8(b64url) {
   return Buffer.from(padded, 'base64').toString('utf8');
 }
 
-/**
- * Pure encoder for serverless 2-phone Swipe Duo link (`#duo=...`).
- * votes map: 0 = pass, 1 = yes, 2 = superlike
- */
 export function encodeDuoPayload({ p1Name, movieIds, votes }) {
   const packed = {
     v: 1,
-    n: String(p1Name || 'Elle').slice(0, 20),
+    n: String(p1Name || 'Cassandre').slice(0, 20),
     ids: movieIds,
     r: movieIds.map((id) => votes[id] || 0)
   };
   return utf8ToBase64Url(JSON.stringify(packed));
 }
 
-/**
- * Pure decoder for `#duo=...` hash payload.
- */
 export function decodeDuoPayload(encoded) {
   try {
     if (!encoded) return null;
@@ -55,7 +50,7 @@ export function decodeDuoPayload(encoded) {
       votes[id] = Number(parsed.r[i]) || 0;
     });
     return {
-      p1Name: parsed.n || 'Elle',
+      p1Name: parsed.n || 'Cassandre',
       movieIds: parsed.ids,
       votes
     };
@@ -64,10 +59,6 @@ export function decodeDuoPayload(encoded) {
   }
 }
 
-/**
- * Computes ranked mutual matches and fallback best-compromise picks.
- * Vote values: 0 = No, 1 = Yes, 2 = Superlike (★)
- */
 export function computeDuoMatches(movies, votes1, votes2) {
   const matches = [];
   const nearMisses = [];
@@ -76,8 +67,7 @@ export function computeDuoMatches(movies, votes1, votes2) {
     const v1 = votes1[movie.id] || 0;
     const v2 = votes2[movie.id] || 0;
     if (v1 > 0 && v2 > 0) {
-      const score = v1 + v2; // 4 = Double ★, 3 = ★ + Oui, 2 = Double Oui
-      matches.push({ movie, v1, v2, score });
+      matches.push({ movie, v1, v2, score: v1 + v2 });
     } else if (v1 > 0 || v2 > 0) {
       nearMisses.push({ movie, v1, v2, score: v1 + v2 });
     }
@@ -106,8 +96,9 @@ export function renderSwipeDuoView(container, ctx) {
   const { herName, hisName } = state.couple;
 
   const session = {
-    phase: 'setup', // 'setup' | 'p1' | 'handoff' | 'p2' | 'results'
-    playMode: 'same-screen', // 'same-screen' | 'two-phones'
+    phase: 'setup', // 'setup' | 'loading' | 'p1' | 'handoff' | 'p2' | 'results'
+    playMode: 'same-screen',
+    useInfinite: true,
     p1Name: herName,
     p2Name: hisName,
     deck: [],
@@ -118,31 +109,51 @@ export function renderSwipeDuoView(container, ctx) {
     history: []
   };
 
-  // If opened from a 2-phone shared link (#duo=...), jump directly to Player 2's round!
-  if (incomingDuoPayload) {
-    const resolvedDeck = incomingDuoPayload.movieIds
-      .map((id) => store.findMovieById(id))
-      .filter(Boolean);
-    if (resolvedDeck.length >= 2) {
+  let cleanupDrag = null;
+  let destroyed = false;
+
+  async function hydrateIncomingDuo(payload) {
+    session.phase = 'loading';
+    session.p1Name = payload.p1Name || herName;
+    session.p2Name = hisName === session.p1Name ? 'Nicolas' : hisName;
+    render();
+
+    const resolved = await Promise.all(
+      payload.movieIds.map(async (id) => store.findMovieById(id) || await fetchMovieById(id))
+    );
+    if (destroyed) return;
+
+    const validDeck = resolved.filter(Boolean);
+    if (validDeck.length >= 2) {
       session.playMode = 'two-phones';
-      session.p1Name = incomingDuoPayload.p1Name || herName;
-      session.p2Name = hisName === session.p1Name ? 'Toi' : hisName;
-      session.deck = resolvedDeck;
-      session.p2Deck = shuffle(resolvedDeck);
-      session.votes1 = incomingDuoPayload.votes;
+      session.deck = validDeck;
+      session.p2Deck = shuffle(validDeck);
+      session.votes1 = payload.votes;
       session.votes2 = {};
       session.index = 0;
       session.phase = 'p2';
-      hydrateMovieList(session.p2Deck);
       if (clearIncomingDuo) clearIncomingDuo();
+    } else {
+      session.phase = 'setup';
+      showToast('Impossible de charger la sélection du lien Duo.');
     }
+    render();
   }
 
-  let cleanupDrag = null;
+  async function startSwipe(playMode, deckSize = 10) {
+    if (session.useInfinite) {
+      session.phase = 'loading';
+      render();
+      await loadFreshInfinitePool();
+      if (destroyed) return;
+    }
 
-  function startSwipe(playMode, deckSize = 10) {
-    const base = filteredMovies.length >= deckSize ? filteredMovies : store.getAllKnownMovies();
+    const rawPool = session.useInfinite
+      ? getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies
+      : filteredMovies;
+    const base = rawPool.length >= deckSize ? rawPool : store.getAllKnownMovies();
     const deck = shuffle(base).slice(0, Math.min(deckSize, base.length));
+
     session.playMode = playMode;
     session.p1Name = state.couple.herName;
     session.p2Name = state.couple.hisName;
@@ -153,7 +164,6 @@ export function renderSwipeDuoView(container, ctx) {
     session.history = [];
     session.index = 0;
     session.phase = 'p1';
-    hydrateMovieList(deck);
     render();
   }
 
@@ -263,13 +273,10 @@ export function renderSwipeDuoView(container, ctx) {
       dragging = false;
       card.classList.remove('is-dragging');
 
-      if (dx > 92) {
-        animateCardExit(1);
-      } else if (dx < -92) {
-        animateCardExit(0);
-      } else if (dy < -95 && Math.abs(dx) < 85) {
-        animateCardExit(2);
-      } else {
+      if (dx > 92) animateCardExit(1);
+      else if (dx < -92) animateCardExit(0);
+      else if (dy < -95 && Math.abs(dx) < 85) animateCardExit(2);
+      else {
         card.style.transform = '';
         if (stampYes) stampYes.style.opacity = '0';
         if (stampNo) stampNo.style.opacity = '0';
@@ -302,15 +309,32 @@ export function renderSwipeDuoView(container, ctx) {
   function render() {
     if (cleanupDrag) { cleanupDrag(); cleanupDrag = null; }
 
-    // 1. Setup Phase
+    if (session.phase === 'loading') {
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="curtain-panel">
+            <div class="infinite-loader"><span class="spinner-dot"></span> Préparation de votre sélection cinéma…</div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     if (session.phase === 'setup') {
       container.innerHTML = `
         <div class="view-enter">
-          <span class="eyebrow">✦ Tinder Ciné à Deux</span>
-          <h1 class="display-title">Swipe Duo : trouvez votre <em>Match parfait</em></h1>
-          <p class="lead-copy">
-            Chacun swipe les mêmes 10 films à l'instinct (Glisser droite = Oui, haut = Coup de cœur ★, gauche = Passer). On révèle uniquement vos coups de cœur communs !
-          </p>
+          <div class="mood-header">
+            <div>
+              <span class="eyebrow">✦ Tinder Ciné · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
+              <h1 class="display-title">Swipe Duo : trouvez votre <em>Match parfait</em></h1>
+              <p class="lead-copy">
+                Chacun swipe les mêmes 10 films à l'instinct (Droite = Oui, Haut = Coup de cœur ★, Gauche = Passer). On révèle uniquement vos coups de cœur communs !
+              </p>
+            </div>
+            <button type="button" id="swipe-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
+              <span class="chip-dot"></span>${session.useInfinite ? '🌍 Catalogue Infini actif' : '💎 Sélection FR uniquement'}
+            </button>
+          </div>
 
           <div class="swipe-setup-grid">
             <div class="podium-card-wrap">
@@ -339,6 +363,11 @@ export function renderSwipeDuoView(container, ctx) {
         </div>
       `;
 
+      container.querySelector('#swipe-toggle-infinite').addEventListener('click', () => {
+        session.useInfinite = !session.useInfinite;
+        render();
+      });
+
       container.querySelectorAll('[data-start-swipe]').forEach((btn) => {
         btn.addEventListener('click', () => {
           startSwipe(btn.dataset.startSwipe, Number(btn.dataset.deckSize) || 10);
@@ -347,7 +376,6 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
-    // 2. Handoff / Share Link Curtain between Player 1 and Player 2
     if (session.phase === 'handoff') {
       const payload = encodeDuoPayload({
         p1Name: session.p1Name,
@@ -427,7 +455,6 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
-    // 3. Results Phase (Mutual Matches!)
     if (session.phase === 'results') {
       const { matches, compromises } = computeDuoMatches(session.deck, session.votes1, session.votes2);
       const hasMatches = matches.length > 0;
@@ -487,7 +514,7 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
-    // 4. Active Swiping Phase (p1 or p2)
+    // Active swiping phase
     const deck = currentDeck();
     const activePlayer = session.phase === 'p1' ? session.p1Name : session.p2Name;
     const visibleCards = deck.slice(session.index, session.index + 3);
@@ -526,7 +553,7 @@ export function renderSwipeDuoView(container, ctx) {
                     <span class="poster-score-pill">★ ${Number(movie.rating || 7.5).toFixed(1)}</span>
                     <span class="poster-endtime-pill">${formatDuration(movie.duration)} · Fin ${end}</span>
                   </div>
-                  <h2 class="swipe-card-3d__title">${escapeHtml(movie.title)}</h2>
+                  <h2 class="swipe-card-3d__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h2>
                   <p class="swipe-card-3d__why">${escapeHtml(movie.whyTonight)}</p>
                 </div>
               </div>
@@ -553,9 +580,14 @@ export function renderSwipeDuoView(container, ctx) {
     attachDragPhysics();
   }
 
-  render();
+  if (incomingDuoPayload) {
+    hydrateIncomingDuo(incomingDuoPayload);
+  } else {
+    render();
+  }
 
   return () => {
+    destroyed = true;
     window.removeEventListener('keydown', onKeyDown);
     if (cleanupDrag) cleanupDrag();
   };

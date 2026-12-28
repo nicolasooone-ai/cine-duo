@@ -61,8 +61,8 @@ export function renderHubView(container, ctx) {
           </div>
           <div class="hub-stats-row">
             <div class="hub-stat">
-              <strong>${filteredMovies.length}</strong>
-              <span>films prêts ce soir</span>
+              <strong>∞</strong>
+              <span>films recensés (base mondiale)</span>
             </div>
             <div class="hub-stat">
               <strong>${jarCount}</strong>

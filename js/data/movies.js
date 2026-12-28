@@ -62,6 +62,9 @@ export const MOVIES = [
   // -------------------- PLAID & FEEL-GOOD (16) --------------------
   {
     id: 'amelie-poulain',
+    imdbId: 'tt0211915',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0211915/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0211915/img',
     title: "Le Fabuleux Destin d'Amélie Poulain",
     originalTitle: 'Amélie',
     year: 2001,
@@ -79,6 +82,9 @@ export const MOVIES = [
   },
   {
     id: 'paddington-2',
+    imdbId: 'tt4468740',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt4468740/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4468740/img',
     title: 'Paddington 2',
     originalTitle: 'Paddington 2',
     year: 2017,
@@ -96,6 +102,9 @@ export const MOVIES = [
   },
   {
     id: 'grand-budapest-hotel',
+    imdbId: 'tt2278388',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2278388/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2278388/img',
     title: 'The Grand Budapest Hotel',
     originalTitle: 'The Grand Budapest Hotel',
     year: 2014,
@@ -113,6 +122,9 @@ export const MOVIES = [
   },
   {
     id: 'chef',
+    imdbId: 'tt2883512',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2883512/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2883512/img',
     title: 'Chef',
     originalTitle: 'Chef',
     year: 2014,
@@ -130,6 +142,9 @@ export const MOVIES = [
   },
   {
     id: 'intouchables',
+    imdbId: 'tt1675434',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1675434/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1675434/img',
     title: 'Intouchables',
     originalTitle: 'The Intouchables',
     year: 2011,
@@ -147,6 +162,9 @@ export const MOVIES = [
   },
   {
     id: 'walter-mitty',
+    imdbId: 'tt0359950',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0359950/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0359950/img',
     title: 'La Vie rêvée de Walter Mitty',
     originalTitle: 'The Secret Life of Walter Mitty',
     year: 2013,
@@ -164,6 +182,9 @@ export const MOVIES = [
   },
   {
     id: 'the-intern',
+    imdbId: 'tt2361509',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2361509/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2361509/img',
     title: 'Le Nouveau Stagiaire',
     originalTitle: 'The Intern',
     year: 2015,
@@ -181,6 +202,9 @@ export const MOVIES = [
   },
   {
     id: 'green-book',
+    imdbId: 'tt6966692',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt6966692/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6966692/img',
     title: 'Green Book : Sur les routes du Sud',
     originalTitle: 'Green Book',
     year: 2018,
@@ -198,6 +222,9 @@ export const MOVIES = [
   },
   {
     id: 'coda',
+    imdbId: 'tt10366460',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt10366460/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt10366460/img',
     title: 'CODA',
     originalTitle: 'CODA',
     year: 2021,
@@ -215,6 +242,9 @@ export const MOVIES = [
   },
   {
     id: 'little-miss-sunshine',
+    imdbId: 'tt0449059',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0449059/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0449059/img',
     title: 'Little Miss Sunshine',
     originalTitle: 'Little Miss Sunshine',
     year: 2006,
@@ -232,6 +262,9 @@ export const MOVIES = [
   },
   {
     id: 'enola-holmes',
+    imdbId: 'tt7846844',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt7846844/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt7846844/img',
     title: 'Enola Holmes',
     originalTitle: 'Enola Holmes',
     year: 2020,
@@ -249,6 +282,9 @@ export const MOVIES = [
   },
   {
     id: 'wonka',
+    imdbId: 'tt6166392',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt6166392/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6166392/img',
     title: 'Wonka',
     originalTitle: 'Wonka',
     year: 2023,
@@ -266,6 +302,9 @@ export const MOVIES = [
   },
   {
     id: 'the-holdovers',
+    imdbId: 'tt14849194',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt14849194/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt14849194/img',
     title: 'Winter Break',
     originalTitle: 'The Holdovers',
     year: 2023,
@@ -283,6 +322,9 @@ export const MOVIES = [
   },
   {
     id: 'julie-and-julia',
+    imdbId: 'tt1135503',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1135503/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1135503/img',
     title: 'Julie et Julia',
     originalTitle: 'Julie & Julia',
     year: 2009,
@@ -300,6 +342,9 @@ export const MOVIES = [
   },
   {
     id: 'the-holiday',
+    imdbId: 'tt0457939',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0457939/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0457939/img',
     title: 'The Holiday',
     originalTitle: 'The Holiday',
     year: 2006,
@@ -317,6 +362,9 @@ export const MOVIES = [
   },
   {
     id: 'rasta-rockett',
+    imdbId: 'tt0106611',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0106611/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0106611/img',
     title: 'Rasta Rockett',
     originalTitle: 'Cool Runnings',
     year: 1993,
@@ -336,6 +384,9 @@ export const MOVIES = [
   // -------------------- ROMANCE & PAPILLONS (15) --------------------
   {
     id: 'about-time',
+    imdbId: 'tt2194499',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2194499/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2194499/img',
     title: 'Il était temps',
     originalTitle: 'About Time',
     year: 2013,
@@ -353,6 +404,9 @@ export const MOVIES = [
   },
   {
     id: 'la-la-land',
+    imdbId: 'tt3783958',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt3783958/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3783958/img',
     title: 'La La Land',
     originalTitle: 'La La Land',
     year: 2016,
@@ -370,6 +424,9 @@ export const MOVIES = [
   },
   {
     id: 'notting-hill',
+    imdbId: 'tt0125439',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0125439/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0125439/img',
     title: 'Coup de foudre à Notting Hill',
     originalTitle: 'Notting Hill',
     year: 1999,
@@ -387,6 +444,9 @@ export const MOVIES = [
   },
   {
     id: 'crazy-stupid-love',
+    imdbId: 'tt1570728',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1570728/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1570728/img',
     title: 'Crazy, Stupid, Love.',
     originalTitle: 'Crazy, Stupid, Love.',
     year: 2011,
@@ -404,6 +464,9 @@ export const MOVIES = [
   },
   {
     id: '10-things-i-hate',
+    imdbId: 'tt0147800',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0147800/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0147800/img',
     title: '10 bonnes raisons de te larguer',
     originalTitle: '10 Things I Hate About You',
     year: 1999,
@@ -421,6 +484,9 @@ export const MOVIES = [
   },
   {
     id: 'orgueil-et-prejuges',
+    imdbId: 'tt0414387',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0414387/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0414387/img',
     title: 'Orgueil et Préjugés',
     originalTitle: 'Pride & Prejudice',
     year: 2005,
@@ -438,6 +504,9 @@ export const MOVIES = [
   },
   {
     id: 'palm-springs',
+    imdbId: 'tt9484998',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt9484998/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt9484998/img',
     title: 'Palm Springs',
     originalTitle: 'Palm Springs',
     year: 2020,
@@ -455,6 +524,9 @@ export const MOVIES = [
   },
   {
     id: 'before-sunrise',
+    imdbId: 'tt0112471',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0112471/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0112471/img',
     title: 'Before Sunrise',
     originalTitle: 'Before Sunrise',
     year: 1995,
@@ -472,6 +544,9 @@ export const MOVIES = [
   },
   {
     id: 'past-lives',
+    imdbId: 'tt13238346',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt13238346/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt13238346/img',
     title: 'Past Lives — Nos vies d’avant',
     originalTitle: 'Past Lives',
     year: 2023,
@@ -489,6 +564,9 @@ export const MOVIES = [
   },
   {
     id: 'l-arnacoeur',
+    imdbId: 'tt1465487',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1465487/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1465487/img',
     title: "L'Arnacœur",
     originalTitle: 'Heartbreaker',
     year: 2010,
@@ -506,6 +584,9 @@ export const MOVIES = [
   },
   {
     id: 'the-notebook',
+    imdbId: 'tt0332280',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0332280/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0332280/img',
     title: "N'oublie jamais",
     originalTitle: 'The Notebook',
     year: 2004,
@@ -523,6 +604,9 @@ export const MOVIES = [
   },
   {
     id: 'dirty-dancing',
+    imdbId: 'tt0092890',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0092890/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0092890/img',
     title: 'Dirty Dancing',
     originalTitle: 'Dirty Dancing',
     year: 1987,
@@ -540,6 +624,9 @@ export const MOVIES = [
   },
   {
     id: 'love-actually',
+    imdbId: 'tt0314331',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0314331/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0314331/img',
     title: 'Love Actually',
     originalTitle: 'Love Actually',
     year: 2003,
@@ -557,6 +644,9 @@ export const MOVIES = [
   },
   {
     id: 'eternal-sunshine',
+    imdbId: 'tt0338013',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0338013/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0338013/img',
     title: 'Eternal Sunshine of the Spotless Mind',
     originalTitle: 'Eternal Sunshine of the Spotless Mind',
     year: 2004,
@@ -574,6 +664,9 @@ export const MOVIES = [
   },
   {
     id: 'tout-sauf-toi',
+    imdbId: 'tt26047818',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt26047818/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt26047818/img',
     title: 'Tout sauf toi',
     originalTitle: 'Anyone But You',
     year: 2023,
@@ -593,6 +686,9 @@ export const MOVIES = [
   // -------------------- COMÉDIE & RIRE GARANTI (15) --------------------
   {
     id: 'game-night',
+    imdbId: 'tt2704998',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2704998/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2704998/img',
     title: 'Game Night',
     originalTitle: 'Game Night',
     year: 2018,
@@ -610,6 +706,9 @@ export const MOVIES = [
   },
   {
     id: 'asterix-cleopatre',
+    imdbId: 'tt0250223',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0250223/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0250223/img',
     title: 'Astérix et Obélix : Mission Cléopâtre',
     originalTitle: 'Asterix & Obelix: Mission Cleopatra',
     year: 2002,
@@ -627,6 +726,9 @@ export const MOVIES = [
   },
   {
     id: 'oss-117-caire',
+    imdbId: 'tt0464913',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0464913/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0464913/img',
     title: "OSS 117 : Le Caire, nid d'espions",
     originalTitle: 'OSS 117: Cairo, Nest of Spies',
     year: 2006,
@@ -644,6 +746,9 @@ export const MOVIES = [
   },
   {
     id: 'cite-de-la-peur',
+    imdbId: 'tt0109440',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0109440/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0109440/img',
     title: 'La Cité de la peur',
     originalTitle: 'La Cité de la peur',
     year: 1994,
@@ -661,6 +766,9 @@ export const MOVIES = [
   },
   {
     id: 'the-nice-guys',
+    imdbId: 'tt3799694',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt3799694/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3799694/img',
     title: 'The Nice Guys',
     originalTitle: 'The Nice Guys',
     year: 2016,
@@ -678,6 +786,9 @@ export const MOVIES = [
   },
   {
     id: 'bullet-train',
+    imdbId: 'tt12593682',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt12593682/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt12593682/img',
     title: 'Bullet Train',
     originalTitle: 'Bullet Train',
     year: 2022,
@@ -695,6 +806,9 @@ export const MOVIES = [
   },
   {
     id: 'barbie',
+    imdbId: 'tt1517268',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1517268/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1517268/img',
     title: 'Barbie',
     originalTitle: 'Barbie',
     year: 2023,
@@ -712,6 +826,9 @@ export const MOVIES = [
   },
   {
     id: 'le-prenom',
+    imdbId: 'tt2179121',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2179121/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2179121/img',
     title: 'Le Prénom',
     originalTitle: "What's in a Name?",
     year: 2012,
@@ -729,6 +846,9 @@ export const MOVIES = [
   },
   {
     id: 'le-diner-de-cons',
+    imdbId: 'tt0119038',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0119038/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0119038/img',
     title: 'Le Dîner de cons',
     originalTitle: 'The Dinner Game',
     year: 1998,
@@ -746,6 +866,9 @@ export const MOVIES = [
   },
   {
     id: '21-jump-street',
+    imdbId: 'tt1232829',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1232829/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1232829/img',
     title: '21 Jump Street',
     originalTitle: '21 Jump Street',
     year: 2012,
@@ -763,6 +886,9 @@ export const MOVIES = [
   },
   {
     id: 'very-bad-trip',
+    imdbId: 'tt1119646',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1119646/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1119646/img',
     title: 'Very Bad Trip',
     originalTitle: 'The Hangover',
     year: 2009,
@@ -780,6 +906,9 @@ export const MOVIES = [
   },
   {
     id: 'free-guy',
+    imdbId: 'tt6264654',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt6264654/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6264654/img',
     title: 'Free Guy',
     originalTitle: 'Free Guy',
     year: 2021,
@@ -797,6 +926,9 @@ export const MOVIES = [
   },
   {
     id: 'supergrave',
+    imdbId: 'tt0829482',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0829482/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0829482/img',
     title: 'SuperGrave',
     originalTitle: 'Superbad',
     year: 2007,
@@ -814,6 +946,9 @@ export const MOVIES = [
   },
   {
     id: 'babysitting',
+    imdbId: 'tt3013602',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt3013602/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3013602/img',
     title: 'Babysitting',
     originalTitle: 'Babysitting',
     year: 2014,
@@ -831,6 +966,9 @@ export const MOVIES = [
   },
   {
     id: 'mean-girls',
+    imdbId: 'tt0377092',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0377092/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0377092/img',
     title: 'Lolita malgré moi',
     originalTitle: 'Mean Girls',
     year: 2004,
@@ -850,6 +988,9 @@ export const MOVIES = [
   // -------------------- SUSPENSE, MYSTÈRE & PLOT-TWIST (16) --------------------
   {
     id: 'knives-out',
+    imdbId: 'tt8946378',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt8946378/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt8946378/img',
     title: 'À couteaux tirés',
     originalTitle: 'Knives Out',
     year: 2019,
@@ -867,6 +1008,9 @@ export const MOVIES = [
   },
   {
     id: 'glass-onion',
+    imdbId: 'tt11564570',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt11564570/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt11564570/img',
     title: 'Glass Onion : Une histoire à couteaux tirés',
     originalTitle: 'Glass Onion',
     year: 2022,
@@ -884,6 +1028,9 @@ export const MOVIES = [
   },
   {
     id: 'shutter-island',
+    imdbId: 'tt1130884',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1130884/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1130884/img',
     title: 'Shutter Island',
     originalTitle: 'Shutter Island',
     year: 2010,
@@ -901,6 +1048,9 @@ export const MOVIES = [
   },
   {
     id: 'inception',
+    imdbId: 'tt1375666',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1375666/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1375666/img',
     title: 'Inception',
     originalTitle: 'Inception',
     year: 2010,
@@ -918,6 +1068,9 @@ export const MOVIES = [
   },
   {
     id: 'parasite',
+    imdbId: 'tt6751668',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt6751668/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6751668/img',
     title: 'Parasite',
     originalTitle: 'Parasite',
     year: 2019,
@@ -935,6 +1088,9 @@ export const MOVIES = [
   },
   {
     id: 'gone-girl',
+    imdbId: 'tt2267998',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2267998/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2267998/img',
     title: 'Gone Girl',
     originalTitle: 'Gone Girl',
     year: 2014,
@@ -952,6 +1108,9 @@ export const MOVIES = [
   },
   {
     id: 'now-you-see-me',
+    imdbId: 'tt1670345',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1670345/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1670345/img',
     title: 'Insaisissables',
     originalTitle: 'Now You See Me',
     year: 2013,
@@ -969,6 +1128,9 @@ export const MOVIES = [
   },
   {
     id: 'catch-me-if-you-can',
+    imdbId: 'tt0264464',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0264464/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0264464/img',
     title: 'Arrête-moi si tu peux',
     originalTitle: 'Catch Me If You Can',
     year: 2002,
@@ -986,6 +1148,9 @@ export const MOVIES = [
   },
   {
     id: 'oceans-eleven',
+    imdbId: 'tt0240772',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0240772/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0240772/img',
     title: "Ocean's Eleven",
     originalTitle: "Ocean's Eleven",
     year: 2001,
@@ -1003,6 +1168,9 @@ export const MOVIES = [
   },
   {
     id: 'the-prestige',
+    imdbId: 'tt0482571',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0482571/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0482571/img',
     title: 'Le Prestige',
     originalTitle: 'The Prestige',
     year: 2006,
@@ -1020,6 +1188,9 @@ export const MOVIES = [
   },
   {
     id: 'source-code',
+    imdbId: 'tt0945513',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0945513/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0945513/img',
     title: 'Source Code',
     originalTitle: 'Source Code',
     year: 2011,
@@ -1037,6 +1208,9 @@ export const MOVIES = [
   },
   {
     id: 'prisoners',
+    imdbId: 'tt1392214',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1392214/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1392214/img',
     title: 'Prisoners',
     originalTitle: 'Prisoners',
     year: 2013,
@@ -1054,6 +1228,9 @@ export const MOVIES = [
   },
   {
     id: 'seven',
+    imdbId: 'tt0114369',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0114369/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0114369/img',
     title: 'Seven',
     originalTitle: 'Se7en',
     year: 1995,
@@ -1071,6 +1248,9 @@ export const MOVIES = [
   },
   {
     id: 'get-out',
+    imdbId: 'tt5052448',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt5052448/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5052448/img',
     title: 'Get Out',
     originalTitle: 'Get Out',
     year: 2017,
@@ -1088,6 +1268,9 @@ export const MOVIES = [
   },
   {
     id: 'the-menu',
+    imdbId: 'tt9764362',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt9764362/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt9764362/img',
     title: 'Le Menu',
     originalTitle: 'The Menu',
     year: 2022,
@@ -1105,6 +1288,9 @@ export const MOVIES = [
   },
   {
     id: 'anatomie-d-une-chute',
+    imdbId: 'tt17009710',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt17009710/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt17009710/img',
     title: "Anatomie d'une chute",
     originalTitle: 'Anatomy of a Fall',
     year: 2023,
@@ -1124,6 +1310,9 @@ export const MOVIES = [
   // -------------------- ANIMATION & ÉMERVEILLEMENT (14) --------------------
   {
     id: 'chihiro',
+    imdbId: 'tt0245429',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0245429/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0245429/img',
     title: 'Le Voyage de Chihiro',
     originalTitle: 'Spirited Away',
     year: 2001,
@@ -1141,6 +1330,9 @@ export const MOVIES = [
   },
   {
     id: 'your-name',
+    imdbId: 'tt5311514',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt5311514/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5311514/img',
     title: 'Your Name.',
     originalTitle: 'Your Name.',
     year: 2016,
@@ -1158,6 +1350,9 @@ export const MOVIES = [
   },
   {
     id: 'chateau-ambulant',
+    imdbId: 'tt0347149',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0347149/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0347149/img',
     title: 'Le Château ambulant',
     originalTitle: "Howl's Moving Castle",
     year: 2004,
@@ -1175,6 +1370,9 @@ export const MOVIES = [
   },
   {
     id: 'ratatouille',
+    imdbId: 'tt0382932',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0382932/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0382932/img',
     title: 'Ratatouille',
     originalTitle: 'Ratatouille',
     year: 2007,
@@ -1192,6 +1390,9 @@ export const MOVIES = [
   },
   {
     id: 'coco',
+    imdbId: 'tt2380307',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2380307/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2380307/img',
     title: 'Coco',
     originalTitle: 'Coco',
     year: 2017,
@@ -1209,6 +1410,9 @@ export const MOVIES = [
   },
   {
     id: 'spider-verse',
+    imdbId: 'tt4633694',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt4633694/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4633694/img',
     title: 'Spider-Man : New Generation',
     originalTitle: 'Spider-Man: Into the Spider-Verse',
     year: 2018,
@@ -1226,6 +1430,9 @@ export const MOVIES = [
   },
   {
     id: 'vice-versa',
+    imdbId: 'tt2096673',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2096673/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2096673/img',
     title: 'Vice-Versa',
     originalTitle: 'Inside Out',
     year: 2015,
@@ -1243,6 +1450,9 @@ export const MOVIES = [
   },
   {
     id: 'elementaire',
+    imdbId: 'tt15789038',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt15789038/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt15789038/img',
     title: 'Élémentaire',
     originalTitle: 'Elemental',
     year: 2023,
@@ -1260,6 +1470,9 @@ export const MOVIES = [
   },
   {
     id: 'la-haut',
+    imdbId: 'tt1049413',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1049413/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1049413/img',
     title: 'Là-haut',
     originalTitle: 'Up',
     year: 2009,
@@ -1277,6 +1490,9 @@ export const MOVIES = [
   },
   {
     id: 'zootopie',
+    imdbId: 'tt2948356',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2948356/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2948356/img',
     title: 'Zootopie',
     originalTitle: 'Zootopia',
     year: 2016,
@@ -1294,6 +1510,9 @@ export const MOVIES = [
   },
   {
     id: 'wall-e',
+    imdbId: 'tt0910970',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0910970/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0910970/img',
     title: 'WALL-E',
     originalTitle: 'WALL·E',
     year: 2008,
@@ -1311,6 +1530,9 @@ export const MOVIES = [
   },
   {
     id: 'klaus',
+    imdbId: 'tt4729430',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt4729430/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4729430/img',
     title: 'Klaus',
     originalTitle: 'Klaus',
     year: 2019,
@@ -1328,6 +1550,9 @@ export const MOVIES = [
   },
   {
     id: 'dragons',
+    imdbId: 'tt0892769',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0892769/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0892769/img',
     title: 'Dragons',
     originalTitle: 'How to Train Your Dragon',
     year: 2010,
@@ -1345,6 +1570,9 @@ export const MOVIES = [
   },
   {
     id: 'encanto',
+    imdbId: 'tt2953050',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2953050/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2953050/img',
     title: 'Encanto : La Fantastique Famille Madrigal',
     originalTitle: 'Encanto',
     year: 2021,
@@ -1364,6 +1592,9 @@ export const MOVIES = [
   // -------------------- GRAND SPECTACLE, SF & ÉMOTION (16) --------------------
   {
     id: 'interstellar',
+    imdbId: 'tt0816692',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0816692/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0816692/img',
     title: 'Interstellar',
     originalTitle: 'Interstellar',
     year: 2014,
@@ -1381,6 +1612,9 @@ export const MOVIES = [
   },
   {
     id: 'eeaao',
+    imdbId: 'tt6710474',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt6710474/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6710474/img',
     title: 'Everything Everywhere All at Once',
     originalTitle: 'Everything Everywhere All at Once',
     year: 2022,
@@ -1398,6 +1632,9 @@ export const MOVIES = [
   },
   {
     id: 'dune-part-one',
+    imdbId: 'tt1160419',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1160419/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1160419/img',
     title: 'Dune',
     originalTitle: 'Dune',
     year: 2021,
@@ -1415,6 +1652,9 @@ export const MOVIES = [
   },
   {
     id: 'arrival',
+    imdbId: 'tt2543164',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2543164/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2543164/img',
     title: 'Premier Contact',
     originalTitle: 'Arrival',
     year: 2016,
@@ -1432,6 +1672,9 @@ export const MOVIES = [
   },
   {
     id: 'the-martian',
+    imdbId: 'tt3659388',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt3659388/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3659388/img',
     title: 'Seul sur Mars',
     originalTitle: 'The Martian',
     year: 2015,
@@ -1449,6 +1692,9 @@ export const MOVIES = [
   },
   {
     id: 'monte-cristo-2024',
+    imdbId: 'tt26446278',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt26446278/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt26446278/img',
     title: 'Le Comte de Monte-Cristo',
     originalTitle: 'The Count of Monte Cristo',
     year: 2024,
@@ -1466,6 +1712,9 @@ export const MOVIES = [
   },
   {
     id: 'top-gun-maverick',
+    imdbId: 'tt1745960',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1745960/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1745960/img',
     title: 'Top Gun : Maverick',
     originalTitle: 'Top Gun: Maverick',
     year: 2022,
@@ -1483,6 +1732,9 @@ export const MOVIES = [
   },
   {
     id: 'truman-show',
+    imdbId: 'tt0120382',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0120382/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0120382/img',
     title: 'The Truman Show',
     originalTitle: 'The Truman Show',
     year: 1998,
@@ -1500,6 +1752,9 @@ export const MOVIES = [
   },
   {
     id: 'forrest-gump',
+    imdbId: 'tt0109830',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0109830/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0109830/img',
     title: 'Forrest Gump',
     originalTitle: 'Forrest Gump',
     year: 1994,
@@ -1517,6 +1772,9 @@ export const MOVIES = [
   },
   {
     id: 'la-ligne-verte',
+    imdbId: 'tt0120689',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0120689/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0120689/img',
     title: 'La Ligne verte',
     originalTitle: 'The Green Mile',
     year: 1999,
@@ -1534,6 +1792,9 @@ export const MOVIES = [
   },
   {
     id: 'whiplash',
+    imdbId: 'tt2582802',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2582802/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2582802/img',
     title: 'Whiplash',
     originalTitle: 'Whiplash',
     year: 2014,
@@ -1551,6 +1812,9 @@ export const MOVIES = [
   },
   {
     id: 'bohemian-rhapsody',
+    imdbId: 'tt1727824',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1727824/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1727824/img',
     title: 'Bohemian Rhapsody',
     originalTitle: 'Bohemian Rhapsody',
     year: 2018,
@@ -1568,6 +1832,9 @@ export const MOVIES = [
   },
   {
     id: 'gladiator',
+    imdbId: 'tt0172495',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0172495/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0172495/img',
     title: 'Gladiator',
     originalTitle: 'Gladiator',
     year: 2000,
@@ -1585,6 +1852,9 @@ export const MOVIES = [
   },
   {
     id: 'avatar',
+    imdbId: 'tt0499549',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0499549/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0499549/img',
     title: 'Avatar',
     originalTitle: 'Avatar',
     year: 2009,
@@ -1602,6 +1872,9 @@ export const MOVIES = [
   },
   {
     id: 'ted-lasso-movie-alt-cercle-poetes',
+    imdbId: 'tt0097165',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0097165/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0097165/img',
     title: 'Le Cercle des poètes disparus',
     originalTitle: 'Dead Poets Society',
     year: 1989,
@@ -1619,6 +1892,9 @@ export const MOVIES = [
   },
   {
     id: 'midnight-in-paris',
+    imdbId: 'tt1605783',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1605783/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1605783/img',
     title: 'Minuit à Paris',
     originalTitle: 'Midnight in Paris',
     year: 2011,
@@ -1638,6 +1914,9 @@ export const MOVIES = [
   // -------------------- PÉPITES BONUS VARIÉES (10) --------------------
   {
     id: 'good-will-hunting',
+    imdbId: 'tt0119217',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0119217/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0119217/img',
     title: 'Will Hunting',
     originalTitle: 'Good Will Hunting',
     year: 1997,
@@ -1655,6 +1934,9 @@ export const MOVIES = [
   },
   {
     id: 'hidden-figures',
+    imdbId: 'tt4846340',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt4846340/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4846340/img',
     title: "Les Figures de l'ombre",
     originalTitle: 'Hidden Figures',
     year: 2016,
@@ -1672,6 +1954,9 @@ export const MOVIES = [
   },
   {
     id: 'pirates-caraibes',
+    imdbId: 'tt0325980',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0325980/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0325980/img',
     title: 'Pirates des Caraïbes : La Malédiction du Black Pearl',
     originalTitle: 'Pirates of the Caribbean: The Curse of the Black Pearl',
     year: 2003,
@@ -1689,6 +1974,9 @@ export const MOVIES = [
   },
   {
     id: 'la-famille-belier',
+    imdbId: 'tt3547740',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt3547740/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3547740/img',
     title: 'La Famille Bélier',
     originalTitle: 'The Bélier Family',
     year: 2014,
@@ -1706,6 +1994,9 @@ export const MOVIES = [
   },
   {
     id: 'l-effet-papillon-alt-her',
+    imdbId: 'tt1798709',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1798709/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1798709/img',
     title: 'Her',
     originalTitle: 'Her',
     year: 2013,
@@ -1723,6 +2014,9 @@ export const MOVIES = [
   },
   {
     id: 'the-secret-life-of-pets-alt-mitchells',
+    imdbId: 'tt7979580',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt7979580/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt7979580/img',
     title: 'Les Mitchell contre les machines',
     originalTitle: 'The Mitchells vs. the Machines',
     year: 2021,
@@ -1740,6 +2034,9 @@ export const MOVIES = [
   },
   {
     id: 'soul-pixar',
+    imdbId: 'tt2948372',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt2948372/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2948372/img',
     title: 'Soul',
     originalTitle: 'Soul',
     year: 2020,
@@ -1757,6 +2054,9 @@ export const MOVIES = [
   },
   {
     id: 'edge-of-tomorrow',
+    imdbId: 'tt1631867',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt1631867/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1631867/img',
     title: 'Edge of Tomorrow',
     originalTitle: 'Edge of Tomorrow',
     year: 2014,
@@ -1774,6 +2074,9 @@ export const MOVIES = [
   },
   {
     id: 'le-sens-de-la-fete',
+    imdbId: 'tt5699154',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt5699154/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5699154/img',
     title: 'Le Sens de la fête',
     originalTitle: "C'est la vie!",
     year: 2017,
@@ -1791,6 +2094,9 @@ export const MOVIES = [
   },
   {
     id: 'l-illusionniste-alt-sherlock-holmes',
+    imdbId: 'tt0988045',
+    posterUrl: 'https://images.metahub.space/poster/medium/tt0988045/img',
+    fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0988045/img',
     title: 'Sherlock Holmes',
     originalTitle: 'Sherlock Holmes',
     year: 2009,

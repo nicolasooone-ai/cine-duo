@@ -2,9 +2,10 @@
 // CinéDuo — Main Application Orchestrator
 // ============================================================================
 
-import { PLATFORMS, JAR_META, computeEndTime, formatDuration, formatClock } from './data/movies.js';
+import { PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js';
 import { store, getFilteredMovies, countActiveFilters } from './services/state.js';
-import { getInitialPosterUrl, getCachedMedia, hydrateMovieMedia, getYouTubeTrailerUrl } from './services/posterService.js';
+import { getInitialPosterUrl, getCachedMedia, initPosterFallbackHandler, getYouTubeTrailerUrl } from './services/posterService.js';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId } from './services/infiniteCatalog.js';
 import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js';
 import { initTilt3D, escapeHtml } from './engine/tilt3d.js';
 import { renderHubView } from './modes/hubView.js';
@@ -61,8 +62,11 @@ function registerTransientMovies(list) {
 }
 
 function resolveMovie(movieId) {
-  return store.findMovieById(movieId) || transientMovies.get(movieId) || null;
+  return store.findMovieById(movieId) || getMovieByAnyId(movieId) || transientMovies.get(movieId) || null;
 }
+
+initPosterFallbackHandler(resolveMovie);
+bootstrapInfiniteCatalog();
 
 function showToast(message) {
   if (!toastContainer) return;
@@ -252,6 +256,13 @@ function renderMovieModalContent(movie) {
         </div>
 
         <p class="lead-copy" style="font-size:0.95rem">${escapeHtml(movie.pitch)}</p>
+        ${movie.director || (movie.cast && movie.cast.length) ? `
+          <p style="margin:8px 0 0;font-size:0.82rem;color:var(--text-muted)">
+            ${movie.director ? `<strong>Réalisation :</strong> ${escapeHtml(movie.director)}` : ''}
+            ${movie.director && movie.cast?.length ? ' · ' : ''}
+            ${movie.cast?.length ? `<strong>Avec :</strong> ${escapeHtml(movie.cast.join(', '))}` : ''}
+          </p>
+        ` : ''}
 
         <div class="modal-why-box">
           <strong>Pourquoi ce film ce soir ?</strong>
@@ -315,18 +326,9 @@ function openMovieModal(movie) {
   document.body.style.overflow = 'hidden';
   renderMovieModalContent(movie);
 
-  hydrateMovieMedia(movie, (media) => {
+  enrichMovieFullDetails(movie).then((enriched) => {
     if (openModalMovieId !== movie.id || movieModal.hidden) return;
-    if (media && media.previewUrl) {
-      const slot = movieModalBody.querySelector('#modal-trailer-slot');
-      if (slot && !slot.querySelector('video')) {
-        slot.innerHTML = `
-          <div class="trailer-box">
-            <video controls playsinline preload="metadata" poster="${escapeHtml(media.posterUrl || getInitialPosterUrl(movie))}" src="${escapeHtml(media.previewUrl)}"></video>
-          </div>
-        `;
-      }
-    }
+    renderMovieModalContent(enriched || movie);
   });
 }
 

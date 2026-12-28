@@ -3,7 +3,8 @@
 // ============================================================================
 
 import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js';
-import { hydrateMovieList } from '../services/posterService.js';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
+import { getFilteredMovies } from '../services/state.js';
 import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
 
 const TIME_OPTIONS = [
@@ -17,7 +18,7 @@ const VIBE_OPTIONS = [
   { id: 'recent', emoji: '✨', title: 'Récent & moderne', sub: 'Rythme actuel, image léchée (2013–2026)' },
   { id: 'classic', emoji: '🎞️', title: 'Pépite culte', sub: 'Classiques indémodables à voir ou revoir' },
   { id: 'animation', emoji: '🎨', title: 'Animation & magie', sub: 'Ghibli, Pixar, chefs-d\'œuvre visuels' },
-  { id: 'surprise', emoji: '🎲', title: 'Surprends-nous !', sub: 'Tout mélanger pour la meilleure affinité' }
+  { id: 'surprise', emoji: '🎲', title: 'Surprends-nous !', sub: 'Tout mélanger dans le catalogue infini' }
 ];
 
 /**
@@ -30,12 +31,10 @@ export function scoreMoviesForMood(movies, answers) {
   const scored = list.map((movie) => {
     let score = 40;
 
-    // 1. Primary Mood affinity (strongest weight)
     const mMoods = Array.isArray(movie.moods) ? movie.moods : [];
     if (mMoods[0] === mood) score += 38;
     else if (mMoods.includes(mood)) score += 26;
 
-    // 2. Duration / pacing affinity
     const dur = movie.duration || 110;
     if (time === 'short') {
       if (dur <= 105) score += 16;
@@ -52,7 +51,6 @@ export function scoreMoviesForMood(movies, answers) {
       score += 10;
     }
 
-    // 3. Visual style / era
     if (vibe === 'surprise') {
       score += 8;
     } else if (movie.vibe === vibe) {
@@ -65,10 +63,7 @@ export function scoreMoviesForMood(movies, answers) {
       score -= 4;
     }
 
-    // 4. Quality boost
     score += Math.round(((movie.rating || 7.2) - 6.5) * 4);
-
-    // Subtle deterministic-free tie breaker via slight jitter only in UI callers if needed
     const pct = Math.min(99, Math.max(68, Math.round(score)));
     return { movie, score, pct };
   });
@@ -78,42 +73,65 @@ export function scoreMoviesForMood(movies, answers) {
 }
 
 export function renderMoodView(container, ctx) {
-  const { state, filteredMovies, store, openMovieModal, celebrateMovie, openFilters, resetFilters } = ctx;
+  const { state, filteredMovies, store, celebrateMovie, resetFilters } = ctx;
   const herName = state.couple.herName;
 
   const session = {
-    step: 0, // 0: mood, 1: time, 2: vibe, 3: podium
+    step: 0,
     answers: { mood: null, time: null, vibe: null },
     podium: [],
     destinyWinnerId: null,
-    orbiting: false
+    orbiting: false,
+    useInfinite: true,
+    loadingMore: false,
+    seenIds: new Set()
   };
 
   let orbitTimer = null;
 
+  function getActivePool() {
+    if (!session.useInfinite) {
+      return filteredMovies.length >= 3 ? filteredMovies : store.getAllKnownMovies();
+    }
+    const combined = getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies;
+    return combined.length >= 3 ? combined : store.getAllKnownMovies();
+  }
+
   function computePodium() {
-    const basePool = filteredMovies.length >= 3 ? filteredMovies : store.getAllKnownMovies();
-    // Add tiny controlled randomness among top 7 so re-rolling feels alive
-    const scored = scoreMoviesForMood(basePool, session.answers);
-    if (basePool.length >= 6) {
-      const topRanked = basePool
+    const basePool = getActivePool();
+    const unseen = basePool.filter((m) => !session.seenIds.has(m.id));
+    const pool = unseen.length >= 6 ? unseen : basePool;
+
+    if (pool.length >= 6) {
+      const topRanked = pool
         .map((m) => ({ m, r: scoreMoviesForMood([m], session.answers)[0] }))
-        .sort((a, b) => (b.r.score + Math.random() * 4) - (a.r.score + Math.random() * 4))
+        .sort((a, b) => (b.r.score + Math.random() * 8) - (a.r.score + Math.random() * 8))
         .slice(0, 3)
         .map((x) => x.r);
       topRanked.sort((a, b) => b.pct - a.pct);
       session.podium = topRanked;
     } else {
-      session.podium = scored;
+      session.podium = scoreMoviesForMood(pool, session.answers);
     }
+    session.podium.forEach((p) => session.seenIds.add(p.movie.id));
     session.destinyWinnerId = null;
-    hydrateMovieList(session.podium.map((p) => p.movie));
+  }
+
+  async function rerollInfinite() {
+    if (session.useInfinite) {
+      session.loadingMore = true;
+      render();
+      await loadFreshInfinitePool(session.answers.mood);
+      session.loadingMore = false;
+    }
+    computePodium();
+    render();
   }
 
   function render() {
-    const tightWarning = filteredMovies.length < 3 ? `
+    const tightWarning = !session.useInfinite && filteredMovies.length < 3 ? `
       <div class="inline-banner">
-        <span>Tes filtres actifs sont très serrés (${filteredMovies.length} film${filteredMovies.length > 1 ? 's' : ''}). On a élargi au catalogue complet pour garder 3 vraies pépites.</span>
+        <span>Tes filtres actifs sont très serrés (${filteredMovies.length} film${filteredMovies.length > 1 ? 's' : ''}).</span>
         <button type="button" class="btn btn-ghost btn-sm" id="mood-reset-filters">Réinitialiser les filtres</button>
       </div>
     ` : '';
@@ -123,7 +141,7 @@ export function renderMoodView(container, ctx) {
         {
           eyebrow: 'Étape 1 / 3 · L\'ambiance',
           title: `Quelle est l'énergie ${herName === 'Elle' ? 'de ce soir' : `de ${herName} ce soir`} ?`,
-          sub: 'Choisissez au feeling — on s\'occupe de filtrer tout le reste.'
+          sub: 'Choisissez au feeling — on pioche dans tout le catalogue mondial.'
         },
         {
           eyebrow: 'Étape 2 / 3 · Le timing',
@@ -174,7 +192,12 @@ export function renderMoodView(container, ctx) {
               <span class="step-dot ${session.step === 1 ? 'is-active' : session.step > 1 ? 'is-done' : ''}"></span>
               <span class="step-dot ${session.step === 2 ? 'is-active' : ''}"></span>
             </div>
-            ${session.step > 0 ? `<button type="button" id="mood-back-btn" class="btn btn-ghost btn-sm">← Retour</button>` : ''}
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
+                <span class="chip-dot"></span>🌍 Catalogue Infini
+              </button>
+              ${session.step > 0 ? `<button type="button" id="mood-back-btn" class="btn btn-ghost btn-sm">← Retour</button>` : ''}
+            </div>
           </div>
 
           <div class="mood-step-card">
@@ -190,7 +213,6 @@ export function renderMoodView(container, ctx) {
       return;
     }
 
-    // Step 3: 3D Podium Results
     const rankLabels = ['#1 Coup de cœur absolu', '#2 L\'alternative idéale', '#3 La pépite surprise'];
     const chosenMood = MOOD_META[session.answers.mood]?.label || 'Sur-mesure';
 
@@ -203,11 +225,16 @@ export function renderMoodView(container, ctx) {
             <h1 class="section-heading" style="margin-top:8px">Vos 3 meilleures options ce soir</h1>
             <p class="lead-copy">Cliquez sur une affiche pour la bande-annonce, ou laissez le Destin 3D trancher entre les trois.</p>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
+              <span class="chip-dot"></span>🌍 Catalogue Infini
+            </button>
             <button type="button" id="mood-destiny-btn" class="btn btn-primary" ${session.orbiting ? 'disabled' : ''}>
               ${session.orbiting ? 'Le destin hésite…' : 'Tranche pour nous (Destin 3D) ✦'}
             </button>
-            <button type="button" id="mood-reroll-btn" class="btn btn-secondary">3 autres idées</button>
+            <button type="button" id="mood-reroll-btn" class="btn btn-secondary" ${session.loadingMore ? 'disabled' : ''}>
+              ${session.loadingMore ? 'Chargement…' : '3 autres idées'}
+            </button>
             <button type="button" id="mood-restart-btn" class="btn btn-ghost">Refaire le quiz</button>
           </div>
         </div>
@@ -248,12 +275,26 @@ export function renderMoodView(container, ctx) {
     const resetBtn = container.querySelector('#mood-reset-filters');
     if (resetBtn) resetBtn.addEventListener('click', () => resetFilters());
 
+    const infBtn = container.querySelector('#mood-toggle-infinite');
+    if (infBtn) {
+      infBtn.addEventListener('click', () => {
+        session.useInfinite = !session.useInfinite;
+        if (session.step === 3) {
+          computePodium();
+        }
+        render();
+      });
+    }
+
     const backBtn = container.querySelector('#mood-back-btn');
     if (backBtn) backBtn.addEventListener('click', () => { session.step = Math.max(0, session.step - 1); render(); });
 
     container.querySelectorAll('[data-pick-mood]').forEach((btn) => {
       btn.addEventListener('click', () => {
         session.answers.mood = btn.dataset.pickMood;
+        if (session.useInfinite) {
+          loadFreshInfinitePool(session.answers.mood);
+        }
         session.step = 1;
         render();
       });
@@ -286,12 +327,7 @@ export function renderMoodView(container, ctx) {
     }
 
     const rerollBtn = container.querySelector('#mood-reroll-btn');
-    if (rerollBtn) {
-      rerollBtn.addEventListener('click', () => {
-        computePodium();
-        render();
-      });
-    }
+    if (rerollBtn) rerollBtn.addEventListener('click', rerollInfinite);
 
     const destinyBtn = container.querySelector('#mood-destiny-btn');
     if (destinyBtn) {

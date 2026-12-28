@@ -929,6 +929,37 @@
   margin-top: 16px;
 }
 
+.infinite-sentinel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 76px;
+  margin-top: 22px;
+}
+
+.infinite-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.spinner-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent-amber);
+  display: inline-block;
+  animation: spin360 0.75s linear infinite;
+}
+
+@keyframes spin360 {
+  to { transform: rotate(360deg); }
+}
+
 .jar-wheel-panel {
   padding: 24px 16px 28px;
   border-radius: var(--radius-xl);

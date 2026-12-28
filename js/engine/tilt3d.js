@@ -115,7 +115,7 @@ export function renderPosterCardHTML(movie, options = {}) {
           </button>
         ` : ''}
         <div class="poster-card__bottom">
-          <h3 class="poster-card__title">${escapeHtml(movie.title)}</h3>
+          <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>
           <div class="poster-card__sub">
             <span>${movie.year || ''}</span>
             <span>·</span>
