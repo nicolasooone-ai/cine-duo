@@ -157,6 +157,24 @@
   transform: translateZ(24px);
 }
 
+.poster-affinity-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 7px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+  background: rgba(14, 11, 10, 0.84);
+  border: 1px solid var(--accent-soft-border);
+  color: var(--accent-amber);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .poster-card__title {
   margin: 0;
   font-family: var(--font-display);
@@ -465,13 +483,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.14;
+  opacity: var(--duel-bg-opacity, 0.14);
   filter: blur(12px) saturate(115%);
   transform: scale(1.1);
   pointer-events: none;
   z-index: 0;
 }
-[data-theme="warm-light"] .duel-contender__bg { opacity: 0.08; }
 .duel-contender__panel > *:not(.duel-contender__bg) {
   position: relative;
   z-index: 1;

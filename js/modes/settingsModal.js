@@ -1,16 +1,17 @@
 // ============================================================================
-// CinéDuo — Panneau Paramètres (4 Thèmes Visuels + Prénoms + Suivi d'Activité)
+// CinéDuo — Panneau Paramètres (10 Thèmes Visuels + Prénoms + Suivi d'Activité)
 // ============================================================================
 
-import { formatDuration } from '../data/movies.js?v=8';
-import { escapeHtml } from '../engine/tilt3d.js?v=8';
-import { withViewTransition } from '../engine/awwwardsMotion.js?v=8';
+import { formatDuration } from '../data/movies.js?v=9';
+import { escapeHtml } from '../engine/tilt3d.js?v=9';
+import { withViewTransition } from '../engine/awwwardsMotion.js?v=9';
 
 export const THEME_OPTIONS = [
   {
     id: 'warm-dark',
     name: 'Velours & Ambre',
-    desc: 'Sombre chaleureux, lueurs ambrées et ivoire (par défaut)',
+    group: 'dark',
+    desc: 'Cacao chaud, ambre doré et ivoire (défaut)',
     bg: '#0e0b0a',
     card: '#211b18',
     accent: '#f3b37a',
@@ -19,7 +20,8 @@ export const THEME_OPTIONS = [
   {
     id: 'obsidian',
     name: 'Salle Obscure',
-    desc: 'Noir profond minimaliste et contrastes platine',
+    group: 'dark',
+    desc: 'Noir pur minimaliste et contrastes platine',
     bg: '#09090b',
     card: '#18181c',
     accent: '#fafafa',
@@ -28,19 +30,81 @@ export const THEME_OPTIONS = [
   {
     id: 'rose-night',
     name: 'Minuit Rosé',
-    desc: 'Nuit velours prune et nuances rose poudré',
+    group: 'dark',
+    desc: 'Nuit velours prune et rose poudré',
     bg: '#140f12',
     card: '#271d23',
     accent: '#f2b6c1',
     rose: '#fb7185'
   },
   {
+    id: 'bordeaux-velvet',
+    name: 'Fauteuil Opéra',
+    group: 'dark',
+    desc: 'Rideau rouge cinéma et or champagne',
+    bg: '#16090c',
+    card: '#2d141a',
+    accent: '#f3c78b',
+    rose: '#fb7185'
+  },
+  {
+    id: 'emerald-club',
+    name: 'Grand Hôtel Émeraude',
+    group: 'dark',
+    desc: 'Vert forêt Art Déco et laiton doré',
+    bg: '#0a1310',
+    card: '#182b24',
+    accent: '#e7c27d',
+    rose: '#34d399'
+  },
+  {
+    id: 'midnight-blue',
+    name: 'Nuit Étoilée IMAX',
+    group: 'dark',
+    desc: 'Bleu nuit cosmique et bleu glacier',
+    bg: '#080d17',
+    card: '#162136',
+    accent: '#7dd3fc',
+    rose: '#a78bfa'
+  },
+  {
+    id: 'sunset-dune',
+    name: 'Dune & Terracotta',
+    group: 'dark',
+    desc: 'Sable brûlé, cuivre solaire et ocre',
+    bg: '#150f0b',
+    card: '#2d1f16',
+    accent: '#f59e56',
+    rose: '#fbd38d'
+  },
+  {
     id: 'warm-light',
     name: 'Salon Crème',
-    desc: 'Clair chaleureux lin, terracotta et espresso',
+    group: 'light',
+    desc: 'Clair lin chaud, terracotta et espresso',
     bg: '#faf5ef',
     card: '#ffffff',
     accent: '#c26444',
+    rose: '#e11d48'
+  },
+  {
+    id: 'matcha-linen',
+    name: 'Jardin Ghibli',
+    group: 'light',
+    desc: 'Clair papier washi et vert sauge doux',
+    bg: '#f3f6f1',
+    card: '#ffffff',
+    accent: '#3f7a56',
+    rose: '#c96f55'
+  },
+  {
+    id: 'rose-daylight',
+    name: 'Pétale & Cachemire',
+    group: 'light',
+    desc: 'Clair poudré doux et bois de rose',
+    bg: '#fbf3f4',
+    card: '#ffffff',
+    accent: '#bf5270',
     rose: '#e11d48'
   }
 ];
@@ -76,7 +140,6 @@ function buildEffectiveActivityLog(state) {
   const log = Array.isArray(state.activityLog) ? [...state.activityLog] : [];
   if (log.length > 0) return log;
 
-  // Backfill cleanly from existing Carnet Ciné & Bocal if log hasn't recorded entries yet
   const synthetic = [];
   (state.watched || []).forEach((w) => {
     synthetic.push({
@@ -106,8 +169,8 @@ function buildEffectiveActivityLog(state) {
 export function renderSettingsModal(container, ctx) {
   const { store, resolveMovie, openMovieModal, closeSettingsModal, showToast } = ctx;
 
-  let activeTab = ctx.initialTab || 'appearance'; // 'appearance' | 'activity'
-  let activityFilter = 'all'; // 'all' | 'films' | 'games' | 'jar'
+  let activeTab = ctx.initialTab || 'appearance';
+  let activityFilter = 'all';
   let confirmClear = false;
 
   function computeWatchedMinutes(state) {
@@ -117,6 +180,26 @@ export function renderSettingsModal(container, ctx) {
     }, 0);
   }
 
+  function renderThemeCards(list, currentTheme) {
+    return list.map((t) => {
+      const active = currentTheme === t.id;
+      return `
+        <button type="button" class="theme-swatch-card ${active ? 'is-active' : ''}" data-pick-theme="${t.id}">
+          <div class="theme-swatch-preview" style="background:${t.bg}">
+            <span class="theme-swatch-dots">
+              <span class="theme-swatch-dot" style="background:${t.card}"></span>
+              <span class="theme-swatch-dot" style="background:${t.accent}"></span>
+              <span class="theme-swatch-dot" style="background:${t.rose}"></span>
+            </span>
+            <span class="theme-swatch-pill" style="background:${t.accent}"></span>
+          </div>
+          <span class="theme-swatch-name">${escapeHtml(t.name)}${active ? ' · Actif' : ''}</span>
+          <span class="theme-swatch-desc">${escapeHtml(t.desc)}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
   function render() {
     const state = store.getState();
     const stats = state.stats || {};
@@ -124,6 +207,9 @@ export function renderSettingsModal(container, ctx) {
     const totalChosen = Math.max(watchedCount, stats.moviesChosen || 0);
     const totalMinutes = computeWatchedMinutes(state);
     const totalTimeLabel = totalMinutes > 0 ? formatDuration(totalMinutes) : '0h';
+
+    const darkThemes = THEME_OPTIONS.filter((t) => t.group === 'dark');
+    const lightThemes = THEME_OPTIONS.filter((t) => t.group === 'light');
 
     const fullLog = buildEffectiveActivityLog(state);
     const filteredLog = fullLog.filter((item) => {
@@ -141,7 +227,7 @@ export function renderSettingsModal(container, ctx) {
 
       <div class="settings-tabs" role="tablist" aria-label="Sections des paramètres">
         <button type="button" role="tab" aria-selected="${activeTab === 'appearance'}" class="settings-tab-btn ${activeTab === 'appearance' ? 'is-active' : ''}" data-settings-tab="appearance">
-          Thèmes &amp; Duo
+          Thèmes (${THEME_OPTIONS.length}) &amp; Duo
         </button>
         <button type="button" role="tab" aria-selected="${activeTab === 'activity'}" class="settings-tab-btn ${activeTab === 'activity' ? 'is-active' : ''}" data-settings-tab="activity">
           Suivi &amp; Historique (${fullLog.length})
@@ -150,25 +236,16 @@ export function renderSettingsModal(container, ctx) {
 
       ${activeTab === 'appearance' ? `
         <section class="settings-section">
-          <h3 class="settings-section__title">Ambiance visuelle du site</h3>
+          <h3 class="settings-section__title">Ambiances Sombres Cinéma (${darkThemes.length})</h3>
           <div class="theme-picker-grid">
-            ${THEME_OPTIONS.map((t) => {
-              const active = state.theme === t.id;
-              return `
-                <button type="button" class="theme-swatch-card ${active ? 'is-active' : ''}" data-pick-theme="${t.id}">
-                  <div class="theme-swatch-preview" style="background:${t.bg}">
-                    <span class="theme-swatch-dots">
-                      <span class="theme-swatch-dot" style="background:${t.card}"></span>
-                      <span class="theme-swatch-dot" style="background:${t.accent}"></span>
-                      <span class="theme-swatch-dot" style="background:${t.rose}"></span>
-                    </span>
-                    <span class="theme-swatch-pill" style="background:${t.accent}"></span>
-                  </div>
-                  <span class="theme-swatch-name">${escapeHtml(t.name)}${active ? ' · Actif' : ''}</span>
-                  <span class="theme-swatch-desc">${escapeHtml(t.desc)}</span>
-                </button>
-              `;
-            }).join('')}
+            ${renderThemeCards(darkThemes, state.theme)}
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-section__title">Ambiances Claires &amp; Douces (${lightThemes.length})</h3>
+          <div class="theme-picker-grid">
+            ${renderThemeCards(lightThemes, state.theme)}
           </div>
         </section>
 

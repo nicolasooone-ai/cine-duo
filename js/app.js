@@ -1,21 +1,22 @@
 // ============================================================================
-// CinéDuo — Main Application Orchestrator (v8 Warm Mobile + Live Duo + Settings)
+// CinéDuo — Main Application Orchestrator (v9 Carnet Ciné + Jauge 0–100% + 10 Thèmes)
 // ============================================================================
 
-import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=8';
-import { store, getFilteredMovies, countActiveFilters } from './services/state.js?v=8';
-import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=8';
-import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=8';
-import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=8';
-import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=8';
-import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=8';
-import { renderHubView } from './modes/hubView.js?v=8';
-import { renderMoodView } from './modes/moodPicker.js?v=8';
-import { renderDuelView } from './modes/duelArena.js?v=8';
-import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=8';
-import { renderJarsView } from './modes/jarWheel3d.js?v=8';
-import { renderExplorerView } from './modes/explorerView.js?v=8';
-import { renderSettingsModal } from './modes/settingsModal.js?v=8';
+import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=9';
+import { store, getFilteredMovies, countActiveFilters, DEFAULT_RANDOMNESS } from './services/state.js?v=9';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=9';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=9';
+import { describeRandomnessLevel } from './services/recommendationEngine.js?v=9';
+import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=9';
+import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=9';
+import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=9';
+import { renderHubView } from './modes/hubView.js?v=9';
+import { renderMoodView } from './modes/moodPicker.js?v=9';
+import { renderDuelView } from './modes/duelArena.js?v=9';
+import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=9';
+import { renderJarsView } from './modes/jarWheel3d.js?v=9';
+import { renderExplorerView } from './modes/explorerView.js?v=9';
+import { renderSettingsModal } from './modes/settingsModal.js?v=9';
 
 const END_TIME_MODES = [
   { id: 'any', label: 'Peu importe' },
@@ -34,6 +35,8 @@ const hisNameInput = document.getElementById('his-name-input');
 const filtersToggleBtn = document.getElementById('filters-toggle-btn');
 const filtersCountBadge = document.getElementById('filters-count-badge');
 const filtersDrawer = document.getElementById('filters-drawer');
+const randomnessSlider = document.getElementById('randomness-slider');
+const randomnessValueBadge = document.getElementById('randomness-value-badge');
 const categoryChipsEl = document.getElementById('category-chips');
 const platformChipsEl = document.getElementById('platform-chips');
 const endtimeChipsEl = document.getElementById('endtime-chips');
@@ -55,6 +58,7 @@ let currentUnmount = null;
 let incomingDuoPayload = null;
 let incomingRoomCode = null;
 let pendingInitialMood = null;
+let pendingExplorerTab = null;
 let openModalMovieId = null;
 const transientMovies = new Map();
 
@@ -97,6 +101,20 @@ function syncAllVisibleHeartButtons() {
     const id = btn.dataset.toggleJar;
     if (!id) return;
     syncHeartButtonState(btn, store.isInJar(id));
+  });
+}
+
+function syncRandomnessVisuals(val) {
+  const pct = Math.max(0, Math.min(100, Math.round(Number(val) ?? DEFAULT_RANDOMNESS)));
+  if (randomnessSlider) {
+    randomnessSlider.value = String(pct);
+    randomnessSlider.style.setProperty('--rand-pct', `${pct}%`);
+  }
+  if (randomnessValueBadge) {
+    randomnessValueBadge.textContent = `${pct}% · ${describeRandomnessLevel(pct)}`;
+  }
+  document.querySelectorAll('[data-rand-preset]').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.randPreset) === pct);
   });
 }
 
@@ -153,6 +171,8 @@ function syncHeaderAndFilters() {
     filtersCountBadge.textContent = String(countActiveFilters(state));
   }
 
+  syncRandomnessVisuals(state.filters.randomness);
+
   if (categoryChipsEl) {
     const activeCats = state.filters.categories || [];
     const allCatsActive = activeCats.length === 0;
@@ -195,7 +215,8 @@ function syncHeaderAndFilters() {
   });
 
   if (filteredCountLabel) {
-    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} en sélection FR + base mondiale`;
+    const randPct = state.filters.randomness ?? DEFAULT_RANDOMNESS;
+    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} FR + base mondiale · Aléatoire ${randPct}%`;
   }
 
   return filtered;
@@ -228,6 +249,14 @@ function performRouteRender(route, opts = {}) {
     filteredMovies,
     store,
     navigate: (r) => renderRoute(r, { scrollTop: true, transition: true }),
+    openDiary: () => {
+      pendingExplorerTab = 'diary';
+      renderRoute('explorer', { scrollTop: true, transition: true });
+    },
+    initialExplorerTab: pendingExplorerTab,
+    clearInitialExplorerTab: () => {
+      pendingExplorerTab = null;
+    },
     openMovieModal,
     openSettingsModal,
     celebrateMovie,
@@ -553,6 +582,26 @@ document.getElementById('reset-filters-btn').addEventListener('click', () => {
   showToast('Filtres du soir réinitialisés.');
 });
 
+// Live 60fps feedback on drag (`input`), reactive app update on release (`change`)
+if (randomnessSlider) {
+  randomnessSlider.addEventListener('input', () => {
+    syncRandomnessVisuals(Number(randomnessSlider.value));
+  });
+  randomnessSlider.addEventListener('change', () => {
+    const val = Number(randomnessSlider.value);
+    store.setFilter({ randomness: val });
+    showToast(`Jauge d'aléatoire : ${val}% (${describeRandomnessLevel(val)})`);
+  });
+}
+
+document.querySelectorAll('[data-rand-preset]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const val = Number(btn.dataset.randPreset);
+    store.setFilter({ randomness: val });
+    showToast(`Jauge d'aléatoire : ${val}%`);
+  });
+});
+
 categoryChipsEl.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-cat]');
   if (!btn) return;
@@ -694,24 +743,28 @@ movieModal.addEventListener('click', (e) => { if (e.target === movieModal) close
 document.getElementById('celebration-close').addEventListener('click', closeCelebration);
 celebrationModal.addEventListener('click', (e) => { if (e.target === celebrationModal) closeCelebration(); });
 
-// Reactive re-rendering when global filters, couple names, or bocal contents change
+// Reactive re-rendering when global filters, couple names, watched history, or bocal contents change
 let lastFilterSignature = JSON.stringify(store.getState().filters);
 let lastCoupleSignature = JSON.stringify(store.getState().couple);
 let lastJarsSignature = JSON.stringify(store.getState().jars.map((j) => `${j.movieId}:${j.jar}`));
+let lastWatchedSignature = JSON.stringify(store.getState().watched.map((w) => `${w.movieId}:${w.stars}`));
 
 store.subscribe((nextState) => {
   syncHeaderAndFilters();
   const nextFilterSig = JSON.stringify(nextState.filters);
   const nextCoupleSig = JSON.stringify(nextState.couple);
   const nextJarsSig = JSON.stringify(nextState.jars.map((j) => `${j.movieId}:${j.jar}`));
+  const nextWatchedSig = JSON.stringify(nextState.watched.map((w) => `${w.movieId}:${w.stars}`));
 
   const filtersChanged = nextFilterSig !== lastFilterSignature;
   const coupleChanged = nextCoupleSig !== lastCoupleSignature;
   const jarsChanged = nextJarsSig !== lastJarsSignature;
+  const watchedChanged = nextWatchedSig !== lastWatchedSignature;
 
   lastFilterSignature = nextFilterSig;
   lastCoupleSignature = nextCoupleSig;
   lastJarsSignature = nextJarsSig;
+  lastWatchedSignature = nextWatchedSig;
 
   if (jarsChanged) {
     syncAllVisibleHeartButtons();
@@ -721,7 +774,7 @@ store.subscribe((nextState) => {
     }
   }
 
-  if (filtersChanged || coupleChanged) {
+  if (filtersChanged || coupleChanged || (watchedChanged && currentRoute === 'hub')) {
     updateLiveClockAndEndTimes();
     renderRoute(currentRoute);
   }

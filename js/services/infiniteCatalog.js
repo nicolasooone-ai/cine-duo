@@ -3,8 +3,8 @@
 // Cinemeta IMDb + Wikidata SPARQL FR + Wikipédia France Batch Extracts + Embedded Trailers
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=8';
-import { getMetahubPosterUrl } from './posterService.js?v=8';
+import { MOVIES } from '../data/movies.js?v=9';
+import { getMetahubPosterUrl } from './posterService.js?v=9';
 
 const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';
@@ -576,9 +576,16 @@ export async function searchUniversalMovies(query) {
 
 const catPageCursor = new Map();
 
-export async function loadFreshInfinitePool(categoryId = null) {
-  const genres = categoryId && CAT_TO_CINEMETA_GENRES[categoryId]
-    ? CAT_TO_CINEMETA_GENRES[categoryId]
+export async function loadFreshInfinitePool(categoryId = null, preferredCategories = [], randomness = 35) {
+  let effectiveCat = categoryId;
+  if (!effectiveCat && Array.isArray(preferredCategories) && preferredCategories.length > 0) {
+    const useTaste = Math.random() * 100 >= Math.max(0, Math.min(100, Number(randomness) || 0));
+    if (useTaste) {
+      effectiveCat = preferredCategories[Math.floor(Math.random() * Math.min(3, preferredCategories.length))];
+    }
+  }
+  const genres = effectiveCat && CAT_TO_CINEMETA_GENRES[effectiveCat]
+    ? CAT_TO_CINEMETA_GENRES[effectiveCat]
     : ['', 'Comedy', 'Romance', 'Mystery', 'Animation', 'Sci-Fi'];
 
   const pickedGenre = genres[Math.floor(Math.random() * genres.length)];

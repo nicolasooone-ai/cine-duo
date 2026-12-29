@@ -1,25 +1,50 @@
 // ============================================================================
-// CinéDuo — Reactive Persistent Store, 4 Themes, Global Filters & Activity Log
+// CinéDuo — Reactive Persistent Store, 10 Themes, Global Randomness & Activity
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=8';
+import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=9';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
 const JARS_CLEARED_KEY = 'cineduo_jars_cleared_v7';
 
-export const VALID_THEMES = ['warm-dark', 'obsidian', 'rose-night', 'warm-light'];
+export const VALID_THEMES = [
+  'warm-dark',
+  'obsidian',
+  'rose-night',
+  'bordeaux-velvet',
+  'emerald-club',
+  'midnight-blue',
+  'sunset-dune',
+  'warm-light',
+  'matcha-linen',
+  'rose-daylight'
+];
+
 export const THEME_META_COLORS = {
   'warm-dark': '#0e0b0a',
   obsidian: '#09090b',
   'rose-night': '#140f12',
-  'warm-light': '#faf5ef'
+  'bordeaux-velvet': '#16090c',
+  'emerald-club': '#0a1310',
+  'midnight-blue': '#080d17',
+  'sunset-dune': '#150f0b',
+  'warm-light': '#faf5ef',
+  'matcha-linen': '#f3f6f1',
+  'rose-daylight': '#fbf3f4'
 };
+
+export const DEFAULT_RANDOMNESS = 35;
 
 export function normalizeTheme(theme) {
   if (theme === 'dark') return 'warm-dark';
   if (theme === 'light') return 'warm-light';
   return VALID_THEMES.includes(theme) ? theme : 'warm-dark';
+}
+
+function clampRandomness(val) {
+  if (typeof val !== 'number' || Number.isNaN(val)) return DEFAULT_RANDOMNESS;
+  return Math.max(0, Math.min(100, Math.round(val)));
 }
 
 function getTodayIso(now = new Date()) {
@@ -68,6 +93,7 @@ function buildDefaultState() {
       hisName: 'Nicolas'
     },
     filters: {
+      randomness: DEFAULT_RANDOMNESS,
       categories: [],
       platforms: [],
       maxEndMode: 'any',
@@ -101,6 +127,7 @@ export function createStore() {
           filters: {
             ...state.filters,
             ...(parsed.filters || {}),
+            randomness: clampRandomness(parsed.filters?.randomness),
             categories: Array.isArray(parsed.filters?.categories) ? parsed.filters.categories : []
           },
           jars: Array.isArray(parsed.jars) ? parsed.jars : [],
@@ -234,9 +261,13 @@ export function createStore() {
     },
 
     setFilter(partial) {
+      const nextFilters = { ...state.filters, ...partial };
+      if ('randomness' in partial) {
+        nextFilters.randomness = clampRandomness(Number(partial.randomness));
+      }
       state = {
         ...state,
-        filters: { ...state.filters, ...partial }
+        filters: nextFilters
       };
       notify();
     },
@@ -271,6 +302,7 @@ export function createStore() {
       state = {
         ...state,
         filters: {
+          randomness: DEFAULT_RANDOMNESS,
           categories: [],
           platforms: [],
           maxEndMode: 'any',
@@ -444,7 +476,7 @@ export function createStore() {
 }
 
 /**
- * Pure filtering engine applying global evening settings (including global film categories!) to every mode.
+ * Pure filtering engine applying global evening settings to every mode.
  */
 export function getFilteredMovies(allMovies, state, now = new Date(), options = {}) {
   const f = state.filters;
@@ -501,6 +533,7 @@ export function getFilteredMovies(allMovies, state, now = new Date(), options = 
 export function countActiveFilters(state) {
   const f = state.filters;
   let n = 0;
+  if (typeof f.randomness === 'number' && f.randomness !== DEFAULT_RANDOMNESS) n += 1;
   if (Array.isArray(f.categories) && f.categories.length > 0) n += f.categories.length;
   if (f.platforms.length > 0) n += 1;
   if (f.maxEndMode !== 'any') n += 1;

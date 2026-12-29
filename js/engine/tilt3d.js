@@ -3,8 +3,8 @@
 // Isolated 3D perspective wrap so flat 2D heart button is NEVER occluded
 // ============================================================================
 
-import { computeEndTime, formatDuration } from '../data/movies.js?v=8';
-import { getInitialPosterUrl } from '../services/posterService.js?v=8';
+import { computeEndTime, formatDuration } from '../data/movies.js?v=9';
+import { getInitialPosterUrl } from '../services/posterService.js?v=9';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -89,7 +89,8 @@ export function renderPosterCardHTML(movie, options = {}) {
     showJarBtn = true,
     showEndTime = true,
     clickableDetail = true,
-    compact = false
+    compact = false,
+    affinityHint = ''
   } = options;
 
   const poster = getInitialPosterUrl(movie);
@@ -120,6 +121,7 @@ export function renderPosterCardHTML(movie, options = {}) {
             <div class="poster-hover-pill" aria-hidden="true">▶ Synopsis &amp; Trailer</div>
           ` : ''}
           <div class="poster-card__bottom">
+            ${affinityHint && !compact ? `<div class="poster-affinity-tag">✦ ${escapeHtml(affinityHint)}</div>` : ''}
             <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>
             <div class="poster-card__sub">
               <span>${movie.year || ''}</span>

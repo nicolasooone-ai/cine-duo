@@ -2,11 +2,12 @@
 // CinéDuo — Mode "Sur-Mesure" (Cartes Chaleureuses + Affiches Miniatures + Destin 3D)
 // ============================================================================
 
-import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=8';
-import { getInitialPosterUrl } from '../services/posterService.js?v=8';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
-import { getFilteredMovies } from '../services/state.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=9';
+import { getInitialPosterUrl } from '../services/posterService.js?v=9';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=9';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import { buildTasteProfile, scoreMovieAffinity } from '../services/recommendationEngine.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 export const TONE_OPTIONS = [
   {
@@ -236,11 +237,23 @@ export function renderMoodView(container, ctx) {
     const basePool = getActivePool();
     const unseen = basePool.filter((m) => !session.seenIds.has(m.id));
     const pool = unseen.length >= 5 ? unseen : basePool;
+    const curState = store.getState();
+    const randomness = typeof curState.filters.randomness === 'number' ? curState.filters.randomness : DEFAULT_RANDOMNESS;
+    const r = randomness / 100;
+    const profile = buildTasteProfile(curState, getAllInfiniteMovies());
 
-    if (pool.length >= 5) {
+    if (pool.length >= 3) {
       const ranked = pool
-        .map((m) => scoreMoviesForMood([m], session.answers)[0])
-        .sort((a, b) => (b.score + Math.random() * 6) - (a.score + Math.random() * 6))
+        .map((m) => {
+          const base = scoreMoviesForMood([m], session.answers)[0];
+          const aff = scoreMovieAffinity(m, profile);
+          const carnetBonus = (1 - r) * (aff.affinity * 24);
+          const jitter = r * (Math.random() * 26);
+          const totalScore = base.score + carnetBonus + jitter;
+          const pct = Math.min(99, Math.max(68, Math.round(base.pct + (1 - r) * (aff.affinity * 8))));
+          return { ...base, score: totalScore, pct, reason: randomness <= 80 ? aff.reason : null };
+        })
+        .sort((a, b) => b.score - a.score)
         .slice(0, 3);
       ranked.sort((a, b) => b.pct - a.pct);
       session.podium = ranked;
@@ -398,7 +411,7 @@ export function renderMoodView(container, ctx) {
         </div>
 
         <div id="mood-podium-grid" class="podium-grid ${session.orbiting ? 'is-orbiting' : ''}">
-          ${session.podium.map(({ movie, pct }, idx) => {
+          ${session.podium.map(({ movie, pct, reason }, idx) => {
             const isWin = session.destinyWinnerId === movie.id;
             const isDim = Boolean(session.destinyWinnerId && !isWin);
             const end = computeEndTime(movie.duration).formatted;
@@ -408,7 +421,7 @@ export function renderMoodView(container, ctx) {
                   <span class="podium-rank-label">${isWin ? '👑 Choisi par le Destin' : rankLabels[idx]}</span>
                   <span class="match-score-pill">${pct}%</span>
                 </div>
-                ${renderPosterCardHTML(movie, { inJar: store.isInJar(movie.id) })}
+                ${renderPosterCardHTML(movie, { inJar: store.isInJar(movie.id), affinityHint: reason || '' })}
                 <div class="chip-row">
                   <span class="meta-pill meta-pill--accent" data-endtime-dur="${movie.duration}">Fin à ${end}</span>
                   <span class="meta-pill">${formatDuration(movie.duration)}</span>

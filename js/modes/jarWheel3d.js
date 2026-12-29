@@ -2,10 +2,11 @@
 // CinéDuo — Vue "Le Bocal" (Watchlist vide par défaut + Retrait facile + Roue 3D + Veto)
 // ============================================================================
 
-import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
-import { getInitialPosterUrl } from '../services/posterService.js?v=8';
-import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=9';
+import { getInitialPosterUrl } from '../services/posterService.js?v=9';
+import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=9';
+import { pickOneWithRandomness } from '../services/recommendationEngine.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 export function renderJarsView(container, ctx) {
   const { store, celebrateMovie, showToast } = ctx;
@@ -38,7 +39,7 @@ export function renderJarsView(container, ctx) {
     if (spinning || items.length < 2) return;
     const candidates = items.filter((m) => !excludedIds.has(m.id));
     const pool = candidates.length > 0 ? candidates : items;
-    const target = pool[Math.floor(Math.random() * pool.length)];
+    const target = pickOneWithRandomness(pool, store.getState(), { excludeId: selectedMovie?.id }) || pool[0];
     const targetIdx = items.findIndex((m) => m.id === target.id);
     if (targetIdx < 0) return;
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CinéDuo — 4 Curated Cinema Themes (Warm Velvet Amber Default + 3 Variants)
+   CinéDuo — 10 Curated Cinema Themes (7 Dark + 3 Daylight)
    ========================================================================== */
 
 :root {
@@ -21,6 +21,9 @@
   --header-h: 66px;
   --mobile-nav-h: 72px;
   --max-w: 1320px;
+
+  --ambilight-opacity: 0.30;
+  --duel-bg-opacity: 0.14;
 }
 
 /* ---------- 1. WARM-DARK (DEFAULT): Cinéma Velours & Ambre ---------- */
@@ -72,6 +75,9 @@
   --skeleton-b: #2e2622;
   --modal-scrim: rgba(8, 5, 4, 0.82);
   --grain-opacity: 0.02;
+  --halo-color: rgba(243, 179, 122, 0.065);
+  --ambilight-opacity: 0.30;
+  --duel-bg-opacity: 0.14;
 }
 
 /* ---------- 2. OBSIDIAN: Salle Obscure Pure ---------- */
@@ -121,9 +127,12 @@
   --skeleton-b: #24242a;
   --modal-scrim: rgba(4, 4, 6, 0.84);
   --grain-opacity: 0.018;
+  --halo-color: rgba(255, 255, 255, 0.045);
+  --ambilight-opacity: 0.28;
+  --duel-bg-opacity: 0.13;
 }
 
-/* ---------- 3. ROSE-NIGHT: Velours Rosé ---------- */
+/* ---------- 3. ROSE-NIGHT: Minuit Rosé ---------- */
 [data-theme="rose-night"] {
   color-scheme: dark;
   --bg-base: #140f12;
@@ -170,9 +179,220 @@
   --skeleton-b: #33252d;
   --modal-scrim: rgba(10, 5, 8, 0.84);
   --grain-opacity: 0.02;
+  --halo-color: rgba(242, 182, 193, 0.07);
+  --ambilight-opacity: 0.30;
+  --duel-bg-opacity: 0.14;
 }
 
-/* ---------- 4. WARM-LIGHT: Salon Crème & Soleil ---------- */
+/* ---------- 4. BORDEAUX-VELVET: Fauteuil Opéra ---------- */
+[data-theme="bordeaux-velvet"] {
+  color-scheme: dark;
+  --bg-base: #16090c;
+  --bg-elevated: #210e13;
+  --bg-surface: #2d141a;
+  --bg-surface-hover: #3b1b23;
+  --bg-glass: rgba(33, 14, 19, 0.88);
+  --bg-glass-strong: rgba(24, 10, 14, 0.96);
+  --bg-chip: rgba(255, 224, 196, 0.08);
+  --bg-chip-hover: rgba(255, 224, 196, 0.15);
+
+  --border-subtle: rgba(243, 199, 139, 0.13);
+  --border-strong: rgba(243, 199, 139, 0.26);
+  --border-specular: rgba(255, 232, 200, 0.12);
+
+  --text-primary: #fdf7f2;
+  --text-secondary: #d5b4b8;
+  --text-muted: #a17980;
+  --text-on-accent: #1d090c;
+
+  --accent-amber: #f3c78b;
+  --accent-coral: #fb7185;
+  --accent-gold: #f7d9a8;
+  --accent-rose: #fb7185;
+  --accent-mint: #34d399;
+  --accent-sky: #cbd5e1;
+  --accent-violet: #e8a4b8;
+
+  --accent-gradient: linear-gradient(135deg, #f8ddb0 0%, #e5aa62 100%);
+  --accent-soft: rgba(243, 199, 139, 0.15);
+  --accent-soft-border: rgba(243, 199, 139, 0.38);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(243, 199, 139, 0.16), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(225, 29, 72, 0.18), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(251, 113, 133, 0.18), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.12), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -4px rgba(10, 2, 4, 0.62);
+  --shadow-md: 0 18px 44px -14px rgba(10, 2, 4, 0.78);
+  --shadow-lg: 0 32px 72px -18px rgba(8, 1, 3, 0.90);
+  --shadow-glow: 0 10px 32px -8px rgba(243, 199, 139, 0.32);
+
+  --skeleton-a: #291218;
+  --skeleton-b: #3b1b23;
+  --modal-scrim: rgba(12, 3, 5, 0.85);
+  --grain-opacity: 0.022;
+  --halo-color: rgba(243, 199, 139, 0.07);
+  --ambilight-opacity: 0.32;
+  --duel-bg-opacity: 0.14;
+}
+
+/* ---------- 5. EMERALD-CLUB: Grand Hôtel Émeraude ---------- */
+[data-theme="emerald-club"] {
+  color-scheme: dark;
+  --bg-base: #0a1310;
+  --bg-elevated: #111f1a;
+  --bg-surface: #182b24;
+  --bg-surface-hover: #213930;
+  --bg-glass: rgba(17, 31, 26, 0.88);
+  --bg-glass-strong: rgba(12, 22, 19, 0.96);
+  --bg-chip: rgba(226, 245, 234, 0.07);
+  --bg-chip-hover: rgba(226, 245, 234, 0.13);
+
+  --border-subtle: rgba(231, 194, 125, 0.12);
+  --border-strong: rgba(231, 194, 125, 0.25);
+  --border-specular: rgba(238, 250, 243, 0.10);
+
+  --text-primary: #f4faf6;
+  --text-secondary: #a8c4b6;
+  --text-muted: #749283;
+  --text-on-accent: #09130f;
+
+  --accent-amber: #e7c27d;
+  --accent-coral: #e59365;
+  --accent-gold: #f0d49c;
+  --accent-rose: #f43f5e;
+  --accent-mint: #34d399;
+  --accent-sky: #7dd3fc;
+  --accent-violet: #a7f3d0;
+
+  --accent-gradient: linear-gradient(135deg, #f2d59b 0%, #d4a456 100%);
+  --accent-soft: rgba(231, 194, 125, 0.15);
+  --accent-soft-border: rgba(231, 194, 125, 0.36);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(231, 194, 125, 0.15), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(52, 211, 153, 0.13), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.12), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.15), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -4px rgba(2, 8, 5, 0.6);
+  --shadow-md: 0 18px 44px -14px rgba(2, 8, 5, 0.76);
+  --shadow-lg: 0 32px 72px -18px rgba(1, 6, 4, 0.88);
+  --shadow-glow: 0 10px 30px -8px rgba(231, 194, 125, 0.28);
+
+  --skeleton-a: #162821;
+  --skeleton-b: #213a31;
+  --modal-scrim: rgba(4, 10, 8, 0.84);
+  --grain-opacity: 0.02;
+  --halo-color: rgba(231, 194, 125, 0.065);
+  --ambilight-opacity: 0.30;
+  --duel-bg-opacity: 0.14;
+}
+
+/* ---------- 6. MIDNIGHT-BLUE: Nuit Étoilée IMAX ---------- */
+[data-theme="midnight-blue"] {
+  color-scheme: dark;
+  --bg-base: #080d17;
+  --bg-elevated: #0f1726;
+  --bg-surface: #162136;
+  --bg-surface-hover: #1e2c46;
+  --bg-glass: rgba(15, 23, 38, 0.88);
+  --bg-glass-strong: rgba(11, 17, 29, 0.96);
+  --bg-chip: rgba(186, 224, 255, 0.075);
+  --bg-chip-hover: rgba(186, 224, 255, 0.14);
+
+  --border-subtle: rgba(147, 197, 253, 0.13);
+  --border-strong: rgba(147, 197, 253, 0.25);
+  --border-specular: rgba(224, 242, 254, 0.10);
+
+  --text-primary: #f4f8ff;
+  --text-secondary: #a2b5d1;
+  --text-muted: #6e83a3;
+  --text-on-accent: #07101e;
+
+  --accent-amber: #7dd3fc;
+  --accent-coral: #f472b6;
+  --accent-gold: #bae6fd;
+  --accent-rose: #f43f5e;
+  --accent-mint: #34d399;
+  --accent-sky: #93c5fd;
+  --accent-violet: #a78bfa;
+
+  --accent-gradient: linear-gradient(135deg, #bae6fd 0%, #60a5fa 100%);
+  --accent-soft: rgba(125, 211, 252, 0.14);
+  --accent-soft-border: rgba(125, 211, 252, 0.36);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(125, 211, 252, 0.15), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(167, 139, 250, 0.15), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.12), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.12), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -4px rgba(2, 5, 14, 0.62);
+  --shadow-md: 0 18px 44px -14px rgba(2, 5, 14, 0.78);
+  --shadow-lg: 0 32px 72px -18px rgba(1, 3, 10, 0.90);
+  --shadow-glow: 0 10px 30px -8px rgba(96, 165, 250, 0.32);
+
+  --skeleton-a: #131d30;
+  --skeleton-b: #1e2d48;
+  --modal-scrim: rgba(4, 7, 16, 0.85);
+  --grain-opacity: 0.018;
+  --halo-color: rgba(125, 211, 252, 0.065);
+  --ambilight-opacity: 0.30;
+  --duel-bg-opacity: 0.14;
+}
+
+/* ---------- 7. SUNSET-DUNE: Dune & Terracotta ---------- */
+[data-theme="sunset-dune"] {
+  color-scheme: dark;
+  --bg-base: #150f0b;
+  --bg-elevated: #211711;
+  --bg-surface: #2d1f16;
+  --bg-surface-hover: #3b291d;
+  --bg-glass: rgba(33, 23, 17, 0.88);
+  --bg-glass-strong: rgba(24, 17, 12, 0.96);
+  --bg-chip: rgba(255, 218, 185, 0.08);
+  --bg-chip-hover: rgba(255, 218, 185, 0.15);
+
+  --border-subtle: rgba(240, 140, 85, 0.15);
+  --border-strong: rgba(240, 140, 85, 0.30);
+  --border-specular: rgba(255, 230, 204, 0.12);
+
+  --text-primary: #fff7f0;
+  --text-secondary: #d4b29c;
+  --text-muted: #9e7d67;
+  --text-on-accent: #1d0e06;
+
+  --accent-amber: #f59e56;
+  --accent-coral: #ea6b44;
+  --accent-gold: #fbd38d;
+  --accent-rose: #f43f5e;
+  --accent-mint: #34d399;
+  --accent-sky: #f6ad55;
+  --accent-violet: #e89f8c;
+
+  --accent-gradient: linear-gradient(135deg, #fbd38d 0%, #ea7344 100%);
+  --accent-soft: rgba(245, 158, 86, 0.16);
+  --accent-soft-border: rgba(245, 158, 86, 0.40);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(245, 158, 86, 0.18), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(234, 107, 68, 0.18), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.14), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(251, 211, 141, 0.14), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -4px rgba(10, 5, 2, 0.62);
+  --shadow-md: 0 18px 44px -14px rgba(10, 5, 2, 0.78);
+  --shadow-lg: 0 32px 72px -18px rgba(8, 3, 1, 0.90);
+  --shadow-glow: 0 10px 32px -8px rgba(234, 115, 68, 0.36);
+
+  --skeleton-a: #291c14;
+  --skeleton-b: #3a281d;
+  --modal-scrim: rgba(12, 7, 4, 0.84);
+  --grain-opacity: 0.022;
+  --halo-color: rgba(245, 158, 86, 0.075);
+  --ambilight-opacity: 0.32;
+  --duel-bg-opacity: 0.14;
+}
+
+/* ---------- 8. WARM-LIGHT: Salon Crème & Soleil ---------- */
 [data-theme="warm-light"],
 [data-theme="light"] {
   color-scheme: light;
@@ -220,6 +440,113 @@
   --skeleton-b: #f9f3ec;
   --modal-scrim: rgba(28, 19, 15, 0.56);
   --grain-opacity: 0.012;
+  --halo-color: rgba(194, 100, 68, 0.05);
+  --ambilight-opacity: 0.16;
+  --duel-bg-opacity: 0.08;
+}
+
+/* ---------- 9. MATCHA-LINEN: Jardin Ghibli (Clair) ---------- */
+[data-theme="matcha-linen"] {
+  color-scheme: light;
+  --bg-base: #f3f6f1;
+  --bg-elevated: #ffffff;
+  --bg-surface: #e8efe5;
+  --bg-surface-hover: #dbe6d7;
+  --bg-glass: rgba(250, 253, 249, 0.88);
+  --bg-glass-strong: rgba(255, 255, 255, 0.96);
+  --bg-chip: rgba(34, 62, 44, 0.065);
+  --bg-chip-hover: rgba(34, 62, 44, 0.12);
+
+  --border-subtle: rgba(34, 62, 44, 0.10);
+  --border-strong: rgba(34, 62, 44, 0.20);
+  --border-specular: rgba(255, 255, 255, 0.95);
+
+  --text-primary: #18221b;
+  --text-secondary: #4e6355;
+  --text-muted: #7a9181;
+  --text-on-accent: #f7fbf6;
+
+  --accent-amber: #3f7a56;
+  --accent-coral: #c96f55;
+  --accent-gold: #8c9a5e;
+  --accent-rose: #e11d48;
+  --accent-mint: #059669;
+  --accent-sky: #4a788c;
+  --accent-violet: #6c7a89;
+
+  --accent-gradient: linear-gradient(135deg, #4f8e67 0%, #346848 100%);
+  --accent-soft: rgba(63, 122, 86, 0.11);
+  --accent-soft-border: rgba(63, 122, 86, 0.32);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(79, 142, 103, 0.12), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(201, 111, 85, 0.10), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.07), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(63, 122, 86, 0.11), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -6px rgba(24, 42, 30, 0.09);
+  --shadow-md: 0 18px 40px -16px rgba(24, 42, 30, 0.13);
+  --shadow-lg: 0 32px 68px -20px rgba(24, 42, 30, 0.17);
+  --shadow-glow: 0 10px 26px -8px rgba(63, 122, 86, 0.28);
+
+  --skeleton-a: #e2ebe0;
+  --skeleton-b: #f1f6ef;
+  --modal-scrim: rgba(18, 28, 22, 0.56);
+  --grain-opacity: 0.012;
+  --halo-color: rgba(63, 122, 86, 0.05);
+  --ambilight-opacity: 0.16;
+  --duel-bg-opacity: 0.08;
+}
+
+/* ---------- 10. ROSE-DAYLIGHT: Pétale & Cachemire (Clair) ---------- */
+[data-theme="rose-daylight"] {
+  color-scheme: light;
+  --bg-base: #fbf3f4;
+  --bg-elevated: #ffffff;
+  --bg-surface: #f4e6e8;
+  --bg-surface-hover: #ebd6da;
+  --bg-glass: rgba(255, 250, 251, 0.88);
+  --bg-glass-strong: rgba(255, 252, 253, 0.96);
+  --bg-chip: rgba(114, 48, 66, 0.065);
+  --bg-chip-hover: rgba(114, 48, 66, 0.12);
+
+  --border-subtle: rgba(114, 48, 66, 0.10);
+  --border-strong: rgba(114, 48, 66, 0.20);
+  --border-specular: rgba(255, 255, 255, 0.95);
+
+  --text-primary: #24161b;
+  --text-secondary: #6e525c;
+  --text-muted: #9a7d87;
+  --text-on-accent: #fffafc;
+
+  --accent-amber: #bf5270;
+  --accent-coral: #d65f7a;
+  --accent-gold: #c99789;
+  --accent-rose: #e11d48;
+  --accent-mint: #059669;
+  --accent-sky: #6b7f99;
+  --accent-violet: #9e6685;
+
+  --accent-gradient: linear-gradient(135deg, #d46985 0%, #b14361 100%);
+  --accent-soft: rgba(191, 82, 112, 0.11);
+  --accent-soft-border: rgba(191, 82, 112, 0.32);
+
+  --aura-amber: radial-gradient(circle at 20% 0%, rgba(212, 105, 133, 0.12), transparent 64%);
+  --aura-coral: radial-gradient(circle at 80% 0%, rgba(201, 151, 137, 0.12), transparent 64%);
+  --aura-rose: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.09), transparent 62%);
+  --aura-mint: radial-gradient(circle at 50% 0%, rgba(5, 150, 105, 0.08), transparent 62%);
+
+  --shadow-sm: 0 4px 16px -6px rgba(64, 28, 38, 0.09);
+  --shadow-md: 0 18px 40px -16px rgba(64, 28, 38, 0.13);
+  --shadow-lg: 0 32px 68px -20px rgba(64, 28, 38, 0.17);
+  --shadow-glow: 0 10px 26px -8px rgba(191, 82, 112, 0.28);
+
+  --skeleton-a: #f0e1e4;
+  --skeleton-b: #faf1f3;
+  --modal-scrim: rgba(34, 18, 24, 0.56);
+  --grain-opacity: 0.012;
+  --halo-color: rgba(191, 82, 112, 0.055);
+  --ambilight-opacity: 0.16;
+  --duel-bg-opacity: 0.08;
 }
 
 /* ---------- View Transitions API ---------- */
@@ -299,7 +626,6 @@ a {
   to { background-position: -120% 0; }
 }
 
-/* Warm Subtle Studio Cursor Spotlight (desktop fine pointer only) */
 .cursor-halo {
   position: fixed;
   top: 0;
@@ -312,18 +638,9 @@ a {
   pointer-events: none;
   z-index: 1;
   opacity: 0;
-  background: radial-gradient(circle, rgba(243, 179, 122, 0.065) 0%, transparent 66%);
+  background: radial-gradient(circle, var(--halo-color, rgba(243, 179, 122, 0.065)) 0%, transparent 66%);
   transition: opacity 0.35s ease;
   will-change: transform;
-}
-[data-theme="obsidian"] .cursor-halo {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.045) 0%, transparent 66%);
-}
-[data-theme="rose-night"] .cursor-halo {
-  background: radial-gradient(circle, rgba(242, 182, 193, 0.07) 0%, transparent 66%);
-}
-[data-theme="warm-light"] .cursor-halo {
-  background: radial-gradient(circle, rgba(194, 100, 68, 0.05) 0%, transparent 66%);
 }
 @media (pointer: coarse), (prefers-reduced-motion: reduce) {
   .cursor-halo { display: none; }

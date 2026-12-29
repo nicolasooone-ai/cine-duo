@@ -1,7 +1,20 @@
 // ============================================================================
-// CinéDuo — Warm Architectural Cinema Stage (4 Themes · Zero Polka Dots)
-// Subtle Candlelit Projector Wash + Low-Opacity 3D Perspective Grid
+// CinéDuo — Warm Architectural Cinema Stage (10 Themes · Zero Polka Dots)
+// Subtle Projector Wash + Low-Opacity 3D Perspective Grid
 // ============================================================================
+
+const STAGE_THEME_CONFIG = {
+  'warm-dark': { light: false, glow: '243, 179, 122', alpha: 0.095, grid: '255, 224, 196' },
+  obsidian: { light: false, glow: '255, 255, 255', alpha: 0.048, grid: '255, 255, 255' },
+  'rose-night': { light: false, glow: '242, 182, 193', alpha: 0.09, grid: '248, 208, 218' },
+  'bordeaux-velvet': { light: false, glow: '243, 199, 139', alpha: 0.10, grid: '243, 199, 139' },
+  'emerald-club': { light: false, glow: '231, 194, 125', alpha: 0.095, grid: '186, 232, 208' },
+  'midnight-blue': { light: false, glow: '125, 211, 252', alpha: 0.09, grid: '147, 197, 253' },
+  'sunset-dune': { light: false, glow: '245, 158, 86', alpha: 0.105, grid: '251, 211, 141' },
+  'warm-light': { light: true, glow: '212, 118, 85', alpha: 0.08, grid: '92, 62, 46' },
+  'matcha-linen': { light: true, glow: '79, 142, 103', alpha: 0.08, grid: '46, 82, 58' },
+  'rose-daylight': { light: true, glow: '212, 105, 133', alpha: 0.08, grid: '114, 48, 66' }
+};
 
 export function initStage3D(canvas) {
   if (!canvas) return { setTheme() {}, destroy() {} };
@@ -17,6 +30,12 @@ export function initStage3D(canvas) {
   let paused = false;
 
   const cam = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  function getCfg() {
+    if (theme === 'dark') return STAGE_THEME_CONFIG['warm-dark'];
+    if (theme === 'light') return STAGE_THEME_CONFIG['warm-light'];
+    return STAGE_THEME_CONFIG[theme] || STAGE_THEME_CONFIG['warm-dark'];
+  }
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -41,43 +60,23 @@ export function initStage3D(canvas) {
     }
   }
 
-  function drawZenithLight() {
+  function drawZenithLight(cfg) {
     const cx = width * 0.5 - cam.x * 0.65;
     const cy = -height * 0.14 - cam.y * 0.4;
     const r = Math.max(width, height) * 0.88;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-
-    if (theme === 'warm-light' || theme === 'light') {
-      g.addColorStop(0, 'rgba(212, 118, 85, 0.08)');
-      g.addColorStop(0.5, 'rgba(212, 118, 85, 0.025)');
-      g.addColorStop(1, 'rgba(250, 245, 239, 0)');
-    } else if (theme === 'obsidian') {
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
-      g.addColorStop(0.48, 'rgba(255, 255, 255, 0.014)');
-      g.addColorStop(1, 'rgba(9, 9, 11, 0)');
-    } else if (theme === 'rose-night') {
-      g.addColorStop(0, 'rgba(242, 182, 193, 0.09)');
-      g.addColorStop(0.48, 'rgba(229, 142, 158, 0.03)');
-      g.addColorStop(1, 'rgba(20, 15, 18, 0)');
-    } else {
-      // warm-dark default: cozy candlelit amber projector glow
-      g.addColorStop(0, 'rgba(243, 179, 122, 0.095)');
-      g.addColorStop(0.48, 'rgba(229, 147, 101, 0.032)');
-      g.addColorStop(1, 'rgba(14, 11, 10, 0)');
-    }
-
+    g.addColorStop(0, `rgba(${cfg.glow}, ${cfg.alpha})`);
+    g.addColorStop(0.48, `rgba(${cfg.glow}, ${(cfg.alpha * 0.34).toFixed(4)})`);
+    g.addColorStop(1, `rgba(${cfg.glow}, 0)`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
   }
 
-  function drawPerspectiveGrid() {
-    const isLight = theme === 'warm-light' || theme === 'light';
+  function drawPerspectiveGrid(cfg) {
     const horizonY = height * 0.62 - cam.y * 0.42;
     const vanishX = width * 0.5 - cam.x * 0.75;
-    const strokeRgb = isLight
-      ? '92, 62, 46'
-      : (theme === 'obsidian' ? '255, 255, 255' : (theme === 'rose-night' ? '248, 208, 218' : '255, 224, 196'));
-    const baseAlpha = isLight ? 0.036 : 0.035;
+    const strokeRgb = cfg.grid;
+    const baseAlpha = cfg.light ? 0.036 : 0.035;
 
     ctx.save();
     ctx.lineWidth = 1;
@@ -123,8 +122,9 @@ export function initStage3D(canvas) {
     cam.x += (cam.tx - cam.x) * 0.05;
     cam.y += (cam.ty - cam.y) * 0.05;
 
-    drawZenithLight();
-    drawPerspectiveGrid();
+    const cfg = getCfg();
+    drawZenithLight(cfg);
+    drawPerspectiveGrid(cfg);
 
     if (!reducedMotion) {
       rafId = requestAnimationFrame(render);

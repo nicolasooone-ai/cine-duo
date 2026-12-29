@@ -2,11 +2,12 @@
 // CinéDuo — Mode "Le Duel" (Face-à-face 8 films · Respect strict des Filtres)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
-import { getBackdropUrl } from '../services/posterService.js?v=8';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
-import { getFilteredMovies } from '../services/state.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=9';
+import { getBackdropUrl } from '../services/posterService.js?v=9';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=9';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -17,9 +18,12 @@ function shuffle(arr) {
   return copy;
 }
 
-export function createBracket(movies, size = 8) {
+export function createBracket(movies, size = 8, state = null) {
   const targetSize = movies.length >= size ? size : (movies.length >= 4 ? 4 : Math.max(2, movies.length));
-  const pool = shuffle(movies).slice(0, targetSize);
+  const selected = state
+    ? selectDeckWithRandomness(movies, state, targetSize)
+    : shuffle(movies).slice(0, targetSize);
+  const pool = shuffle(selected);
   return {
     initialSize: targetSize,
     currentRound: pool,
@@ -79,27 +83,30 @@ export function renderDuelView(container, ctx) {
 
   async function startTournament(mode = sourceMode, pullFresh = false) {
     sourceMode = mode;
-    const activeCats = store.getState().filters.categories || [];
+    const curState = store.getState();
+    const activeCats = curState.filters.categories || [];
+    const randomness = typeof curState.filters.randomness === 'number' ? curState.filters.randomness : DEFAULT_RANDOMNESS;
+    const profile = buildTasteProfile(curState, getAllInfiniteMovies());
 
-    if (mode === 'infinite' && (pullFresh || activeCats.length > 0)) {
+    if (mode === 'infinite' && (pullFresh || activeCats.length > 0 || profile.hasWatched)) {
       const catToWarm = activeCats.length > 0 ? activeCats[Math.floor(Math.random() * activeCats.length)] : null;
       if (pullFresh) {
         loadingFresh = true;
         render();
-        await loadFreshInfinitePool(catToWarm);
+        await loadFreshInfinitePool(catToWarm, profile.topCategories, randomness);
         if (destroyed) return;
         loadingFresh = false;
       } else {
-        loadFreshInfinitePool(catToWarm);
+        loadFreshInfinitePool(catToWarm, profile.topCategories, randomness);
       }
     }
 
     let pool;
     if (mode === 'jars' && jarMovies.length >= 2) {
-      const { movies: filteredJars } = getFilteredMovies(jarMovies, store.getState(), new Date(), { allowUnknownPlatforms: true });
+      const { movies: filteredJars } = getFilteredMovies(jarMovies, curState, new Date(), { allowUnknownPlatforms: true });
       pool = filteredJars.length >= 2 ? filteredJars : jarMovies;
     } else if (mode === 'infinite') {
-      const combined = getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies;
+      const combined = getFilteredMovies(getAllInfiniteMovies(), curState, new Date(), { allowUnknownPlatforms: true }).movies;
       pool = combined;
     } else {
       pool = filteredMovies;
@@ -111,7 +118,7 @@ export function renderDuelView(container, ctx) {
       return;
     }
 
-    bracket = createBracket(pool, 8);
+    bracket = createBracket(pool, 8, curState);
     winnerSide = null;
     animating = false;
     render();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0e0b0a" id="meta-theme-color" />
   <title>CinéDuo — Soirée Cinéma · Cassandre &amp; Nicolas</title>
-  <meta name="description" content="Choisissez votre film du soir à deux : Sur-Mesure, Le Duel, Match Duo en direct, Le Bocal avec Jeton Veto et Catalogue Infini triable en français." />
+  <meta name="description" content="Choisissez votre film du soir à deux : recommandations selon votre Carnet Ciné, jauge d'aléatoire globale, Sur-Mesure, Le Duel, Match Duo en direct, Le Bocal et Catalogue Infini." />
   <script>
     (function () {
       try {
@@ -13,7 +13,13 @@
           'warm-dark': '#0e0b0a',
           'obsidian': '#09090b',
           'rose-night': '#140f12',
-          'warm-light': '#faf5ef'
+          'bordeaux-velvet': '#16090c',
+          'emerald-club': '#0a1310',
+          'midnight-blue': '#080d17',
+          'sunset-dune': '#150f0b',
+          'warm-light': '#faf5ef',
+          'matcha-linen': '#f3f6f1',
+          'rose-daylight': '#fbf3f4'
         };
         if (!localStorage.getItem('cineduo_theme_v8')) {
           localStorage.setItem('cineduo_theme', 'warm-dark');
@@ -34,9 +40,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/tokens.css?v=8" />
-  <link rel="stylesheet" href="./css/layout.css?v=8" />
-  <link rel="stylesheet" href="./css/components3d.css?v=8" />
+  <link rel="stylesheet" href="./css/tokens.css?v=9" />
+  <link rel="stylesheet" href="./css/layout.css?v=9" />
+  <link rel="stylesheet" href="./css/components3d.css?v=9" />
 </head>
 <body>
   <canvas id="stage-3d" aria-hidden="true"></canvas>
@@ -91,7 +97,7 @@
         </nav>
 
         <div class="header-right">
-          <button type="button" id="filters-toggle-btn" class="icon-pill-btn" aria-expanded="false" aria-controls="filters-drawer" title="Filtres du soir (catégories, plateformes, heure de fin)">
+          <button type="button" id="filters-toggle-btn" class="icon-pill-btn" aria-expanded="false" aria-controls="filters-drawer" title="Filtres du soir, jauge d'aléatoire, catégories et plateformes">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
             <span class="hide-sm">Filtres</span>
             <span id="filters-count-badge" class="mini-badge">2</span>
@@ -102,7 +108,7 @@
             <span id="jars-count-badge" class="tabular">0</span>
           </button>
 
-          <button type="button" id="settings-toggle-btn" class="icon-pill-btn settings-trigger-btn" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="Ouvrir les paramètres, thèmes et suivi d'activité" title="Paramètres, thèmes &amp; suivi">
+          <button type="button" id="settings-toggle-btn" class="icon-pill-btn settings-trigger-btn" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="Ouvrir les paramètres, 10 thèmes et suivi d'activité" title="Paramètres, thèmes &amp; suivi">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="hide-sm">Paramètres</span>
           </button>
@@ -111,6 +117,36 @@
 
       <section id="filters-drawer" class="filters-drawer" hidden aria-label="Filtres du soir">
         <div class="filters-drawer__inner">
+          <div class="filter-group randomness-group">
+            <div class="randomness-head">
+              <div class="filter-group__label" style="margin:0">Jauge d'aléatoire (Carnet Ciné ↔ Hasard · appliquée partout)</div>
+              <span id="randomness-value-badge" class="randomness-badge tabular">35% · Très proche de vos films aimés</span>
+            </div>
+            <div class="randomness-control">
+              <input
+                type="range"
+                id="randomness-slider"
+                class="randomness-slider"
+                min="0"
+                max="100"
+                step="5"
+                value="35"
+                style="--rand-pct:35%"
+                aria-label="Pourcentage d'aléatoire de 0 à 100 pour cent"
+              />
+              <div class="randomness-scale-labels">
+                <span>🎯 0% · Lié au Carnet Ciné</span>
+                <span>🎲 100% · Pur aléatoire</span>
+              </div>
+              <div class="chip-row" style="margin-top:8px">
+                <button type="button" class="filter-chip" data-rand-preset="0">🎯 0% Pur Carnet</button>
+                <button type="button" class="filter-chip is-active" data-rand-preset="35">✨ 35% Fidèle</button>
+                <button type="button" class="filter-chip" data-rand-preset="65">🧭 65% Découverte</button>
+                <button type="button" class="filter-chip" data-rand-preset="100">🎲 100% Hasard</button>
+              </div>
+            </div>
+          </div>
+
           <div class="filter-group">
             <div class="filter-group__label">Catégories de films (appliquées au Duel, Match Duo &amp; partout)</div>
             <div id="category-chips" class="chip-row"></div>
@@ -196,7 +232,7 @@
     </div>
   </div>
 
-  <!-- Settings, Themes & Activity Tracker Modal -->
+  <!-- Settings, 10 Themes & Activity Tracker Modal -->
   <div id="settings-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div class="modal-shell modal-shell--settings">
       <button type="button" id="settings-modal-close" class="modal-close" aria-label="Fermer les paramètres">
@@ -219,6 +255,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=8"></script>
+  <script type="module" src="./js/app.js?v=9"></script>
 </body>
 </html>

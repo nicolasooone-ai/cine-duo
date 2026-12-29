@@ -2,12 +2,13 @@
 // CinéDuo — Mode "Match Duo" (1 Téléphone + 2 Téléphones En Direct Simultané)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
-import { getInitialPosterUrl } from '../services/posterService.js?v=8';
-import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
-import { getFilteredMovies } from '../services/state.js?v=8';
-import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=9';
+import { getInitialPosterUrl } from '../services/posterService.js?v=9';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=9';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=9';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 function utf8ToBase64Url(str) {
   const bytes = new TextEncoder().encode(str);
@@ -332,17 +333,21 @@ export function renderSwipeDuoView(container, ctx) {
 
   async function startLiveHost() {
     teardownLiveRoom();
-    const activeCats = store.getState().filters.categories || [];
+    const curState = store.getState();
+    const activeCats = curState.filters.categories || [];
+    const randomness = typeof curState.filters.randomness === 'number' ? curState.filters.randomness : DEFAULT_RANDOMNESS;
+    const profile = buildTasteProfile(curState, getAllInfiniteMovies());
+
     if (session.useInfinite) {
       session.phase = 'loading';
       render();
       const catToWarm = activeCats.length > 0 ? activeCats[Math.floor(Math.random() * activeCats.length)] : null;
-      await loadFreshInfinitePool(catToWarm);
+      await loadFreshInfinitePool(catToWarm, profile.topCategories, randomness);
       if (destroyed) return;
     }
 
     const rawPool = session.useInfinite
-      ? getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies
+      ? getFilteredMovies(getAllInfiniteMovies(), curState, new Date(), { allowUnknownPlatforms: true }).movies
       : filteredMovies;
 
     if (rawPool.length < 2) {
@@ -352,7 +357,8 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
-    const deck = shuffle(rawPool).slice(0, Math.min(session.deckSize, rawPool.length));
+    const picked = selectDeckWithRandomness(rawPool, curState, Math.min(session.deckSize, rawPool.length), { profile });
+    const deck = randomness === 0 ? picked : shuffle(picked);
     const code = generateRoomCode(4);
 
     session.playMode = 'live-duo';
@@ -479,17 +485,21 @@ export function renderSwipeDuoView(container, ctx) {
 
   async function startSameScreen(deckSize = session.deckSize) {
     teardownLiveRoom();
-    const activeCats = store.getState().filters.categories || [];
+    const curState = store.getState();
+    const activeCats = curState.filters.categories || [];
+    const randomness = typeof curState.filters.randomness === 'number' ? curState.filters.randomness : DEFAULT_RANDOMNESS;
+    const profile = buildTasteProfile(curState, getAllInfiniteMovies());
+
     if (session.useInfinite) {
       session.phase = 'loading';
       render();
       const catToWarm = activeCats.length > 0 ? activeCats[Math.floor(Math.random() * activeCats.length)] : null;
-      await loadFreshInfinitePool(catToWarm);
+      await loadFreshInfinitePool(catToWarm, profile.topCategories, randomness);
       if (destroyed) return;
     }
 
     const rawPool = session.useInfinite
-      ? getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies
+      ? getFilteredMovies(getAllInfiniteMovies(), curState, new Date(), { allowUnknownPlatforms: true }).movies
       : filteredMovies;
 
     if (rawPool.length < 2) {
@@ -499,7 +509,8 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
-    const deck = shuffle(rawPool).slice(0, Math.min(deckSize, rawPool.length));
+    const picked = selectDeckWithRandomness(rawPool, curState, Math.min(deckSize, rawPool.length), { profile });
+    const deck = randomness === 0 ? picked : shuffle(picked);
 
     session.playMode = 'same-screen';
     session.p1Name = state.couple.herName;

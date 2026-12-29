@@ -1,17 +1,22 @@
 // ============================================================================
-// CinéDuo — Vue Catalogue Infini Mondial (Tri Avancé + Infinite Scroll + Carnet)
+// CinéDuo — Vue Catalogue Infini (Tri "Pour nous" + 7 Tris + Carnet Ciné Express)
 // ============================================================================
 
+import { MOVIES } from '../data/movies.js?v=9';
+import { getInitialPosterUrl } from '../services/posterService.js?v=9';
 import {
   INFINITE_CATEGORIES,
   fetchInfinitePage,
+  getAllInfiniteMovies,
   getInfiniteLoadedCount,
   searchUniversalMovies
-} from '../services/infiniteCatalog.js?v=8';
-import { getFilteredMovies } from '../services/state.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+} from '../services/infiniteCatalog.js?v=9';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 export const CATALOG_SORTS = [
+  { id: 'for-us', label: '🎯 Pour nous' },
   { id: 'popular', label: '🔥 Plus vus' },
   { id: 'rating', label: '⭐ Mieux notés' },
   { id: 'couple', label: '💕 Soirée à deux' },
@@ -19,6 +24,25 @@ export const CATALOG_SORTS = [
   { id: 'short', label: '⚡ Plus courts' },
   { id: 'gems', label: '💎 Pépites' },
   { id: 'classic', label: '🎞️ Classiques' }
+];
+
+const QUICK_DIARY_IDS = [
+  'intouchables',
+  'inception',
+  'la-la-land',
+  'knives-out',
+  'interstellar',
+  'amelie-poulain',
+  'shutter-island',
+  'ratatouille',
+  'dune-part-one',
+  'parasite',
+  'your-name',
+  'le-comte-de-monte-cristo',
+  'pride-and-prejudice',
+  'spider-verse',
+  'grand-budapest-hotel',
+  'palm-springs'
 ];
 
 function computeCoupleScore(movie) {
@@ -35,15 +59,17 @@ function computeCoupleScore(movie) {
 function computeGemScore(movie) {
   const r = Number(movie.rating) || 7.0;
   const pop = typeof movie.popularityRank === 'number' ? movie.popularityRank : 500;
-  // Boost strongly rated films that aren't the obvious top-15 mainstream blockbusters
   const discoveryBonus = pop > 25 ? Math.min(18, Math.log10(pop) * 7) : -12;
   return r * 12 + discoveryBonus + (movie.feelGood ? 3 : 0);
 }
 
-export function sortCatalogMovies(movies, sortId = 'popular') {
+export function sortCatalogMovies(movies, sortId = 'popular', state = null, seed = 1) {
   const list = Array.isArray(movies) ? [...movies] : [];
   const rankOf = (m, idx) => (typeof m.popularityRank === 'number' ? m.popularityRank : 800 + idx);
 
+  if (sortId === 'for-us' && state) {
+    return rankWithRandomness(list, state, { seed }).map((x) => x.movie);
+  }
   if (sortId === 'rating') {
     return list.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (a.popularityRank ?? 999) - (b.popularityRank ?? 999));
   }
@@ -63,7 +89,6 @@ export function sortCatalogMovies(movies, sortId = 'popular') {
     const scoreClassic = (m) => ((Number(m.year) || 2020) <= 2013 ? 100 : 0) + (Number(m.rating) || 7) * 10 - ((Number(m.year) || 2020) - 1950) * 0.15;
     return list.sort((a, b) => scoreClassic(b) - scoreClassic(a));
   }
-  // default: 'popular' (most viewed / popular)
   return list
     .map((m, i) => ({ m, r: rankOf(m, i) }))
     .sort((a, b) => a.r - b.r || (Number(b.m.rating) || 0) - (Number(a.m.rating) || 0))
@@ -71,14 +96,16 @@ export function sortCatalogMovies(movies, sortId = 'popular') {
 }
 
 export function renderExplorerView(container, ctx) {
-  const { state, filteredMovies, store, showToast } = ctx;
+  const { state, filteredMovies, store, showToast, initialExplorerTab, clearInitialExplorerTab } = ctx;
 
-  let activeTab = 'catalog';
+  let activeTab = initialExplorerTab === 'diary' ? 'diary' : 'catalog';
+  if (initialExplorerTab && clearInitialExplorerTab) clearInitialExplorerTab();
+
   const topCat = Array.isArray(state.filters.categories) && state.filters.categories.length === 1
     ? state.filters.categories[0]
     : null;
   let activeCategory = topCat && INFINITE_CATEGORIES.some((c) => c.id === topCat) ? topCat : 'popular';
-  let activeSort = 'popular';
+  let activeSort = (state.watched || []).length > 0 ? 'for-us' : 'popular';
   let query = '';
   let searchResults = null;
   let searching = false;
@@ -142,7 +169,8 @@ export function renderExplorerView(container, ctx) {
     }
   }
 
-  function getCurrentDisplayList() {
+  function getCurrentDisplayEntries() {
+    const curState = store.getState();
     const cat = getCategoryObj();
     const isSearching = query.trim().length >= 2;
     let base;
@@ -151,12 +179,20 @@ export function renderExplorerView(container, ctx) {
     } else if (cat.mode === 'local') {
       base = filteredMovies;
     } else {
-      base = getFilteredMovies(stream.items, store.getState(), new Date(), {
+      base = getFilteredMovies(stream.items, curState, new Date(), {
         allowUnknownPlatforms: true,
         ignoreCategoryFilter: activeCategory !== 'popular' && activeCategory !== 'top-rated'
       }).movies;
     }
-    return sortCatalogMovies(base, activeSort);
+
+    const rand = typeof curState.filters.randomness === 'number' ? curState.filters.randomness : DEFAULT_RANDOMNESS;
+    const seed = new Date().getDate() * 17 + rand * 5;
+
+    if (activeSort === 'for-us') {
+      const profile = buildTasteProfile(curState, getAllInfiniteMovies());
+      return rankWithRandomness(base, curState, { profile, allKnownMovies: getAllInfiniteMovies(), seed });
+    }
+    return sortCatalogMovies(base, activeSort, curState, seed).map((movie) => ({ movie, reason: '' }));
   }
 
   function refreshCatalogGrid() {
@@ -166,14 +202,18 @@ export function renderExplorerView(container, ctx) {
       render();
       return;
     }
-    const sorted = getCurrentDisplayList();
-    grid.innerHTML = sorted.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('');
+    const entries = getCurrentDisplayEntries();
+    grid.innerHTML = entries
+      .map((e) => renderPosterCardHTML(e.movie, { inJar: store.isInJar(e.movie.id), affinityHint: e.reason || '' }))
+      .join('');
     if (countEl) {
       const sortLabel = CATALOG_SORTS.find((s) => s.id === activeSort)?.label || '';
+      const rand = store.getState().filters.randomness ?? DEFAULT_RANDOMNESS;
       const isSearching = query.trim().length >= 2;
+      const extra = activeSort === 'for-us' ? ` (Aléatoire ${rand}%)` : '';
       countEl.textContent = isSearching
-        ? `${sorted.length} film${sorted.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}`
-        : `${getCategoryObj().label} · ${sorted.length} films · ${sortLabel}`;
+        ? `${entries.length} film${entries.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}${extra}`
+        : `${getCategoryObj().label} · ${entries.length} films · ${sortLabel}${extra}`;
     }
     updateLoaderFooter();
   }
@@ -269,24 +309,53 @@ export function renderExplorerView(container, ctx) {
     }
 
     render();
-    // If non-default sort on infinite stream has < 60 items, pull one extra page so sort pool is rich
     if (query.trim().length < 2 && getCategoryObj().mode !== 'local' && stream.items.length < 60 && stream.hasMore && !stream.loading) {
       loadNextInfinitePage();
     }
   }
 
+  function renderQuickDiaryShelf(watchedIds) {
+    const candidates = QUICK_DIARY_IDS
+      .map((id) => MOVIES.find((m) => m.id === id))
+      .filter((m) => m && !watchedIds.has(m.id));
+    if (candidates.length === 0) return '';
+
+    return `
+      <section class="diary-quick-shelf" aria-label="Ajout express de films déjà vus">
+        <span class="eyebrow">Ajout express (1 clic)</span>
+        <h2 class="section-heading" style="margin-top:8px;font-size:1.18rem">Cochez les films que vous avez déjà vus ensemble</h2>
+        <p class="lead-copy" style="font-size:0.86rem">
+          Plus votre Carnet Ciné est rempli, plus « Sélection pour ${escapeHtml(store.getState().couple.herName)} &amp; ${escapeHtml(store.getState().couple.hisName)} », Le Duel et Match Duo visent juste quand la jauge d'aléatoire est basse !
+        </p>
+        <div class="diary-quick-grid">
+          ${candidates.map((m) => `
+            <button type="button" class="diary-quick-card" data-quick-watch="${escapeHtml(m.id)}">
+              <img src="${escapeHtml(getInitialPosterUrl(m))}" data-poster-id="${escapeHtml(m.id)}" alt="" loading="lazy" />
+              <span class="diary-quick-card__info">
+                <span class="diary-quick-card__title">${escapeHtml(m.title)}</span>
+                <span class="diary-quick-card__meta">+ Déjà vu (★★★★★)</span>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
   function render() {
     disconnectObserver();
+    const curState = store.getState();
 
     if (activeTab === 'diary') {
-      const watched = state.watched || [];
+      const watched = curState.watched || [];
+      const watchedIdSet = new Set(watched.map((w) => w.movieId));
       container.innerHTML = `
         <div class="view-enter">
           <div class="mood-header">
             <div>
-              <span class="eyebrow">Historique · ${escapeHtml(state.couple.herName)} &amp; ${escapeHtml(state.couple.hisName)}</span>
+              <span class="eyebrow">Historique · ${escapeHtml(curState.couple.herName)} &amp; ${escapeHtml(curState.couple.hisName)}</span>
               <h1 class="display-title" style="margin-top:8px">Carnet Ciné</h1>
-              <p class="lead-copy">Tous les films marqués comme vus ensemble (masqués automatiquement des prochains tirages).</p>
+              <p class="lead-copy">Tous les films vus ensemble — ils alimentent directement vos recommandations selon la jauge d'aléatoire.</p>
             </div>
             <div class="chip-row">
               <button type="button" class="filter-chip" data-exp-tab="catalog">Catalogue</button>
@@ -295,12 +364,11 @@ export function renderExplorerView(container, ctx) {
           </div>
 
           ${watched.length === 0 ? `
-            <div class="curtain-panel">
-              <h2 class="section-heading">Votre carnet est vide</h2>
+            <div class="curtain-panel" style="margin-bottom:18px">
+              <h2 class="section-heading">Votre carnet est encore vierge</h2>
               <p class="lead-copy" style="text-align:center">
-                Dès que vous marquez un film comme vu, il apparaît ici avec votre note.
+                Cochez ci-dessous quelques films que vous avez déjà vus &amp; aimés, ou marquez n'importe quel film du Catalogue comme vu !
               </p>
-              <button type="button" class="btn btn-primary" data-exp-tab="catalog">Explorer le catalogue</button>
             </div>
           ` : `
             <div class="podium-grid">
@@ -311,7 +379,7 @@ export function renderExplorerView(container, ctx) {
                   <article class="podium-card-wrap">
                     <div class="podium-rank">
                       <span class="podium-rank-label">Vu le ${escapeHtml(dateStr)}</span>
-                      <button type="button" class="btn btn-ghost btn-sm" data-unwatch="${escapeHtml(entry.movieId)}">Remettre en jeu</button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-unwatch="${escapeHtml(entry.movieId)}">Retirer</button>
                     </div>
                     ${m ? renderPosterCardHTML(m, { inJar: store.isInJar(m.id), showEndTime: false }) : `<h3>${escapeHtml(entry.title)}</h3>`}
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px">
@@ -334,6 +402,8 @@ export function renderExplorerView(container, ctx) {
               }).join('')}
             </div>
           `}
+
+          ${renderQuickDiaryShelf(watchedIdSet)}
         </div>
       `;
 
@@ -341,13 +411,23 @@ export function renderExplorerView(container, ctx) {
       container.querySelectorAll('[data-unwatch]').forEach((btn) => {
         btn.addEventListener('click', () => {
           store.unmarkWatched(btn.dataset.unwatch);
-          showToast('Film remis dans les propositions.');
+          showToast('Film retiré du Carnet Ciné.');
           render();
         });
       });
       container.querySelectorAll('[data-rate-movie]').forEach((btn) => {
         btn.addEventListener('click', () => {
           store.setWatchedStars(btn.dataset.rateMovie, Number(btn.dataset.rateStars));
+          showToast('Note mise à jour — vos recommandations s\'affinent !');
+          render();
+        });
+      });
+      container.querySelectorAll('[data-quick-watch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = MOVIES.find((x) => x.id === btn.dataset.quickWatch);
+          if (!m) return;
+          store.markWatched(m, 5);
+          showToast(`« ${m.title} » ajouté au Carnet Ciné (★★★★★) !`);
           render();
         });
       });
@@ -356,11 +436,13 @@ export function renderExplorerView(container, ctx) {
 
     const cat = getCategoryObj();
     const isSearching = query.trim().length >= 2;
-    const displayList = getCurrentDisplayList();
+    const displayEntries = getCurrentDisplayEntries();
     const sortLabel = CATALOG_SORTS.find((s) => s.id === activeSort)?.label || '';
+    const rand = curState.filters.randomness ?? DEFAULT_RANDOMNESS;
+    const extra = activeSort === 'for-us' ? ` (Aléatoire ${rand}%)` : '';
     const headingText = isSearching
-      ? (searching ? `Recherche pour « ${query} »…` : `${displayList.length} film${displayList.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}`)
-      : `${cat.label} · ${displayList.length} films · ${sortLabel}`;
+      ? (searching ? `Recherche pour « ${query} »…` : `${displayEntries.length} film${displayEntries.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}${extra}`)
+      : `${cat.label} · ${displayEntries.length} films · ${sortLabel}${extra}`;
 
     container.innerHTML = `
       <div class="view-enter">
@@ -368,11 +450,11 @@ export function renderExplorerView(container, ctx) {
           <div>
             <span class="eyebrow">Base mondiale 100 % française · ${getInfiniteLoadedCount()}+ films en mémoire</span>
             <h1 class="display-title" style="margin-top:8px">Catalogue <em>Infini</em></h1>
-            <p class="lead-copy">Tous les films recensés à trier selon vos envies, avec résumés en français et bandes-annonces intégrées.</p>
+            <p class="lead-copy">Tous les films recensés à trier selon vos goûts du Carnet Ciné ou vos envies du soir.</p>
           </div>
           <div class="chip-row">
             <button type="button" class="filter-chip is-active" data-exp-tab="catalog">Catalogue</button>
-            <button type="button" class="filter-chip" data-exp-tab="diary">Carnet Ciné (${state.watched.length})</button>
+            <button type="button" class="filter-chip" data-exp-tab="diary">Carnet Ciné (${curState.watched.length})</button>
           </div>
         </div>
 
@@ -411,13 +493,13 @@ export function renderExplorerView(container, ctx) {
 
         <section>
           <h2 id="explorer-grid-heading" class="section-heading" style="font-size:1.15rem">${escapeHtml(headingText)}</h2>
-          ${searching && displayList.length === 0 ? `
+          ${searching && displayEntries.length === 0 ? `
             <div class="infinite-loader" style="padding:36px 0"><span class="spinner-dot"></span> Exploration de la base cinéma mondiale…</div>
-          ` : displayList.length === 0 && !stream.loading ? `
+          ` : displayEntries.length === 0 && !stream.loading ? `
             <p class="lead-copy">Aucun résultat pour le moment. Essayez un autre titre ou changez de catégorie.</p>
           ` : `
             <div id="explorer-catalog-grid" class="catalog-grid">
-              ${displayList.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('')}
+              ${displayEntries.map((e) => renderPosterCardHTML(e.movie, { inJar: store.isInJar(e.movie.id), affinityHint: e.reason || '' })).join('')}
             </div>
           `}
           <div id="infinite-sentinel" class="infinite-sentinel"></div>
@@ -481,7 +563,9 @@ export function renderExplorerView(container, ctx) {
   }
 
   render();
-  loadNextInfinitePage();
+  if (activeTab === 'catalog') {
+    loadNextInfinitePage();
+  }
 
   return () => {
     destroyed = true;

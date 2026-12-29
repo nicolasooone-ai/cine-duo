@@ -1,11 +1,17 @@
 // ============================================================================
-// CinéDuo — Vue Accueil Cinéma (Apple TV+ Billboard + Architectural Bento + Rails)
+// CinéDuo — Vue Accueil Cinéma (Sélection Carnet Ciné + Jauge Aléatoire + Bento)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=8';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=8';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=9';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=9';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=9';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import {
+  buildTasteProfile,
+  rankWithRandomness,
+  pickOneWithRandomness
+} from '../services/recommendationEngine.js?v=9';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -29,10 +35,11 @@ function pickSpotlightMovies(pool) {
 }
 
 export function renderHubView(container, ctx) {
-  const { state, filteredMovies, store, openMovieModal, celebrateMovie, openFilters } = ctx;
+  const { state, filteredMovies, store, openMovieModal, celebrateMovie, openFilters, openDiary } = ctx;
   const { herName, hisName } = state.couple;
   const allCurated = store.getAllKnownMovies();
-  const pool = filteredMovies.length >= 12 ? filteredMovies : allCurated;
+  const allInfinite = getAllInfiniteMovies();
+  const pool = filteredMovies.length >= 8 ? filteredMovies : allCurated;
   const spotlights = pickSpotlightMovies(allCurated);
 
   let spotIndex = 0;
@@ -41,6 +48,7 @@ export function renderHubView(container, ctx) {
   const greetingTarget = herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`;
   const jarCount = state.jars.length;
   const watchedCount = state.watched.length;
+  const randomness = typeof state.filters.randomness === 'number' ? state.filters.randomness : DEFAULT_RANDOMNESS;
 
   const duelA = allCurated.find((m) => m.id === 'knives-out') || pool[0];
   const duelB = allCurated.find((m) => m.id === 'inception') || pool[1];
@@ -50,31 +58,63 @@ export function renderHubView(container, ctx) {
   const jarSample = store.getJarMovies('all').slice(0, 3);
   const jarCovers = jarSample.length >= 3 ? jarSample : pool.slice(5, 8);
 
-  const seed = new Date().getDate() + new Date().getHours();
-  const hasTopCatFilter = Array.isArray(state.filters.categories) && state.filters.categories.length > 0;
-  const coupleRail = (hasTopCatFilter ? [...filteredMovies] : [...pool].filter((m) => (m.categories || []).some((c) => c === 'romance' || c === 'feelgood' || c === 'thriller')))
-    .sort((a, b) => ((a.id.charCodeAt(0) * 19 + seed) % 37) - ((b.id.charCodeAt(0) * 19 + seed) % 37))
-    .slice(0, 12);
+  const seed = new Date().getDate() * 31 + new Date().getHours() + randomness * 7;
+  const profile = buildTasteProfile(state, allInfinite);
 
-  const shortRail = [...(hasTopCatFilter ? filteredMovies : pool)]
-    .filter((m) => (m.duration || 110) <= 106)
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-    .slice(0, 12);
+  // Personalized "Sélection pour Cassandre & Nicolas" directly driven by Carnet Ciné + Randomness Gauge!
+  const filteredUniversal = getFilteredMovies(allInfinite, state, new Date(), { allowUnknownPlatforms: true }).movies;
+  const selectionSource = filteredUniversal.length >= 12 ? filteredUniversal : pool;
+  const coupleRanked = rankWithRandomness(selectionSource, state, {
+    profile,
+    allKnownMovies: allInfinite,
+    seed
+  }).slice(0, 14);
 
-  function getWorldTrendingRail() {
-    const infiniteOnly = getAllInfiniteMovies().filter((m) => m.isInfinite && (!state.filters.noHorror || !m.isHorror));
-    return infiniteOnly.length >= 6 ? infiniteOnly.slice(0, 14) : [...allCurated].sort((a, b) => b.year - a.year).slice(0, 12);
+  let coupleSubtitle;
+  if (profile.hasWatched && randomness <= 85) {
+    const anchors = profile.anchorTitles.length > 0
+      ? profile.anchorTitles.join(', ')
+      : (profile.topCategoryLabels.join(', ') || 'vos films vus');
+    coupleSubtitle = `En lien avec votre Carnet Ciné (${anchors}) · Aléatoire ${randomness}%`;
+  } else if (profile.hasWatched && randomness > 85) {
+    coupleSubtitle = `Mode découverte libre (Aléatoire ${randomness}%) — baissez la jauge pour cibler votre Carnet Ciné.`;
+  } else if (state.jars.length > 0) {
+    coupleSubtitle = `Basé sur votre Bocal · Marquez vos films déjà vus dans le Carnet Ciné pour affiner (Aléatoire ${randomness}%).`;
+  } else {
+    coupleSubtitle = `Cochez quelques films déjà vus dans votre Carnet Ciné pour personnaliser cette sélection · Aléatoire ${randomness}%.`;
   }
 
-  function renderRail(id, title, subtitle, movies, extraCta = '') {
+  const shortPool = selectionSource.filter((m) => (m.duration || 110) <= 106);
+  const shortRanked = rankWithRandomness(shortPool, state, {
+    profile,
+    allKnownMovies: allInfinite,
+    seed: seed + 13
+  }).slice(0, 12);
+
+  function getWorldTrendingRanked() {
+    const infiniteOnly = getFilteredMovies(
+      getAllInfiniteMovies().filter((m) => m.isInfinite),
+      state,
+      new Date(),
+      { allowUnknownPlatforms: true }
+    ).movies;
+    const base = infiniteOnly.length >= 6 ? infiniteOnly : [...allCurated].sort((a, b) => b.year - a.year);
+    return rankWithRandomness(base, state, {
+      profile,
+      allKnownMovies: getAllInfiniteMovies(),
+      seed: seed + 29
+    }).slice(0, 14);
+  }
+
+  function renderRail(id, title, subtitle, rankedItems, extraCta = '', showAffinity = false) {
     return `
       <section class="cinema-rail-section" aria-label="${escapeHtml(title)}">
         <div class="cinema-rail__head">
           <div>
             <h2 class="section-heading" style="font-size:clamp(1.22rem,2.2vw,1.6rem)">${title}</h2>
-            <p class="lead-copy" style="font-size:0.88rem">${escapeHtml(subtitle)}</p>
+            <p class="lead-copy" style="font-size:0.86rem">${escapeHtml(subtitle)}</p>
           </div>
-          <div style="display:flex;align-items:center;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             ${extraCta}
             <div class="rail-nav-btns">
               <button type="button" class="rail-arrow-btn" data-rail-scroll="${id}" data-dir="-1" aria-label="Défiler à gauche">‹</button>
@@ -83,7 +123,11 @@ export function renderHubView(container, ctx) {
           </div>
         </div>
         <div id="${id}" class="cinema-rail__track">
-          ${movies.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('')}
+          ${rankedItems.map((item) => {
+            const m = item.movie || item;
+            const hint = showAffinity ? (item.reason || '') : '';
+            return renderPosterCardHTML(m, { inJar: store.isInJar(m.id), affinityHint: hint });
+          }).join('')}
         </div>
       </section>
     `;
@@ -130,7 +174,12 @@ export function renderHubView(container, ctx) {
   const initialSpot = spotlights[0];
   const initialBg = getBackdropUrl(initialSpot) || getInitialPosterUrl(initialSpot);
   const initialEnd = computeEndTime(initialSpot.duration).formatted;
-  const worldRail = getWorldTrendingRail();
+  const worldRail = getWorldTrendingRanked();
+
+  const coupleCta = `
+    <button type="button" id="hub-rail-gauge-btn" class="btn btn-ghost btn-sm" title="Régler la jauge Carnet Ciné ↔ Aléatoire">🎯 Aléatoire ${randomness}%</button>
+    <button type="button" id="hub-rail-diary-btn" class="btn ${watchedCount === 0 ? 'btn-primary' : 'btn-ghost'} btn-sm">${watchedCount === 0 ? '+ Remplir Carnet Ciné' : `Carnet (${watchedCount})`}</button>
+  `;
 
   container.innerHTML = `
     <div class="view-enter">
@@ -148,7 +197,7 @@ export function renderHubView(container, ctx) {
               <span class="eyebrow">Séance du soir · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
               <h1 class="display-title">Qu'est-ce qui ferait plaisir <em>${escapeHtml(greetingTarget)}</em> ?</h1>
               <p class="lead-copy">
-                Choisissez votre format ci-dessous — catalogue mondial infini en français, bandes-annonces intégrées et heure de fin calculée en direct.
+                Choisissez votre format ci-dessous — recommandations reliées à votre Carnet Ciné, jauge d'aléatoire globale et catalogue mondial en français.
               </p>
 
               <div class="hub-hero__actions">
@@ -159,7 +208,7 @@ export function renderHubView(container, ctx) {
                   Surprise
                 </button>
                 <button type="button" id="hub-open-filters" class="btn btn-ghost">
-                  Filtres
+                  Filtres &amp; Jauge (${randomness}%)
                 </button>
               </div>
 
@@ -185,12 +234,12 @@ export function renderHubView(container, ctx) {
                   <span>dans le bocal</span>
                 </div>
                 <div class="hub-stat">
-                  <strong>${store.canUseVetoTonight() ? '1 / 1' : '0 / 1'}</strong>
-                  <span>jeton Veto</span>
+                  <strong>${randomness}%</strong>
+                  <span>aléatoire</span>
                 </div>
                 <div class="hub-stat">
                   <strong>${watchedCount}</strong>
-                  <span>vus ensemble</span>
+                  <span>vus (Carnet)</span>
                 </div>
               </div>
             </div>
@@ -225,7 +274,7 @@ export function renderHubView(container, ctx) {
         <div class="hub-section__head">
           <div>
             <h2 class="section-heading">Quatre façons de choisir ce soir</h2>
-            <p class="lead-copy">Changez de méthode selon votre envie du moment.</p>
+            <p class="lead-copy">Tous les modes s'adaptent à votre Carnet Ciné et à la jauge d'aléatoire (${randomness}%).</p>
           </div>
         </div>
 
@@ -284,7 +333,7 @@ export function renderHubView(container, ctx) {
               </div>
               <div class="bento-card__head">
                 <h3 class="mode-card__title">Match Duo</h3>
-                <span class="mode-card__tag">À deux</span>
+                <span class="mode-card__tag">En direct</span>
               </div>
               <p class="mode-card__desc">Sur 1 téléphone ou en direct à 2 en même temps pour révéler vos matchs.</p>
               <span class="mode-card__cta">Lancer →</span>
@@ -312,19 +361,23 @@ export function renderHubView(container, ctx) {
         </div>
       </section>
 
-      <!-- Clean Horizontal Cinema Rails -->
+      <!-- Personalized Carnet Ciné Rail -->
       ${renderRail(
         'rail-couple',
         `Sélection pour ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}`,
-        'Romance, feel-good et enquêtes avec heure de fin en direct.',
-        coupleRail
+        coupleSubtitle,
+        coupleRanked,
+        coupleCta,
+        true
       )}
 
       ${renderRail(
         'rail-short',
         'Format court (&lt; 1h45)',
-        'Efficaces et rythmés pour ne pas finir trop tard.',
-        shortRail
+        'Efficaces et rythmés, ordonnés selon votre jauge d\'aléatoire.',
+        shortRanked,
+        '',
+        profile.hasWatched
       )}
 
       ${renderRail(
@@ -332,7 +385,8 @@ export function renderHubView(container, ctx) {
         'Tendances du Catalogue Infini',
         'Base mondiale enrichie en français — défilez sans limite dans le Catalogue.',
         worldRail,
-        `<button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Tout explorer →</button>`
+        `<button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Tout explorer →</button>`,
+        profile.hasWatched
       )}
 
       ${state.watched.length > 0 ? `
@@ -340,12 +394,12 @@ export function renderHubView(container, ctx) {
           <div class="hub-section__head">
             <div>
               <h2 class="section-heading">Carnet Ciné</h2>
-              <p class="lead-copy">Vos derniers films vus ensemble.</p>
+              <p class="lead-copy">Vos films déjà vus qui nourrissent vos recommandations.</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Ouvrir (${state.watched.length})</button>
+            <button type="button" id="hub-open-diary-bottom" class="btn btn-ghost btn-sm">Gérer le carnet (${state.watched.length})</button>
           </div>
           <div class="chip-row">
-            ${state.watched.slice(0, 6).map((w) => {
+            ${state.watched.slice(0, 8).map((w) => {
               const m = store.findMovieById(w.movieId);
               return `
                 <button type="button" class="filter-chip is-active" ${m ? `data-open-movie="${escapeHtml(m.id)}"` : ''}>
@@ -377,25 +431,21 @@ export function renderHubView(container, ctx) {
     });
   });
 
-  const spotWatchBtn = container.querySelector('#hero-spot-watch');
-  if (spotWatchBtn) {
-    spotWatchBtn.addEventListener('click', () => {
-      const m = spotlights[spotIndex];
-      if (m) celebrateMovie(m, 'Le film à l\'affiche est lancé pour ce soir.');
-    });
-  }
+  container.querySelector('#hero-spot-watch')?.addEventListener('click', () => {
+    const m = spotlights[spotIndex];
+    if (m) celebrateMovie(m, 'Le film à l\'affiche est lancé pour ce soir.');
+  });
 
-  const instantBtn = container.querySelector('#hub-instant-pick');
-  if (instantBtn) {
-    instantBtn.addEventListener('click', () => {
-      const source = getAllInfiniteMovies().filter((m) => !m.isHorror);
-      const pick = source[Math.floor(Math.random() * source.length)] || allCurated[0];
-      if (pick) openMovieModal(pick);
-    });
-  }
+  container.querySelector('#hub-instant-pick')?.addEventListener('click', () => {
+    const source = selectionSource.length > 0 ? selectionSource : allCurated;
+    const pick = pickOneWithRandomness(source, store.getState(), { profile, allKnownMovies: allInfinite }) || allCurated[0];
+    if (pick) openMovieModal(pick);
+  });
 
-  const filterBtn = container.querySelector('#hub-open-filters');
-  if (filterBtn) filterBtn.addEventListener('click', () => openFilters());
+  container.querySelector('#hub-open-filters')?.addEventListener('click', () => openFilters());
+  container.querySelector('#hub-rail-gauge-btn')?.addEventListener('click', () => openFilters());
+  container.querySelector('#hub-rail-diary-btn')?.addEventListener('click', () => openDiary());
+  container.querySelector('#hub-open-diary-bottom')?.addEventListener('click', () => openDiary());
 
   container.querySelectorAll('[data-rail-scroll]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -409,8 +459,10 @@ export function renderHubView(container, ctx) {
   function onCatalogGrown() {
     const worldTrack = container.querySelector('#rail-world');
     if (!worldTrack) return;
-    const freshWorld = getWorldTrendingRail();
-    worldTrack.innerHTML = freshWorld.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('');
+    const freshWorld = getWorldTrendingRanked();
+    worldTrack.innerHTML = freshWorld
+      .map((item) => renderPosterCardHTML(item.movie, { inJar: store.isInJar(item.movie.id), affinityHint: profile.hasWatched ? (item.reason || '') : '' }))
+      .join('');
   }
   window.addEventListener('cineduo:catalog-grown', onCatalogGrown);
 
