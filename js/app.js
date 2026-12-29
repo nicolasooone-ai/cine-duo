@@ -1,13 +1,14 @@
 // ============================================================================
-// CinéDuo — Main Application Orchestrator
+// CinéDuo — Main Application Orchestrator (Awwwards Motion + Embedded Trailers)
 // ============================================================================
 
-import { PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js';
+import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js';
 import { store, getFilteredMovies, countActiveFilters } from './services/state.js';
-import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler, getYouTubeTrailerUrl } from './services/posterService.js';
-import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId } from './services/infiniteCatalog.js';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js';
 import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js';
 import { initTilt3D, escapeHtml } from './engine/tilt3d.js';
+import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js';
 import { renderHubView } from './modes/hubView.js';
 import { renderMoodView } from './modes/moodPicker.js';
 import { renderDuelView } from './modes/duelArena.js';
@@ -32,6 +33,7 @@ const hisNameInput = document.getElementById('his-name-input');
 const filtersToggleBtn = document.getElementById('filters-toggle-btn');
 const filtersCountBadge = document.getElementById('filters-count-badge');
 const filtersDrawer = document.getElementById('filters-drawer');
+const categoryChipsEl = document.getElementById('category-chips');
 const platformChipsEl = document.getElementById('platform-chips');
 const endtimeChipsEl = document.getElementById('endtime-chips');
 const endtimeNoteEl = document.getElementById('endtime-note');
@@ -54,6 +56,7 @@ const transientMovies = new Map();
 
 const stage3d = initStage3D(document.getElementById('stage-3d'));
 initTilt3D();
+initAwwwardsMotion();
 
 function registerTransientMovies(list) {
   if (!Array.isArray(list)) return;
@@ -106,7 +109,6 @@ function syncHeaderAndFilters() {
   const state = store.getState();
   const { movies: filtered, note } = getFilteredMovies(store.getAllKnownMovies(), state);
 
-  // Theme & Couple
   document.documentElement.dataset.theme = state.theme;
   stage3d.setTheme(state.theme);
   if (couplePillLabel) {
@@ -117,6 +119,19 @@ function syncHeaderAndFilters() {
   }
   if (filtersCountBadge) {
     filtersCountBadge.textContent = String(countActiveFilters(state));
+  }
+
+  // Global Category Chips (applied across Le Duel, Match Duo, Sur-Mesure, Accueil, Catalogue!)
+  if (categoryChipsEl) {
+    const activeCats = state.filters.categories || [];
+    const allCatsActive = activeCats.length === 0;
+    categoryChipsEl.innerHTML = [
+      `<button type="button" class="filter-chip ${allCatsActive ? 'is-active' : ''}" data-cat="ALL"><span class="chip-dot"></span>Toutes</button>`,
+      ...Object.values(MOOD_META).map((c) => {
+        const active = activeCats.includes(c.id);
+        return `<button type="button" class="filter-chip ${active ? 'is-active' : ''}" data-cat="${escapeHtml(c.id)}">${c.emoji} ${escapeHtml(c.label)}</button>`;
+      })
+    ].join('');
   }
 
   // Platforms chips
@@ -145,14 +160,13 @@ function syncHeaderAndFilters() {
     endtimeNoteEl.textContent = note;
   }
 
-  // Boolean toggles
   document.querySelectorAll('[data-filter-bool]').forEach((btn) => {
     const key = btn.dataset.filterBool;
     btn.classList.toggle('is-active', Boolean(state.filters[key]));
   });
 
   if (filteredCountLabel) {
-    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} prêt${filtered.length > 1 ? 's' : ''} pour ce soir`;
+    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} de la sélection FR + base mondiale filtrée`;
   }
 
   return filtered;
@@ -166,7 +180,7 @@ function updateNavActive(route) {
   });
 }
 
-function renderRoute(route, opts = {}) {
+function performRouteRender(route, opts = {}) {
   const validRoutes = ['hub', 'mood', 'duel', 'swipe', 'jars', 'explorer'];
   const nextRoute = validRoutes.includes(route) ? route : 'hub';
   currentRoute = nextRoute;
@@ -184,7 +198,7 @@ function renderRoute(route, opts = {}) {
     state,
     filteredMovies,
     store,
-    navigate: (r) => renderRoute(r, { scrollTop: true }),
+    navigate: (r) => renderRoute(r, { scrollTop: true, transition: true }),
     openMovieModal,
     celebrateMovie,
     showToast,
@@ -220,17 +234,54 @@ function renderRoute(route, opts = {}) {
   updateLiveClockAndEndTimes();
 }
 
-// ---------- Movie Detail & Trailer Modal ----------
-function renderMovieModalContent(movie) {
+function renderRoute(route, opts = {}) {
+  if (opts.transition) {
+    withViewTransition(() => performRouteRender(route, opts));
+  } else {
+    performRouteRender(route, opts);
+  }
+}
+
+// ---------- Movie Detail & DIRECT Embedded Trailer Modal (Zero External Link Needed!) ----------
+function buildEmbeddedTrailerHTML(movie, poster, isLoading = false) {
+  const media = getCachedMedia(movie);
+  const mp4Url = movie.previewUrl || media?.previewUrl;
+
+  if (mp4Url) {
+    return `
+      <div class="trailer-box">
+        <video controls autoplay playsinline preload="metadata" poster="${escapeHtml(poster)}" src="${escapeHtml(mp4Url)}"></video>
+      </div>
+    `;
+  }
+  if (movie.youtubeTrailerId) {
+    const embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(movie.youtubeTrailerId)}?rel=0&modestbranding=1&playsinline=1`;
+    return `
+      <div class="trailer-box">
+        <iframe
+          class="embedded-trailer-frame"
+          src="${embedSrc}"
+          title="Bande-annonce de ${escapeHtml(movie.title)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+    `;
+  }
+  if (isLoading) {
+    return `<div class="trailer-box"><div class="trailer-loading-pill"><span class="spinner-dot"></span> Chargement de la bande-annonce intégrée…</div></div>`;
+  }
+  return '';
+}
+
+function renderMovieModalContent(movie, isLoadingDetails = false) {
   const end = computeEndTime(movie.duration).formatted;
   const poster = getInitialPosterUrl(movie);
   const backdrop = getBackdropUrl(movie);
-  const media = getCachedMedia(movie);
   const inJar = store.isInJar(movie.id);
   const watched = store.isWatched(movie.id);
-  const ytUrl = getYouTubeTrailerUrl(movie);
   const justWatchUrl = `https://www.justwatch.com/fr/recherche?q=${encodeURIComponent(movie.title)}`;
-  const [c1, c2] = Array.isArray(movie.palette) && movie.palette.length >= 2 ? movie.palette : ['#8a3b4a', '#141726'];
+  const [c1, c2] = Array.isArray(movie.palette) && movie.palette.length >= 2 ? movie.palette : ['#c47a83', '#2a1d20'];
 
   movieModalBody.innerHTML = `
     <div class="modal-backdrop-banner" style="--banner-bg: linear-gradient(135deg, ${escapeHtml(c1)} 0%, ${escapeHtml(c2)} 100%)">
@@ -238,69 +289,63 @@ function renderMovieModalContent(movie) {
       <div class="modal-backdrop-banner__fade"></div>
     </div>
     <div class="modal-body-pad">
-    <div class="modal-movie-layout">
-      <div class="modal-movie-poster-col">
-        <div class="poster-card-stage">
-          <div class="poster-card" data-tilt3d data-tilt-max="8">
-            <div class="poster-card__surface img-skeleton">
-              <img class="poster-card__img" src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="Affiche de ${escapeHtml(movie.title)}" />
+      <div class="modal-movie-layout">
+        <div class="modal-movie-poster-col">
+          <div class="poster-card-stage">
+            <div class="poster-card" data-tilt3d data-tilt-max="8">
+              <div class="poster-card__surface img-skeleton">
+                <img class="poster-card__img" src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="Affiche de ${escapeHtml(movie.title)}" />
+              </div>
+              <div class="poster-card__glare"></div>
             </div>
-            <div class="poster-card__glare"></div>
+          </div>
+        </div>
+
+        <div style="padding-top:16px">
+          <span class="eyebrow">${escapeHtml((movie.genres || ['Cinéma']).join(' · '))}</span>
+          <h2 id="modal-movie-title" class="section-heading" style="margin-top:8px">${escapeHtml(movie.title)}</h2>
+          ${movie.originalTitle && movie.originalTitle !== movie.title ? `<p style="margin:0 0 8px;font-size:0.84rem;color:var(--text-muted)">Titre original : ${escapeHtml(movie.originalTitle)}</p>` : ''}
+
+          <div class="modal-movie-meta">
+            <span class="meta-pill meta-pill--accent" data-endtime-dur="${movie.duration}">Si vous lancez maintenant : fin à ${end}</span>
+            <span class="meta-pill">★ ${Number(movie.rating || 7.4).toFixed(1)} / 10</span>
+            <span class="meta-pill">${movie.year || ''} · ${formatDuration(movie.duration)}</span>
+            ${movie.feelGood ? `<span class="meta-pill">☀ Feel-Good</span>` : ''}
+          </div>
+
+          <div class="chip-row" style="margin-bottom:12px">
+            ${(movie.platforms || []).map((p) => `<span class="platform-pill" data-platform="${escapeHtml(p)}">${escapeHtml(p)}</span>`).join('')}
+            <a href="${escapeHtml(justWatchUrl)}" target="_blank" rel="noopener noreferrer" class="platform-pill">Où regarder en FR ↗</a>
+          </div>
+
+          <div class="modal-why-box" style="margin-top:10px">
+            <strong>Synopsis</strong>
+            <span id="modal-synopsis-text">${escapeHtml(movie.pitch)}</span>
+          </div>
+
+          ${movie.director || (movie.cast && movie.cast.length) ? `
+            <p style="margin:8px 0 0;font-size:0.82rem;color:var(--text-muted)">
+              ${movie.director ? `<strong>Réalisation :</strong> ${escapeHtml(movie.director)}` : ''}
+              ${movie.director && movie.cast?.length ? ' · ' : ''}
+              ${movie.cast?.length ? `<strong>Avec :</strong> ${escapeHtml(movie.cast.join(', '))}` : ''}
+            </p>
+          ` : ''}
+
+          <div id="modal-trailer-slot">
+            ${buildEmbeddedTrailerHTML(movie, poster, isLoadingDetails)}
+          </div>
+
+          <div class="modal-actions-row">
+            <button type="button" id="modal-launch-tonight" class="btn btn-primary">On lance ce film ce soir ! 🍿</button>
+            <button type="button" id="modal-toggle-jar" class="btn btn-secondary">
+              ${inJar ? '✕ Retirer du bocal' : '♡ Ajouter au bocal'}
+            </button>
+            <button type="button" id="modal-toggle-watched" class="btn btn-ghost">
+              ${watched ? '✓ Déjà vu (retirer)' : 'Marquer comme déjà vu'}
+            </button>
           </div>
         </div>
       </div>
-
-      <div style="padding-top:16px">
-        <span class="eyebrow">${escapeHtml((movie.genres || ['Cinéma']).join(' · '))}</span>
-        <h2 id="modal-movie-title" class="section-heading" style="margin-top:8px">${escapeHtml(movie.title)}</h2>
-        ${movie.originalTitle && movie.originalTitle !== movie.title ? `<p style="margin:0 0 8px;font-size:0.84rem;color:var(--text-muted)">Titre original : ${escapeHtml(movie.originalTitle)}</p>` : ''}
-
-        <div class="modal-movie-meta">
-          <span class="meta-pill meta-pill--accent" data-endtime-dur="${movie.duration}">Si vous lancez maintenant : fin à ${end}</span>
-          <span class="meta-pill">★ ${Number(movie.rating || 7.4).toFixed(1)} / 10</span>
-          <span class="meta-pill">${movie.year || ''} · ${formatDuration(movie.duration)}</span>
-          ${movie.feelGood ? `<span class="meta-pill">☀ Feel-Good</span>` : ''}
-        </div>
-
-        <div class="chip-row" style="margin-bottom:12px">
-          ${(movie.platforms || []).map((p) => `<span class="platform-pill" data-platform="${escapeHtml(p)}">${escapeHtml(p)}</span>`).join('')}
-          <a href="${escapeHtml(justWatchUrl)}" target="_blank" rel="noopener noreferrer" class="platform-pill">Vérifier dispo FR ↗</a>
-        </div>
-
-        <p class="lead-copy" style="font-size:0.95rem">${escapeHtml(movie.pitch)}</p>
-        ${movie.director || (movie.cast && movie.cast.length) ? `
-          <p style="margin:8px 0 0;font-size:0.82rem;color:var(--text-muted)">
-            ${movie.director ? `<strong>Réalisation :</strong> ${escapeHtml(movie.director)}` : ''}
-            ${movie.director && movie.cast?.length ? ' · ' : ''}
-            ${movie.cast?.length ? `<strong>Avec :</strong> ${escapeHtml(movie.cast.join(', '))}` : ''}
-          </p>
-        ` : ''}
-
-        <div class="modal-why-box">
-          <strong>Pourquoi ce film ce soir ?</strong>
-          ${escapeHtml(movie.whyTonight)}
-        </div>
-
-        <div id="modal-trailer-slot">
-          ${media && media.previewUrl ? `
-            <div class="trailer-box">
-              <video controls playsinline preload="metadata" poster="${escapeHtml(poster)}" src="${escapeHtml(media.previewUrl)}"></video>
-            </div>
-          ` : ''}
-        </div>
-
-        <div class="modal-actions-row">
-          <button type="button" id="modal-launch-tonight" class="btn btn-primary">On lance ce film ce soir ! 🍿</button>
-          <a href="${escapeHtml(ytUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Bande-annonce VF (YouTube) ↗</a>
-          <button type="button" id="modal-toggle-jar" class="btn btn-ghost">
-            ${inJar ? '♥ Dans vos bocaux' : '♡ Ajouter aux bocaux'}
-          </button>
-          <button type="button" id="modal-toggle-watched" class="btn btn-ghost">
-            ${watched ? '✓ Déjà vu (retirer)' : 'Marquer comme déjà vu'}
-          </button>
-        </div>
-      </div>
-    </div>
     </div>
   `;
 
@@ -312,12 +357,13 @@ function renderMovieModalContent(movie) {
   movieModalBody.querySelector('#modal-toggle-jar').addEventListener('click', () => {
     if (store.isInJar(movie.id)) {
       store.removeFromJar(movie.id);
-      showToast(`« ${movie.title} » retiré de vos bocaux.`);
+      showToast(`« ${movie.title} » retiré du bocal.`);
     } else {
       store.addToJar(movie, 'must');
-      showToast(`« ${movie.title} » ajouté à vos bocaux !`);
+      showToast(`« ${movie.title} » ajouté au bocal !`);
     }
-    renderMovieModalContent(movie);
+    const btn = movieModalBody.querySelector('#modal-toggle-jar');
+    if (btn) btn.textContent = store.isInJar(movie.id) ? '✕ Retirer du bocal' : '♡ Ajouter au bocal';
   });
 
   movieModalBody.querySelector('#modal-toggle-watched').addEventListener('click', () => {
@@ -328,7 +374,8 @@ function renderMovieModalContent(movie) {
       store.markWatched(movie, 5);
       showToast(`« ${movie.title} » ajouté à votre Carnet Ciné !`);
     }
-    renderMovieModalContent(movie);
+    const btn = movieModalBody.querySelector('#modal-toggle-watched');
+    if (btn) btn.textContent = store.isWatched(movie.id) ? '✓ Déjà vu (retirer)' : 'Marquer comme déjà vu';
   });
 }
 
@@ -337,29 +384,38 @@ function openMovieModal(movie) {
   openModalMovieId = movie.id;
   movieModal.hidden = false;
   document.body.style.overflow = 'hidden';
-  renderMovieModalContent(movie);
+  const needsEnrich = !movie.youtubeTrailerId || (movie.isInfinite && !movie.hasWikiFrenchPitch);
+  renderMovieModalContent(movie, needsEnrich);
 
-  enrichMovieFullDetails(movie).then((enriched) => {
-    if (openModalMovieId !== movie.id || movieModal.hidden) return;
-    renderMovieModalContent(enriched || movie);
-  });
+  if (needsEnrich) {
+    enrichMovieFullDetails(movie).then((enriched) => {
+      if (openModalMovieId !== movie.id || movieModal.hidden) return;
+      const m = enriched || movie;
+      const synEl = movieModalBody.querySelector('#modal-synopsis-text');
+      if (synEl) synEl.textContent = m.pitch;
+      const slot = movieModalBody.querySelector('#modal-trailer-slot');
+      if (slot && !slot.querySelector('iframe, video')) {
+        slot.innerHTML = buildEmbeddedTrailerHTML(m, getInitialPosterUrl(m), false);
+      }
+      updateLiveClockAndEndTimes();
+    });
+  }
 }
 
 function closeMovieModal() {
   openModalMovieId = null;
-  const video = movieModal.querySelector('video');
-  if (video) { try { video.pause(); } catch { /* noop */ } }
+  // Clear iframe/video src so trailer stops playing immediately on close
+  movieModalBody.innerHTML = '';
   movieModal.hidden = true;
   if (celebrationModal.hidden) document.body.style.overflow = '';
 }
 
-// ---------- Celebration Overlay ("On lance ce film ce soir !") ----------
+// ---------- Celebration Overlay ----------
 function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
   if (!movie) return;
   const { herName, hisName } = store.getState().couple;
   const end = computeEndTime(movie.duration).formatted;
   const poster = getInitialPosterUrl(movie);
-  const ytUrl = getYouTubeTrailerUrl(movie);
   const alreadyWatched = store.isWatched(movie.id);
 
   celebrationBody.innerHTML = `
@@ -383,7 +439,7 @@ function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
       <button type="button" id="celeb-mark-watched" class="btn btn-primary">
         ${alreadyWatched ? '✓ Déjà dans votre Carnet Ciné' : 'Enregistrer dans notre Carnet Ciné ♥'}
       </button>
-      <a href="${escapeHtml(ytUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Bande-annonce VF ↗</a>
+      <button type="button" id="celeb-open-trailer" class="btn btn-secondary">Voir la bande-annonce ▶</button>
       <button type="button" id="celeb-done-btn" class="btn btn-ghost">Fermer</button>
     </div>
   `;
@@ -401,7 +457,11 @@ function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
       showToast(`« ${movie.title} » ajouté à votre Carnet Ciné !`);
     });
   }
-  celebrationBody.querySelector('#celeb-done-btn').addEventListener('click', closeCelebration);
+  celebrationBody.querySelector('#celeb-open-trailer')?.addEventListener('click', () => {
+    closeCelebration();
+    openMovieModal(movie);
+  });
+  celebrationBody.querySelector('#celeb-done-btn')?.addEventListener('click', closeCelebration);
 }
 
 function closeCelebration() {
@@ -421,6 +481,14 @@ document.getElementById('close-filters-btn').addEventListener('click', () => set
 document.getElementById('reset-filters-btn').addEventListener('click', () => {
   store.resetFilters();
   showToast('Filtres du soir réinitialisés.');
+});
+
+categoryChipsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-cat]');
+  if (!btn) return;
+  const cat = btn.dataset.cat;
+  store.toggleCategory(cat);
+  if (cat !== 'ALL') loadFreshInfinitePool(cat);
 });
 
 platformChipsEl.addEventListener('click', (e) => {
@@ -444,9 +512,11 @@ document.querySelectorAll('[data-filter-bool]').forEach((btn) => {
 });
 
 themeToggleBtn.addEventListener('click', () => {
-  store.toggleTheme();
+  withViewTransition(() => {
+    store.toggleTheme();
+  });
   const next = store.getState().theme;
-  showToast(next === 'light' ? 'Thème Aube Polaire activé ☀' : 'Thème Nuit Astrale activé 🌙');
+  showToast(next === 'light' ? 'Thème Pétale & Lin activé ☀' : 'Thème Velours Rosé activé 🌙');
 });
 
 // Couple popover
@@ -455,8 +525,8 @@ function setCouplePopover(open) {
   couplePill.setAttribute('aria-expanded', String(open));
   if (open) {
     const { herName, hisName } = store.getState().couple;
-    herNameInput.value = herName === 'Elle' ? '' : herName;
-    hisNameInput.value = hisName === 'Toi' ? '' : hisName;
+    herNameInput.value = herName;
+    hisNameInput.value = hisName;
     herNameInput.focus();
   }
 }
@@ -472,7 +542,7 @@ document.getElementById('couple-save-btn').addEventListener('click', () => {
   showToast(`Bienvenue ${store.getState().couple.herName} & ${store.getState().couple.hisName} !`);
 });
 
-// Global delegated clicks (routing, open movie modal, quick jar toggle)
+// Global delegated clicks (heart jar button FIRST with preventDefault & stopPropagation!)
 document.addEventListener('click', (e) => {
   if (!couplePopover.hidden && !e.target.closest('.couple-pill-wrap')) {
     setCouplePopover(false);
@@ -480,6 +550,7 @@ document.addEventListener('click', (e) => {
 
   const jarBtn = e.target.closest('[data-toggle-jar]');
   if (jarBtn) {
+    e.preventDefault();
     e.stopPropagation();
     const movie = resolveMovie(jarBtn.dataset.toggleJar);
     if (!movie) return;
@@ -487,12 +558,12 @@ document.addEventListener('click', (e) => {
       store.removeFromJar(movie.id);
       jarBtn.classList.remove('is-in-jar');
       jarBtn.textContent = '♡';
-      showToast(`« ${movie.title} » retiré des bocaux.`);
+      showToast(`« ${movie.title} » retiré du bocal.`);
     } else {
       store.addToJar(movie, 'must');
       jarBtn.classList.add('is-in-jar');
       jarBtn.textContent = '♥';
-      showToast(`« ${movie.title} » ajouté à vos bocaux !`);
+      showToast(`« ${movie.title} » ajouté au bocal !`);
     }
     return;
   }
@@ -500,13 +571,13 @@ document.addEventListener('click', (e) => {
   const quickMoodBtn = e.target.closest('[data-quick-mood]');
   if (quickMoodBtn) {
     pendingInitialMood = quickMoodBtn.dataset.quickMood;
-    renderRoute('mood', { scrollTop: true });
+    renderRoute('mood', { scrollTop: true, transition: true });
     return;
   }
 
   const routeBtn = e.target.closest('[data-route]');
   if (routeBtn) {
-    renderRoute(routeBtn.dataset.route, { scrollTop: true });
+    renderRoute(routeBtn.dataset.route, { scrollTop: true, transition: true });
     return;
   }
 
@@ -535,32 +606,43 @@ movieModal.addEventListener('click', (e) => { if (e.target === movieModal) close
 document.getElementById('celebration-close').addEventListener('click', closeCelebration);
 celebrationModal.addEventListener('click', (e) => { if (e.target === celebrationModal) closeCelebration(); });
 
-// Re-render current view when global filters / couple / jars change (without disrupting active mid-game swipe/duel unless filter changed on hub/explorer/jars)
+// Reactive re-rendering when global filters, couple names, or bocal contents change!
 let lastFilterSignature = JSON.stringify(store.getState().filters);
 let lastCoupleSignature = JSON.stringify(store.getState().couple);
+let lastJarsSignature = JSON.stringify(store.getState().jars.map((j) => `${j.movieId}:${j.jar}`));
 
 store.subscribe((nextState) => {
   syncHeaderAndFilters();
   const nextFilterSig = JSON.stringify(nextState.filters);
   const nextCoupleSig = JSON.stringify(nextState.couple);
+  const nextJarsSig = JSON.stringify(nextState.jars.map((j) => `${j.movieId}:${j.jar}`));
+
   const filtersChanged = nextFilterSig !== lastFilterSignature;
   const coupleChanged = nextCoupleSig !== lastCoupleSignature;
+  const jarsChanged = nextJarsSig !== lastJarsSignature;
+
   lastFilterSignature = nextFilterSig;
   lastCoupleSignature = nextCoupleSig;
+  lastJarsSignature = nextJarsSig;
 
-  if ((filtersChanged && ['hub', 'explorer', 'mood'].includes(currentRoute)) || coupleChanged) {
+  if (jarsChanged && currentRoute === 'jars') {
+    renderRoute('jars');
+    return;
+  }
+
+  // Apply global top filter changes across ALL modes (including Le Duel & Match Duo!)
+  if (filtersChanged || coupleChanged) {
     renderRoute(currentRoute);
   }
 });
 
-// Check `#duo=...` share URL on startup and hash changes
 function checkDuoHash() {
   const hash = window.location.hash || '';
   if (hash.startsWith('#duo=')) {
     const decoded = decodeDuoPayload(hash.slice(5));
     if (decoded) {
       incomingDuoPayload = decoded;
-      showToast(`Lien Swipe Duo de ${decoded.p1Name} chargé ! À ton tour.`);
+      showToast(`Lien Match Duo de ${decoded.p1Name} chargé ! À ton tour.`);
       renderRoute('swipe', { scrollTop: true });
       return true;
     }
@@ -570,7 +652,6 @@ function checkDuoHash() {
 
 window.addEventListener('hashchange', checkDuoHash);
 
-// Boot
 syncHeaderAndFilters();
 updateLiveClockAndEndTimes();
 setInterval(updateLiveClockAndEndTimes, 30000);

@@ -1,41 +1,41 @@
 // ============================================================================
-// CinéDuo — Infinite Worldwide Cinema Engine (Cinemeta IMDb + iTunes FR + Wikidata FR)
-// Zero API key required · CORS-native on GitHub Pages · Hundreds of thousands of movies
+// CinéDuo — Infinite Worldwide Cinema Engine (100% French Synopses Guaranteed)
+// Cinemeta IMDb + Wikidata SPARQL FR + Wikipédia France Batch Extracts + Embedded Trailers
 // ============================================================================
 
 import { MOVIES } from '../data/movies.js';
-import { getMetahubPosterUrl, itunesJsonp, pickBestItunesResult, searchLiveMovies, upgradeArtworkUrl } from './posterService.js';
+import { getMetahubPosterUrl } from './posterService.js';
 
 const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
-const FR_WIKI_SUMMARY = 'https://fr.wikipedia.org/api/rest_v1/page/summary/';
+const FR_WIKI_API = 'https://fr.wikipedia.org/w/api.php';
 
 export const INFINITE_CATEGORIES = [
   { id: 'popular', label: '🔥 Populaires', mode: 'top', genre: '' },
   { id: 'top-rated', label: '⭐ Top IMDb', mode: 'imdbRating', genre: '' },
-  { id: 'rire', label: '😂 Comédie', mode: 'top', genre: 'Comedy' },
+  { id: 'comedie', label: '😂 Comédie', mode: 'top', genre: 'Comedy' },
   { id: 'romance', label: '💕 Romance', mode: 'top', genre: 'Romance' },
-  { id: 'doudou', label: '🛋️ Doudou & Famille', mode: 'top', genre: 'Family' },
-  { id: 'twist', label: '🧩 Enquête & Mystère', mode: 'top', genre: 'Mystery' },
+  { id: 'feelgood', label: '🛋️ Feel-Good', mode: 'top', genre: 'Family' },
+  { id: 'thriller', label: '🧩 Thriller & Enquête', mode: 'top', genre: 'Mystery' },
   { id: 'action', label: '💥 Action & Aventure', mode: 'top', genre: 'Action' },
   { id: 'scifi', label: '🌌 SF & Fantastique', mode: 'top', genre: 'Sci-Fi' },
-  { id: 'frisson', label: '👻 Frisson & Horreur', mode: 'top', genre: 'Horror' },
+  { id: 'frisson', label: '👻 Horreur & Frisson', mode: 'top', genre: 'Horror' },
   { id: 'animation', label: '✨ Animation', mode: 'top', genre: 'Animation' },
-  { id: 'emotion', label: '🥺 Drame', mode: 'top', genre: 'Drama' },
-  { id: 'biopic', label: '🌍 Histoires Vraies', mode: 'top', genre: 'Biography' },
-  { id: 'curated', label: '💎 Sélection FR (102)', mode: 'local', genre: '' }
+  { id: 'drame', label: '🥺 Drame & Émotion', mode: 'top', genre: 'Drama' },
+  { id: 'biopic', label: '🌍 Histoire Vraie', mode: 'top', genre: 'Biography' },
+  { id: 'curated', label: '💎 Sélection CinéDuo (102)', mode: 'local', genre: '' }
 ];
 
-const MOOD_TO_CINEMETA_GENRES = {
-  rire: ['Comedy'],
+const CAT_TO_CINEMETA_GENRES = {
+  comedie: ['Comedy'],
   romance: ['Romance'],
-  doudou: ['Family', 'Comedy'],
-  twist: ['Mystery', 'Thriller', 'Crime'],
+  feelgood: ['Family', 'Comedy'],
+  thriller: ['Mystery', 'Thriller', 'Crime'],
   action: ['Action', 'Adventure'],
   scifi: ['Sci-Fi', 'Fantasy'],
   frisson: ['Horror', 'Thriller'],
-  emotion: ['Drama'],
+  drame: ['Drama'],
   animation: ['Animation'],
   biopic: ['Biography', 'History']
 };
@@ -50,7 +50,7 @@ const GENRE_FR_MAP = {
   Documentary: 'Documentaire',
   Drama: 'Drame',
   Family: 'Famille',
-  Fantasy: 'Fantaisie',
+  Fantasy: 'Fantastique',
   History: 'Histoire',
   Horror: 'Horreur',
   Music: 'Musique',
@@ -65,17 +65,16 @@ const GENRE_FR_MAP = {
 };
 
 const PALETTES = [
-  ['#4c38c9', '#0e1430', '#38bdf8'],
-  ['#c92a76', '#141133', '#c084fc'],
-  ['#1d78a6', '#0c152b', '#2ee6c5'],
-  ['#6d28d9', '#0d1229', '#ff4d8d'],
-  ['#0f766e', '#0c1829', '#7dd3fc']
+  ['#c47a83', '#2a1d20', '#e8cfc0'],
+  ['#b57e8a', '#241b20', '#ecd8ce'],
+  ['#8ca599', '#1f2422', '#e4d4c6'],
+  ['#b38c7c', '#261e1b', '#f0dad2'],
+  ['#9f8498', '#221c22', '#e8d4cc']
 ];
 
-// Global deduplicated movie registry (static 102 + infinite streamed movies)
 const registryById = new Map();
 const registryByImdb = new Map();
-const translatedImdbSet = new Set();
+const frenchHydratedSet = new Set();
 const pageCache = new Map();
 
 function seedCuratedRegistry() {
@@ -85,6 +84,18 @@ function seedCuratedRegistry() {
   }
 }
 seedCuratedRegistry();
+
+/**
+ * Lightweight French language guard ensuring no English synopsis ever slips into UI text.
+ */
+export function isFrenchText(text) {
+  const s = String(text || '').toLowerCase();
+  if (s.length < 15) return false;
+  const frHits = (s.match(/\b(le|la|les|un|une|des|du|de|dans|avec|pour|sur|est|son|sa|ses|qui|que|mais|par|film|sorti|histoire|vie|réalisé|noté|ce|cette|aux|entre|après|avant)\b/g) || []).length;
+  const enHits = (s.match(/\b(the|and|with|from|his|her|their|when|after|into|about|where|which|that|this|story|young|must|who|lives|finds)\b/g) || []).length;
+  const hasAccents = /[éèêëàâùûîïôçœ]/i.test(s);
+  return (frHits >= 2 && frHits >= enHits) || (hasAccents && frHits >= 1 && enHits <= 2);
+}
 
 export function buildCinemetaCatalogUrl({ mode = 'top', genre = '', skip = 0 } = {}) {
   const safeMode = mode === 'imdbRating' ? 'imdbRating' : 'top';
@@ -113,36 +124,45 @@ function parseRuntimeMinutes(val) {
   return 112;
 }
 
-function inferMoodsFromGenres(rawGenres) {
-  const moods = new Set();
+function mapRawGenresToCategories(rawGenres) {
+  const cats = [];
+  const add = (c) => { if (!cats.includes(c)) cats.push(c); };
+  const isHorror = rawGenres.includes('Horror');
+
   for (const g of rawGenres) {
-    if (g === 'Comedy') { moods.add('rire'); moods.add('doudou'); }
-    if (g === 'Family') moods.add('doudou');
-    if (g === 'Romance') moods.add('romance');
-    if (g === 'Thriller' || g === 'Mystery' || g === 'Crime') moods.add('twist');
-    if (g === 'Action' || g === 'Adventure') moods.add('action');
-    if (g === 'Sci-Fi' || g === 'Fantasy') moods.add('scifi');
-    if (g === 'Horror') moods.add('frisson');
-    if (g === 'Animation') moods.add('animation');
-    if (g === 'Drama' || g === 'Music') moods.add('emotion');
-    if (g === 'Biography' || g === 'History' || g === 'Sport') moods.add('biopic');
+    if (g === 'Animation') add('animation');
+    else if (g === 'Comedy') add('comedie');
+    else if (g === 'Romance') add('romance');
+    else if (g === 'Family' && !isHorror) add('feelgood');
+    else if (g === 'Horror') add('frisson');
+    else if (g === 'Thriller' || g === 'Mystery' || g === 'Crime') add('thriller');
+    else if (g === 'Action' || g === 'Adventure') add('action');
+    else if (g === 'Sci-Fi' || g === 'Fantasy') add('scifi');
+    else if (g === 'Biography' || g === 'History') add('biopic');
+    else if (g === 'Drama') add('drame');
   }
-  if (moods.size === 0) { moods.add('doudou'); moods.add('action'); }
-  return Array.from(moods);
+  if (cats.length === 0) cats.push('drame');
+  return cats;
+}
+
+function buildFrenchPlaceholderPitch(genresFr, year, rating, director, cast) {
+  const gText = genresFr.length > 0 ? genresFr.join(', ').toLowerCase() : 'cinéma';
+  const dirPart = director ? `, réalisé par ${director}` : '';
+  const castPart = Array.isArray(cast) && cast.length > 0 ? ` avec ${cast.slice(0, 3).join(', ')}` : '';
+  return `Film (${gText}) sorti en ${year}${dirPart}${castPart}, noté ${rating.toFixed(1)}/10 sur IMDb.`;
 }
 
 function buildWhyTonightFr(genresFr, rating, year) {
   const mainGenre = genresFr[0] || 'Cinéma';
-  if (rating >= 8.2) return `Classé ${rating.toFixed(1)}/10 sur IMDb (${year}) : un incontournable ${mainGenre.toLowerCase()} salué dans le monde entier.`;
-  if (rating >= 7.4) return `Très belle note (${rating.toFixed(1)}/10) pour ce film ${mainGenre.toLowerCase()} de ${year} issu du catalogue mondial.`;
-  return `Découverte ${mainGenre.toLowerCase()} (${year}) issue du catalogue mondial — cliquez pour le synopsis et la bande-annonce.`;
+  if (rating >= 8.2) return `Noté ${rating.toFixed(1)}/10 (${year}) : un incontournable ${mainGenre.toLowerCase()} salué par le public.`;
+  if (rating >= 7.4) return `Très belle note (${rating.toFixed(1)}/10) pour ce film ${mainGenre.toLowerCase()} de ${year}.`;
+  return `Découverte ${mainGenre.toLowerCase()} (${year}) issue du catalogue mondial.`;
 }
 
 export function convertCinemetaToMovie(meta) {
   if (!meta || !meta.id) return null;
   const imdbId = /^tt\d+$/.test(meta.id) ? meta.id : null;
 
-  // Reuse curated French version if already in our 102 gems!
   if (imdbId && registryByImdb.has(imdbId)) {
     return registryByImdb.get(imdbId);
   }
@@ -152,6 +172,7 @@ export function convertCinemetaToMovie(meta) {
 
   const rawGenres = Array.isArray(meta.genres) ? meta.genres : [];
   const genresFr = rawGenres.map((g) => GENRE_FR_MAP[g] || g).slice(0, 3);
+  const categories = mapRawGenresToCategories(rawGenres);
   const year = parseYear(meta.releaseInfo || meta.year);
   const rating = Number(meta.imdbRating) || 7.2;
   const duration = parseRuntimeMinutes(meta.runtime);
@@ -160,6 +181,11 @@ export function convertCinemetaToMovie(meta) {
   const posterUrl = meta.poster || getMetahubPosterUrl(imdbId);
   const hash = String(meta.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
   const ytTrailer = Array.isArray(meta.trailers) && meta.trailers[0]?.source ? meta.trailers[0].source : null;
+  const director = Array.isArray(meta.director) ? meta.director.join(', ') : (meta.director || '');
+  const cast = Array.isArray(meta.cast) ? meta.cast.slice(0, 5) : [];
+
+  // STRICT 100% FRENCH RULE: NEVER copy English `meta.description` into `movie.pitch`!
+  const frenchPitch = buildFrenchPlaceholderPitch(genresFr, year, rating, director, cast);
 
   const movie = {
     id: imdbId || meta.id,
@@ -169,24 +195,26 @@ export function convertCinemetaToMovie(meta) {
     year,
     duration,
     rating: Math.min(9.9, Math.max(4.0, rating)),
-    moods: inferMoodsFromGenres(rawGenres),
-    vibe: rawGenres.includes('Animation') ? 'animation' : (year >= 2013 ? 'recent' : 'classic'),
+    categories,
+    moods: categories,
+    vibe: rawGenres.includes('Animation') ? 'animation' : (year >= 2016 ? 'recent' : 'classic'),
     genres: genresFr.length > 0 ? genresFr : ['Cinéma'],
     platforms: [],
     platformsUnknown: true,
     isHorror,
     feelGood,
     palette: PALETTES[hash % PALETTES.length],
-    pitch: meta.description || 'Chargement du résumé complet à l\'ouverture de la fiche…',
+    pitch: frenchPitch,
     whyTonight: buildWhyTonightFr(genresFr, rating, year),
     posterUrl,
     fallbackPosterUrl: getMetahubPosterUrl(imdbId),
     previewUrl: null,
     youtubeTrailerId: ytTrailer,
-    director: Array.isArray(meta.director) ? meta.director.join(', ') : (meta.director || ''),
-    cast: Array.isArray(meta.cast) ? meta.cast.slice(0, 5) : [],
-    isInfinite: true,
-    needsFrenchDetails: true
+    director,
+    cast,
+    frWikiTitle: null,
+    hasWikiFrenchPitch: false,
+    isInfinite: true
   };
 
   registerMovie(movie);
@@ -216,33 +244,89 @@ export function getInfiniteLoadedCount() {
   return registryById.size;
 }
 
+function cleanWikiExtract(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/\([^)]*prononciation[^)]*\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
- * Non-blocking batch French title resolution via Wikidata SPARQL (CORS-native).
- * Smoothly updates cards in-place if the official French release title differs from English.
+ * Fetches rich French extracts in batches of 20 titles from French Wikipedia (CORS-native `origin=*`).
  */
-async function translateBatchToFrench(movies) {
+async function fetchFrenchWikiExtracts(wikiTitleToMovie) {
+  const entries = Array.from(wikiTitleToMovie.entries());
+  for (let i = 0; i < entries.length; i += 20) {
+    const chunk = entries.slice(i, i + 20);
+    const titlesParam = chunk.map(([t]) => t).join('|');
+    try {
+      const url = `${FR_WIKI_API}?action=query&prop=extracts&exintro=1&explaintext=1&exsentences=4&redirects=1&format=json&origin=*&titles=${encodeURIComponent(titlesParam)}`;
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      const normalizedMap = new Map();
+      (data?.query?.normalized || []).forEach((n) => normalizedMap.set(n.to, n.from));
+      (data?.query?.redirects || []).forEach((r) => normalizedMap.set(r.to, r.from));
+
+      for (const page of pages) {
+        const extract = cleanWikiExtract(page.extract);
+        if (!extract || extract.length < 40 || !isFrenchText(extract)) continue;
+        const origKey = normalizedMap.get(page.title) || page.title;
+        const movie = wikiTitleToMovie.get(origKey) || wikiTitleToMovie.get(page.title);
+        if (movie && movie.isInfinite) {
+          movie.pitch = extract;
+          movie.hasWikiFrenchPitch = true;
+        }
+      }
+    } catch {
+      // keep clean French placeholder pitch
+    }
+  }
+}
+
+/**
+ * Batch-hydrates French movie titles + French Wikipedia synopses via Wikidata SPARQL + Wikipédia FR (100% CORS `*`).
+ */
+async function hydrateFrenchBatch(movies) {
   if (typeof fetch !== 'function') return;
-  const toTranslate = movies
-    .filter((m) => m && m.isInfinite && m.imdbId && !translatedImdbSet.has(m.imdbId))
+  const toHydrate = movies
+    .filter((m) => m && m.isInfinite && m.imdbId && !frenchHydratedSet.has(m.imdbId))
     .slice(0, 45);
-  if (toTranslate.length === 0) return;
-  toTranslate.forEach((m) => translatedImdbSet.add(m.imdbId));
+  if (toHydrate.length === 0) return;
+  toHydrate.forEach((m) => frenchHydratedSet.add(m.imdbId));
 
   try {
-    const values = toTranslate.map((m) => `"${m.imdbId}"`).join(' ');
-    const sparql = `SELECT ?imdb ?frLabel WHERE { VALUES ?imdb { ${values} } ?item wdt:P345 ?imdb . ?item rdfs:label ?frLabel . FILTER(LANG(?frLabel) = "fr") }`;
+    const values = toHydrate.map((m) => `"${m.imdbId}"`).join(' ');
+    const sparql = `SELECT ?imdb ?frLabel ?frDesc ?frWiki WHERE {
+      VALUES ?imdb { ${values} }
+      ?item wdt:P345 ?imdb .
+      OPTIONAL { ?item rdfs:label ?frLabel . FILTER(LANG(?frLabel) = "fr") }
+      OPTIONAL { ?item schema:description ?frDesc . FILTER(LANG(?frDesc) = "fr") }
+      OPTIONAL {
+        ?sl schema:about ?item ;
+            schema:isPartOf <https://fr.wikipedia.org/> ;
+            schema:name ?frWiki .
+      }
+    }`;
     const url = `${WIKIDATA_SPARQL}?format=json&query=${encodeURIComponent(sparql)}`;
     const res = await fetch(url, { headers: { Accept: 'application/sparql-results+json' } });
     if (!res.ok) return;
     const json = await res.json();
     const rows = json?.results?.bindings || [];
+    const wikiTitleMap = new Map();
 
     for (const row of rows) {
       const imdb = row.imdb?.value;
       const frTitle = row.frLabel?.value;
-      if (!imdb || !frTitle) continue;
+      const frDesc = row.frDesc?.value;
+      const frWiki = row.frWiki?.value;
+      if (!imdb) continue;
       const movie = registryByImdb.get(imdb);
-      if (movie && movie.isInfinite && movie.title !== frTitle) {
+      if (!movie || !movie.isInfinite) continue;
+
+      if (frTitle && movie.title !== frTitle) {
         movie.title = frTitle;
         if (typeof document !== 'undefined') {
           document.querySelectorAll(`[data-movie-title-id="${CSS.escape(movie.id)}"]`).forEach((el) => {
@@ -250,15 +334,24 @@ async function translateBatchToFrench(movies) {
           });
         }
       }
+      if (frDesc && isFrenchText(frDesc) && !movie.hasWikiFrenchPitch) {
+        const cap = frDesc.charAt(0).toUpperCase() + frDesc.slice(1);
+        movie.pitch = `${cap} (${movie.year}) — noté ${Number(movie.rating).toFixed(1)}/10 sur IMDb.`;
+      }
+      if (frWiki) {
+        movie.frWikiTitle = frWiki;
+        wikiTitleMap.set(frWiki, movie);
+      }
+    }
+
+    if (wikiTitleMap.size > 0) {
+      await fetchFrenchWikiExtracts(wikiTitleMap);
     }
   } catch {
-    // Non-blocking: original titles remain cleanly displayed
+    // Graceful non-blocking fallback: clean French placeholder stays displayed
   }
 }
 
-/**
- * Fetches one infinite-scroll page (~50–100 movies) from Cinemeta IMDb catalog.
- */
 export async function fetchInfinitePage({ mode = 'top', genre = '', skip = 0 } = {}) {
   const key = `${mode}|${genre}|${skip}`;
   if (pageCache.has(key)) return pageCache.get(key);
@@ -280,18 +373,17 @@ export async function fetchInfinitePage({ mode = 'top', genre = '', skip = 0 } =
   };
   pageCache.set(key, result);
 
-  // Progressive French title upgrade in background
-  translateBatchToFrench(items);
+  // Progressive French titles & French Wikipedia synopses
+  hydrateFrenchBatch(items);
 
   return result;
 }
 
-/**
- * Resolves any single movie by IMDb ID (`tt...`) on demand (used by 2-phone Swipe Duo links & modals).
- */
 export async function fetchMovieById(id) {
   const existing = getMovieByAnyId(id);
-  if (existing && !existing.needsMetaFetch) return existing;
+  if (existing && existing.youtubeTrailerId && (!existing.isInfinite || existing.hasWikiFrenchPitch)) {
+    return existing;
+  }
   if (!id || !/^tt\d+$/.test(id)) return existing;
 
   try {
@@ -302,13 +394,15 @@ export async function fetchMovieById(id) {
     const movie = convertCinemetaToMovie(data.meta);
     if (movie) {
       movie.duration = parseRuntimeMinutes(data.meta.runtime || movie.duration);
-      if (data.meta.description && movie.isInfinite) movie.pitch = data.meta.description;
       if (Array.isArray(data.meta.trailers) && data.meta.trailers[0]?.source) {
         movie.youtubeTrailerId = data.meta.trailers[0].source;
       }
       if (Array.isArray(data.meta.cast)) movie.cast = data.meta.cast.slice(0, 5);
       if (Array.isArray(data.meta.director)) movie.director = data.meta.director.join(', ');
-      translateBatchToFrench([movie]);
+      if (movie.isInfinite && !movie.hasWikiFrenchPitch) {
+        movie.pitch = buildFrenchPlaceholderPitch(movie.genres, movie.year, movie.rating, movie.director, movie.cast);
+        await hydrateFrenchBatch([movie]);
+      }
     }
     return movie;
   } catch {
@@ -317,14 +411,15 @@ export async function fetchMovieById(id) {
 }
 
 /**
- * Enriches an opened movie detail modal with exact runtime, French synopsis, MP4 trailer & YouTube trailer.
+ * Fetches complete movie metadata on modal open: exact runtime, official embedded YouTube trailer ID,
+ * cast/director, AND rich French Wikipedia Synopsis section when available (NEVER English).
  */
 export async function enrichMovieFullDetails(movie) {
   if (!movie) return movie;
   const tasks = [];
 
-  // 1. Cinemeta full meta (exact runtime, cast, official YouTube trailer ID)
-  if (movie.imdbId) {
+  // 1. Cinemeta full meta for exact runtime, cast, director & embedded YouTube trailer ID
+  if (movie.imdbId && (!movie.youtubeTrailerId || !movie.cast?.length || movie.isInfinite)) {
     tasks.push(
       fetch(`${CINEMETA_BASE}/meta/movie/${encodeURIComponent(movie.imdbId)}.json`)
         .then((r) => (r.ok ? r.json() : null))
@@ -332,70 +427,54 @@ export async function enrichMovieFullDetails(movie) {
           const meta = data?.meta;
           if (!meta) return;
           if (meta.runtime) movie.duration = parseRuntimeMinutes(meta.runtime);
-          if (Array.isArray(meta.trailers) && meta.trailers[0]?.source) {
+          if (!movie.youtubeTrailerId && Array.isArray(meta.trailers) && meta.trailers[0]?.source) {
             movie.youtubeTrailerId = meta.trailers[0].source;
           }
           if (Array.isArray(meta.cast) && meta.cast.length) movie.cast = meta.cast.slice(0, 5);
           if (Array.isArray(meta.director) && meta.director.length) movie.director = meta.director.join(', ');
-          if (!movie.pitch || movie.pitch.startsWith('Chargement')) {
-            movie.pitch = meta.description || movie.pitch;
+          if (movie.isInfinite && !movie.hasWikiFrenchPitch) {
+            movie.pitch = buildFrenchPlaceholderPitch(movie.genres, movie.year, movie.rating, movie.director, movie.cast);
           }
         })
         .catch(() => {})
     );
   }
 
-  // 2. Apple iTunes FR JSONP (official French synopsis, French title & MP4 video trailer!)
-  if (movie.needsFrenchDetails || !movie.previewUrl) {
+  // 2. French Wikipedia full intro/synopsis for infinite catalog movies
+  if (movie.isInfinite && !movie.hasWikiFrenchPitch) {
     tasks.push(
-      itunesJsonp({ term: movie.title || movie.originalTitle, limit: '6' })
-        .then((data) => {
-          const match = pickBestItunesResult(data.results, movie);
-          if (!match) return;
-          if (match.previewUrl) movie.previewUrl = match.previewUrl;
-          if (match.trackTimeMillis) movie.duration = Math.max(65, Math.round(match.trackTimeMillis / 60000));
-          if (movie.isInfinite) {
-            if (match.trackName) movie.title = match.trackName;
-            if (match.longDescription || match.shortDescription) {
-              movie.pitch = match.longDescription || match.shortDescription;
-              movie.needsFrenchDetails = false;
-            }
-            if (match.artworkUrl100) {
-              movie.posterUrl = upgradeArtworkUrl(match.artworkUrl100);
+      (async () => {
+        if (!movie.frWikiTitle) {
+          await hydrateFrenchBatch([movie]);
+        }
+        if (!movie.hasWikiFrenchPitch) {
+          const titleGuess = movie.frWikiTitle || movie.title;
+          const url = `${FR_WIKI_API}?action=query&prop=extracts&exintro=1&explaintext=1&exchars=750&redirects=1&format=json&origin=*&titles=${encodeURIComponent(titleGuess)}`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const d = await res.json();
+            const page = Object.values(d?.query?.pages || {})[0];
+            const ext = cleanWikiExtract(page?.extract);
+            if (ext && ext.length > 50 && isFrenchText(ext)) {
+              movie.pitch = ext;
+              movie.hasWikiFrenchPitch = true;
             }
           }
-        })
-        .catch(() => {})
+        }
+      })().catch(() => {})
     );
   }
 
   await Promise.allSettled(tasks);
-
-  // 3. Fallback French synopsis via French Wikipedia REST API if still needing French text
-  if (movie.isInfinite && movie.needsFrenchDetails && movie.title) {
-    try {
-      const wikiRes = await fetch(`${FR_WIKI_SUMMARY}${encodeURIComponent(movie.title)}`);
-      if (wikiRes.ok) {
-        const w = await wikiRes.json();
-        if (w && w.extract && w.extract.length > 60 && !String(w.type || '').includes('disambiguation')) {
-          movie.pitch = w.extract;
-          movie.needsFrenchDetails = false;
-        }
-      }
-    } catch {
-      // keep existing pitch
-    }
-  }
-
   return movie;
 }
 
 /**
- * Wikidata French title bridge -> resolves French film titles (including Netflix/Prime exclusives) to IMDb IDs.
+ * Wikidata French title search bridge -> finds ANY film by its French title and resolves its IMDb ID.
  */
 async function searchWikidataFrenchFilms(query) {
   try {
-    const searchUrl = `${WIKIDATA_API}?action=wbsearchentities&language=fr&uselang=fr&type=item&limit=7&format=json&origin=*&search=${encodeURIComponent(query)}`;
+    const searchUrl = `${WIKIDATA_API}?action=wbsearchentities&language=fr&uselang=fr&type=item&limit=8&format=json&origin=*&search=${encodeURIComponent(query)}`;
     const res = await fetch(searchUrl);
     if (!res.ok) return [];
     const data = await res.json();
@@ -405,10 +484,10 @@ async function searchWikidataFrenchFilms(query) {
         return d.includes('film') || d.includes('cinéma') || d.includes('movie') || d.includes('long métrage') || d.includes('long-métrage') || d.includes('animation');
       })
       .map((x) => x.id)
-      .slice(0, 5);
+      .slice(0, 6);
     if (qids.length === 0) return [];
 
-    const entUrl = `${WIKIDATA_API}?action=wbgetentities&ids=${qids.join('|')}&props=claims|labels|descriptions&languages=fr&format=json&origin=*`;
+    const entUrl = `${WIKIDATA_API}?action=wbgetentities&ids=${qids.join('|')}&props=claims|labels|sitelinks&languages=fr&format=json&origin=*`;
     const entRes = await fetch(entUrl);
     if (!entRes.ok) return [];
     const entData = await entRes.json();
@@ -420,6 +499,7 @@ async function searchWikidataFrenchFilms(query) {
       const imdbClaim = ent?.claims?.P345?.[0]?.mainsnak?.datavalue?.value;
       if (!imdbClaim || !/^tt\d+$/.test(imdbClaim)) continue;
       const frTitle = ent?.labels?.fr?.value;
+      const frWiki = ent?.sitelinks?.frwiki?.title;
       const existing = getMovieByAnyId(imdbClaim);
       if (existing) {
         movies.push(existing);
@@ -428,6 +508,7 @@ async function searchWikidataFrenchFilms(query) {
       const fetched = await fetchMovieById(imdbClaim);
       if (fetched) {
         if (frTitle && fetched.isInfinite) fetched.title = frTitle;
+        if (frWiki) fetched.frWikiTitle = frWiki;
         movies.push(fetched);
       }
     }
@@ -438,14 +519,13 @@ async function searchWikidataFrenchFilms(query) {
 }
 
 /**
- * Universal live search across ALL cataloged movies worldwide (Local + Cinemeta IMDb + iTunes FR JSONP + Wikidata FR).
+ * Universal search across ALL cataloged movies (Local FR + Wikidata FR + Cinemeta IMDb, 100% French pitches).
  */
 export async function searchUniversalMovies(query) {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
   const qLow = q.toLowerCase();
 
-  // 1. Instant local matches from curated + already-loaded infinite registry
   const localMatches = getAllInfiniteMovies()
     .filter((m) =>
       m.title.toLowerCase().includes(qLow) ||
@@ -453,12 +533,10 @@ export async function searchUniversalMovies(query) {
     )
     .slice(0, 12);
 
-  // 2. Parallel worldwide search across Cinemeta IMDb + iTunes FR JSONP + Wikidata FR
-  const [cmRes, itRes, wdRes] = await Promise.allSettled([
+  const [cmRes, wdRes] = await Promise.allSettled([
     fetch(buildCinemetaSearchUrl(q))
       .then((r) => (r.ok ? r.json() : { metas: [] }))
       .then((d) => (d.metas || []).slice(0, 30).map(convertCinemetaToMovie).filter(Boolean)),
-    searchLiveMovies(q, 24),
     searchWikidataFrenchFilms(q)
   ]);
 
@@ -474,35 +552,28 @@ export async function searchUniversalMovies(query) {
     combined.push(movie);
   }
 
-  // Prioritize: Local curated FR -> Wikidata FR exact -> iTunes FR (FR titles/covers) -> Cinemeta IMDb (massive worldwide reach)
   localMatches.forEach(addUnique);
   if (wdRes.status === 'fulfilled') wdRes.value.forEach(addUnique);
-  if (itRes.status === 'fulfilled') itRes.value.forEach(addUnique);
   if (cmRes.status === 'fulfilled') {
     cmRes.value.forEach(addUnique);
-    translateBatchToFrench(cmRes.value);
+    hydrateFrenchBatch(cmRes.value);
   }
 
   return combined;
 }
 
-/**
- * Preloads fresh worldwide movie batches for a given mood or general discovery
- * so Mood Picker, Duel 1v1, and Swipe Duo have an inexhaustible stream of movies.
- */
-const moodPageCursor = new Map();
+const catPageCursor = new Map();
 
-export async function loadFreshInfinitePool(moodId = null) {
-  const genres = moodId && MOOD_TO_CINEMETA_GENRES[moodId]
-    ? MOOD_TO_CINEMETA_GENRES[moodId]
-    : ['', 'Comedy', 'Romance', 'Thriller', 'Animation', 'Sci-Fi'];
+export async function loadFreshInfinitePool(categoryId = null) {
+  const genres = categoryId && CAT_TO_CINEMETA_GENRES[categoryId]
+    ? CAT_TO_CINEMETA_GENRES[categoryId]
+    : ['', 'Comedy', 'Romance', 'Mystery', 'Animation', 'Sci-Fi'];
 
   const pickedGenre = genres[Math.floor(Math.random() * genres.length)];
   const cursorKey = pickedGenre || 'top';
-  const currentSkip = moodPageCursor.get(cursorKey) || 0;
-  // Cycle smoothly across top 600 movies per genre (0 -> 50 -> 100 -> ... -> 500 -> 0)
+  const currentSkip = catPageCursor.get(cursorKey) || 0;
   const nextCursor = currentSkip >= 500 ? 0 : currentSkip + 50;
-  moodPageCursor.set(cursorKey, nextCursor);
+  catPageCursor.set(cursorKey, nextCursor);
 
   try {
     const { items } = await fetchInfinitePage({ mode: 'top', genre: pickedGenre, skip: currentSkip });
@@ -512,9 +583,6 @@ export async function loadFreshInfinitePool(moodId = null) {
   }
 }
 
-/**
- * Gentle startup bootstrap loading initial top worldwide pages in the background.
- */
 export function bootstrapInfiniteCatalog() {
   if (typeof fetch !== 'function') return;
   Promise.allSettled([

@@ -1,8 +1,8 @@
 // ============================================================================
-// CinéDuo — Mode 2 : Tournoi Express 1v1 (Bracket 8 films · Catalogue Infini 3D)
+// CinéDuo — Mode "Le Duel" (Face-à-face 8 films · Respect strict des Filtres)
 // ============================================================================
 
-import { computeEndTime, formatDuration } from '../data/movies.js';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js';
 import { getBackdropUrl } from '../services/posterService.js';
 import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
 import { getFilteredMovies } from '../services/state.js';
@@ -26,8 +26,8 @@ export function createBracket(movies, size = 8) {
     nextRound: [],
     matchIndex: 0,
     completedDuels: 0,
-    totalDuels: targetSize - 1,
-    champion: null
+    totalDuels: Math.max(1, targetSize - 1),
+    champion: targetSize === 1 ? pool[0] : null
   };
 }
 
@@ -57,32 +57,16 @@ export function pickBracketWinner(bracket, sideIndex) {
 
   if (nextMatchIndex * 2 >= bracket.currentRound.length) {
     if (nextRound.length === 1) {
-      return {
-        ...bracket,
-        nextRound,
-        completedDuels,
-        champion: nextRound[0]
-      };
+      return { ...bracket, nextRound, completedDuels, champion: nextRound[0] };
     }
-    return {
-      ...bracket,
-      currentRound: nextRound,
-      nextRound: [],
-      matchIndex: 0,
-      completedDuels
-    };
+    return { ...bracket, currentRound: nextRound, nextRound: [], matchIndex: 0, completedDuels };
   }
 
-  return {
-    ...bracket,
-    nextRound,
-    matchIndex: nextMatchIndex,
-    completedDuels
-  };
+  return { ...bracket, nextRound, matchIndex: nextMatchIndex, completedDuels };
 }
 
 export function renderDuelView(container, ctx) {
-  const { filteredMovies, store, celebrateMovie } = ctx;
+  const { state, filteredMovies, store, celebrateMovie, openFilters, resetFilters } = ctx;
   const jarMovies = store.getJarMovies('all');
 
   let sourceMode = 'infinite'; // 'infinite' | 'catalog' | 'jars'
@@ -95,24 +79,36 @@ export function renderDuelView(container, ctx) {
 
   async function startTournament(mode = sourceMode, pullFresh = false) {
     sourceMode = mode;
-    if (mode === 'infinite' && pullFresh) {
-      loadingFresh = true;
-      render();
-      await loadFreshInfinitePool();
-      if (destroyed) return;
-      loadingFresh = false;
+    const activeCats = store.getState().filters.categories || [];
+
+    if (mode === 'infinite' && (pullFresh || activeCats.length > 0)) {
+      const catToWarm = activeCats.length > 0 ? activeCats[Math.floor(Math.random() * activeCats.length)] : null;
+      if (pullFresh) {
+        loadingFresh = true;
+        render();
+        await loadFreshInfinitePool(catToWarm);
+        if (destroyed) return;
+        loadingFresh = false;
+      } else {
+        loadFreshInfinitePool(catToWarm);
+      }
     }
 
     let pool;
-    if (mode === 'jars' && jarMovies.length >= 4) {
-      pool = jarMovies;
+    if (mode === 'jars' && jarMovies.length >= 2) {
+      const { movies: filteredJars } = getFilteredMovies(jarMovies, store.getState(), new Date(), { allowUnknownPlatforms: true });
+      pool = filteredJars.length >= 2 ? filteredJars : jarMovies;
     } else if (mode === 'infinite') {
       const combined = getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies;
-      pool = combined.length >= 8 ? combined : store.getAllKnownMovies();
-      // Gently warm next fresh page in background
-      loadFreshInfinitePool();
+      pool = combined;
     } else {
-      pool = filteredMovies.length >= 8 ? filteredMovies : store.getAllKnownMovies();
+      pool = filteredMovies;
+    }
+
+    if (pool.length < 2) {
+      bracket = null;
+      render();
+      return;
     }
 
     bracket = createBracket(pool, 8);
@@ -133,31 +129,23 @@ export function renderDuelView(container, ctx) {
       animating = false;
       render();
       if (bracket.champion) {
-        celebrateMovie(bracket.champion, 'Vainqueur incontesté du Tournoi 1v1 !');
+        celebrateMovie(bracket.champion, 'Vainqueur incontesté du Duel !');
       }
-    }, 460);
+    }, 440);
   }
 
   function onKeyDown(e) {
     if (document.querySelector('.modal-backdrop:not([hidden])')) return;
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      handleVote(0);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      handleVote(1);
-    }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); handleVote(0); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); handleVote(1); }
   }
 
   window.addEventListener('keydown', onKeyDown);
 
   function renderContenderCard(movie, sideIdx) {
     const end = computeEndTime(movie.duration).formatted;
-    const stateClass = winnerSide === null
-      ? ''
-      : (winnerSide === sideIdx ? 'is-winner' : 'is-loser');
+    const stateClass = winnerSide === null ? '' : (winnerSide === sideIdx ? 'is-winner' : 'is-loser');
     const sideClass = sideIdx === 0 ? 'duel-contender--left' : 'duel-contender--right';
-
     const backdrop = getBackdropUrl(movie);
 
     return `
@@ -183,7 +171,7 @@ export function renderDuelView(container, ctx) {
                 Choisir celui-là ${sideIdx === 0 ? '←' : '→'}
               </button>
               <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(movie.id)}">
-                Bande-annonce
+                Synopsis &amp; Trailer
               </button>
             </div>
           </div>
@@ -193,7 +181,13 @@ export function renderDuelView(container, ctx) {
   }
 
   function render() {
-    if (!bracket) return;
+    const activeCats = store.getState().filters.categories || [];
+    const activeCatBadges = activeCats.length > 0
+      ? `<div class="inline-banner">
+          <span>Filtres actifs sur ce Duel : <strong>${activeCats.map((c) => MOOD_META[c]?.label || c).join(', ')}</strong></span>
+          <button type="button" id="duel-open-filters" class="btn btn-ghost btn-sm">Modifier les filtres</button>
+        </div>`
+      : '';
 
     const sourceTabs = `
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -203,8 +197,8 @@ export function renderDuelView(container, ctx) {
         <button type="button" class="filter-chip ${sourceMode === 'catalog' ? 'is-active' : ''}" data-duel-source="catalog">
           <span class="chip-dot"></span>💎 Sélection FR
         </button>
-        <button type="button" class="filter-chip ${sourceMode === 'jars' ? 'is-active' : ''}" data-duel-source="jars" ${jarMovies.length < 4 ? 'disabled title="Ajoutez au moins 4 films dans vos Bocaux"' : ''}>
-          <span class="chip-dot"></span>Nos Bocaux (${jarMovies.length})
+        <button type="button" class="filter-chip ${sourceMode === 'jars' ? 'is-active' : ''}" data-duel-source="jars" ${jarMovies.length < 2 ? 'disabled title="Ajoutez au moins 2 films dans votre Bocal"' : ''}>
+          <span class="chip-dot"></span>Notre Bocal (${jarMovies.length})
         </button>
         <button type="button" class="btn btn-ghost btn-sm" id="duel-restart-btn" ${loadingFresh ? 'disabled' : ''}>
           ${loadingFresh ? 'Tirage…' : 'Nouveau tirage'}
@@ -212,15 +206,40 @@ export function renderDuelView(container, ctx) {
       </div>
     `;
 
+    if (!bracket) {
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="duel-topbar">
+            <span class="eyebrow">Le Duel</span>
+            ${sourceTabs}
+          </div>
+          ${activeCatBadges}
+          <div class="curtain-panel">
+            <h2 class="section-heading">Pas assez de films avec ces filtres précis</h2>
+            <p class="lead-copy" style="text-align:center">Élargissez vos filtres (plateforme ou heure de fin) ou chargez plus de films dans le catalogue infini.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+              <button type="button" id="duel-reset-filters" class="btn btn-primary">Réinitialiser les filtres</button>
+              <button type="button" id="duel-open-filters-empty" class="btn btn-secondary">Ajuster les filtres</button>
+            </div>
+          </div>
+        </div>
+      `;
+      container.querySelector('#duel-reset-filters')?.addEventListener('click', () => resetFilters());
+      container.querySelector('#duel-open-filters-empty')?.addEventListener('click', () => openFilters());
+      bindCommon();
+      return;
+    }
+
     if (bracket.champion) {
       const champ = bracket.champion;
       const end = computeEndTime(champ.duration).formatted;
       container.innerHTML = `
         <div class="view-enter">
           <div class="duel-topbar">
-            <span class="eyebrow">👑 Champion du Tournoi</span>
+            <span class="eyebrow">👑 Champion du Duel</span>
             ${sourceTabs}
           </div>
+          ${activeCatBadges}
           <div class="curtain-panel" style="max-width:680px">
             <div style="width:min(230px, 70%)">
               ${renderPosterCardHTML(champ, { inJar: store.isInJar(champ.id) })}
@@ -234,16 +253,14 @@ export function renderDuelView(container, ctx) {
             <div class="hub-hero__actions" style="justify-content:center;margin-top:8px">
               <button type="button" id="duel-launch-champ" class="btn btn-primary btn-lg">On regarde ça ce soir ! 🍿</button>
               <button type="button" class="btn btn-secondary" data-open-movie="${escapeHtml(champ.id)}">Voir la bande-annonce</button>
-              <button type="button" id="duel-replay-btn" class="btn btn-ghost">Rejouer un tournoi</button>
+              <button type="button" id="duel-replay-btn" class="btn btn-ghost">Rejouer un duel</button>
             </div>
           </div>
         </div>
       `;
 
-      const launchBtn = container.querySelector('#duel-launch-champ');
-      if (launchBtn) launchBtn.addEventListener('click', () => celebrateMovie(champ, 'Le champion du tournoi 1v1 est lancé !'));
-      const replayBtn = container.querySelector('#duel-replay-btn');
-      if (replayBtn) replayBtn.addEventListener('click', () => startTournament(sourceMode, true));
+      container.querySelector('#duel-launch-champ')?.addEventListener('click', () => celebrateMovie(champ, 'Le champion du Duel est lancé !'));
+      container.querySelector('#duel-replay-btn')?.addEventListener('click', () => startTournament(sourceMode, true));
       bindCommon();
       return;
     }
@@ -260,8 +277,9 @@ export function renderDuelView(container, ctx) {
           </div>
           ${sourceTabs}
         </div>
+        ${activeCatBadges}
 
-        <div class="duel-progress-bar" aria-label="Progression du tournoi">
+        <div class="duel-progress-bar" aria-label="Progression du duel">
           <div class="duel-progress-bar__fill" style="width:${pct}%"></div>
         </div>
 
@@ -271,7 +289,7 @@ export function renderDuelView(container, ctx) {
           ${renderContenderCard(pair[1], 1)}
         </div>
 
-        <p class="duel-keyboard-hint">Astuce clavier sur PC : utilisez les flèches <strong>←</strong> et <strong>→</strong> pour voter en un éclair.</p>
+        <p class="duel-keyboard-hint">Astuce clavier sur PC : flèches <strong>←</strong> et <strong>→</strong> pour voter en un éclair.</p>
       </div>
     `;
 
@@ -285,8 +303,8 @@ export function renderDuelView(container, ctx) {
     container.querySelectorAll('[data-duel-source]').forEach((btn) => {
       btn.addEventListener('click', () => startTournament(btn.dataset.duelSource, btn.dataset.duelSource === 'infinite'));
     });
-    const restart = container.querySelector('#duel-restart-btn');
-    if (restart) restart.addEventListener('click', () => startTournament(sourceMode, true));
+    container.querySelector('#duel-restart-btn')?.addEventListener('click', () => startTournament(sourceMode, true));
+    container.querySelector('#duel-open-filters')?.addEventListener('click', () => openFilters());
   }
 
   startTournament('infinite', false);

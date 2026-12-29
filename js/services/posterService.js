@@ -75,7 +75,7 @@ function wrapTitleLines(title, maxChars = 15, maxLines = 4) {
 export function createEditorialPosterDataUrl(movie) {
   const [c1, c2, c3] = Array.isArray(movie?.palette) && movie.palette.length === 3
     ? movie.palette
-    : ['#5b3fd6', '#0e1430', '#38bdf8'];
+    : ['#c47a83', '#2a1d20', '#e8cfc0'];
 
   const lines = wrapTitleLines(movie?.title || 'Film', 15, 4);
   const genre = (movie?.genres && movie.genres[0]) || 'Cinéma';
@@ -441,7 +441,7 @@ export function convertItunesToMovie(item) {
     platformsUnknown: true,
     isHorror: gLow.includes('horr') || gLow.includes('épouv'),
     feelGood: !gLow.includes('horr') && !gLow.includes('épouv'),
-    palette: ['#5b3fd6', '#0e1430', '#38bdf8'],
+    palette: ['#c47a83', '#2a1d20', '#e8cfc0'],
     pitch: item.longDescription || item.shortDescription || 'Film issu du catalogue cinéma France.',
     whyTonight: `Catalogue cinéma France · ${duration} min — idéal pour découvrir autre chose ce soir.`,
     posterUrl,

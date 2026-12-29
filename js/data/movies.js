@@ -12,90 +12,92 @@ export const PLATFORMS = [
 ];
 
 export const MOOD_META = {
-  rire: {
-    id: 'rire',
-    label: 'Rire & Bonne humeur',
+  comedie: {
+    id: 'comedie',
+    label: 'Comédie',
     emoji: '😂',
-    sub: 'Comédies cultes, humour malin et zéro prise de tête',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.30), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
+    sub: 'Rire pour de vrai, répliques cultes et bonne humeur',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 198, 178, 0.42), rgba(235, 182, 188, 0.18) 58%, transparent 82%)'
   },
   romance: {
     id: 'romance',
-    label: 'Romance & Alchimie',
+    label: 'Romance',
     emoji: '💕',
-    sub: 'Histoires d’amour, rom-coms, charme et papillons',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.34), rgba(192, 76, 253, 0.14) 56%, transparent 80%)'
+    sub: 'Histoires d’amour, alchimie réelle et charme',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(236, 176, 186, 0.48), rgba(230, 198, 194, 0.20) 58%, transparent 82%)'
   },
-  doudou: {
-    id: 'doudou',
-    label: 'Doudou & Feel-Good',
+  feelgood: {
+    id: 'feelgood',
+    label: 'Feel-Good',
     emoji: '🛋️',
-    sub: 'Réconfortant, chaleureux, on finit avec le sourire',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(46, 230, 197, 0.28), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
+    sub: 'Doux, chaleureux et réconfortant sous le plaid',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(178, 212, 196, 0.38), rgba(236, 212, 196, 0.20) 58%, transparent 82%)'
   },
-  twist: {
-    id: 'twist',
-    label: 'Enquête & Plot-Twist',
+  thriller: {
+    id: 'thriller',
+    label: 'Thriller & Enquête',
     emoji: '🧩',
-    sub: 'Polars, mystères type Cluedo et retournements de cerveau',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.36), rgba(56, 189, 248, 0.14) 56%, transparent 80%)'
+    sub: 'Suspense ciselé, mystères et retournements de cerveau',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(206, 176, 192, 0.42), rgba(186, 168, 178, 0.18) 58%, transparent 82%)'
   },
   action: {
     id: 'action',
-    label: 'Action & Adrénaline',
+    label: 'Action & Aventure',
     emoji: '💥',
-    sub: 'Rythme intense, braquages, espionnage et grand spectacle',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(244, 63, 94, 0.32), rgba(124, 92, 255, 0.14) 56%, transparent 80%)'
+    sub: 'Rythme nerveux, braquages et grand spectacle',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(226, 164, 168, 0.44), rgba(224, 194, 174, 0.20) 58%, transparent 82%)'
   },
   scifi: {
     id: 'scifi',
-    label: 'SF & Univers Fantastiques',
+    label: 'SF & Fantastique',
     emoji: '🌌',
-    sub: 'Espace, magie, boucles temporelles et mondes imaginaires',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(99, 102, 241, 0.36), rgba(46, 230, 197, 0.14) 56%, transparent 80%)'
+    sub: 'Espace, futur, boucles temporelles et grands mondes',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(182, 200, 214, 0.42), rgba(214, 184, 196, 0.18) 58%, transparent 82%)'
   },
   frisson: {
     id: 'frisson',
-    label: 'Frisson & Tension',
+    label: 'Horreur & Frisson',
     emoji: '👻',
-    sub: 'Suspense nocturne, horreur psychologique, peur sous le plaid',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(168, 85, 247, 0.36), rgba(244, 63, 94, 0.18) 56%, transparent 80%)'
+    sub: 'Tension nocturne, peur psychologique et adrénaline',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(196, 148, 160, 0.44), rgba(162, 134, 146, 0.20) 58%, transparent 82%)'
   },
-  emotion: {
-    id: 'emotion',
-    label: 'Grande Émotion & Drame',
+  drame: {
+    id: 'drame',
+    label: 'Drame & Émotion',
     emoji: '🥺',
-    sub: 'Belles claques humaines et histoires qui marquent',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(139, 92, 246, 0.32), rgba(255, 77, 141, 0.15) 56%, transparent 80%)'
+    sub: 'Grandes histoires humaines, belles et inoubliables',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(226, 186, 194, 0.42), rgba(218, 198, 186, 0.20) 58%, transparent 82%)'
   },
   animation: {
     id: 'animation',
-    label: 'Animation & Magie',
+    label: 'Animation',
     emoji: '✨',
-    sub: 'Pixar, Ghibli, Spider-Verse et chefs-d’œuvre visuels',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(45, 212, 191, 0.34), rgba(56, 189, 248, 0.16) 56%, transparent 80%)'
+    sub: 'Pixar, Studio Ghibli et chefs-d’œuvre animés',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(186, 214, 204, 0.42), rgba(232, 194, 200, 0.20) 58%, transparent 82%)'
   },
   biopic: {
     id: 'biopic',
-    label: 'Histoire Vraie & Destin',
+    label: 'Histoire Vraie',
     emoji: '🌍',
-    sub: 'Biopics captivants, faits réels incroyables et inspirants',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(59, 130, 246, 0.32), rgba(168, 85, 247, 0.14) 56%, transparent 80%)'
+    sub: 'Biopics captivants et destins inspirés de faits réels',
+    aura: 'radial-gradient(circle at 20% 18%, rgba(222, 202, 182, 0.46), rgba(212, 178, 182, 0.20) 58%, transparent 82%)'
   }
 };
 
 export const JAR_META = [
-  { id: 'all', label: 'Tous nos bocaux', icon: '✦' },
-  { id: 'plaid', label: 'Plaid & Douceur', icon: '☁' },
-  { id: 'rire', label: 'Pour Rire', icon: '☀' },
-  { id: 'twist', label: 'Suspense & Twist', icon: '◈' },
-  { id: 'must', label: 'À voir absolument', icon: '★' }
+  { id: 'all', label: 'Tout le bocal', icon: '✦' },
+  { id: 'feelgood', label: 'Feel-Good', icon: '☁' },
+  { id: 'comedie', label: 'Comédie', icon: '☀' },
+  { id: 'thriller', label: 'Thriller', icon: '◈' },
+  { id: 'must', label: 'Coups de cœur', icon: '★' }
 ];
 
 export const MOVIES = [
   // -------------------- PLAID & FEEL-GOOD (16) --------------------
   {
     id: 'amelie-poulain',
+    youtubeTrailerId: '555A7T_kmIc',
+    categories: ['feelgood', 'romance', 'comedie'],
     imdbId: 'tt0211915',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0211915/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0211915/img',
@@ -116,6 +118,8 @@ export const MOVIES = [
   },
   {
     id: 'paddington-2',
+    youtubeTrailerId: '07Um1PY_P4o',
+    categories: ['feelgood', 'comedie'],
     imdbId: 'tt4468740',
     posterUrl: 'https://images.metahub.space/poster/medium/tt4468740/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4468740/img',
@@ -136,6 +140,8 @@ export const MOVIES = [
   },
   {
     id: 'grand-budapest-hotel',
+    youtubeTrailerId: 'G1jG8HUY4zI',
+    categories: ['comedie', 'feelgood'],
     imdbId: 'tt2278388',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2278388/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2278388/img',
@@ -156,6 +162,8 @@ export const MOVIES = [
   },
   {
     id: 'chef',
+    youtubeTrailerId: 'GO4gFillQOc',
+    categories: ['feelgood', 'comedie'],
     imdbId: 'tt2883512',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2883512/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2883512/img',
@@ -176,6 +184,8 @@ export const MOVIES = [
   },
   {
     id: 'intouchables',
+    youtubeTrailerId: 'dvdJ--DV0Uo',
+    categories: ['feelgood', 'comedie', 'biopic', 'drame'],
     imdbId: 'tt1675434',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1675434/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1675434/img',
@@ -196,6 +206,8 @@ export const MOVIES = [
   },
   {
     id: 'walter-mitty',
+    youtubeTrailerId: 'Bp_cxxqOaPM',
+    categories: ['feelgood', 'drame'],
     imdbId: 'tt0359950',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0359950/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0359950/img',
@@ -216,6 +228,8 @@ export const MOVIES = [
   },
   {
     id: 'the-intern',
+    youtubeTrailerId: 'f6dKhzYgksc',
+    categories: ['feelgood', 'comedie'],
     imdbId: 'tt2361509',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2361509/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2361509/img',
@@ -236,6 +250,8 @@ export const MOVIES = [
   },
   {
     id: 'green-book',
+    youtubeTrailerId: 'QkZxoko_HC0',
+    categories: ['biopic', 'feelgood', 'drame', 'comedie'],
     imdbId: 'tt6966692',
     posterUrl: 'https://images.metahub.space/poster/medium/tt6966692/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6966692/img',
@@ -256,6 +272,8 @@ export const MOVIES = [
   },
   {
     id: 'coda',
+    youtubeTrailerId: '0pmfrE1YL4I',
+    categories: ['feelgood', 'drame', 'romance'],
     imdbId: 'tt10366460',
     posterUrl: 'https://images.metahub.space/poster/medium/tt10366460/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt10366460/img',
@@ -276,6 +294,8 @@ export const MOVIES = [
   },
   {
     id: 'little-miss-sunshine',
+    youtubeTrailerId: 'oabGaaCLZ5g',
+    categories: ['feelgood', 'comedie', 'drame'],
     imdbId: 'tt0449059',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0449059/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0449059/img',
@@ -296,6 +316,8 @@ export const MOVIES = [
   },
   {
     id: 'enola-holmes',
+    youtubeTrailerId: '1d0Zf9sXlHk',
+    categories: ['thriller', 'feelgood'],
     imdbId: 'tt7846844',
     posterUrl: 'https://images.metahub.space/poster/medium/tt7846844/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt7846844/img',
@@ -316,6 +338,8 @@ export const MOVIES = [
   },
   {
     id: 'wonka',
+    youtubeTrailerId: 'vCcGYxy6PNA',
+    categories: ['feelgood', 'comedie'],
     imdbId: 'tt6166392',
     posterUrl: 'https://images.metahub.space/poster/medium/tt6166392/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6166392/img',
@@ -336,6 +360,8 @@ export const MOVIES = [
   },
   {
     id: 'the-holdovers',
+    youtubeTrailerId: 'AhKLpJmHhIg',
+    categories: ['feelgood', 'drame', 'comedie'],
     imdbId: 'tt14849194',
     posterUrl: 'https://images.metahub.space/poster/medium/tt14849194/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt14849194/img',
@@ -356,6 +382,8 @@ export const MOVIES = [
   },
   {
     id: 'julie-and-julia',
+    youtubeTrailerId: 'ozRK7VXQl-k',
+    categories: ['feelgood', 'biopic', 'comedie'],
     imdbId: 'tt1135503',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1135503/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1135503/img',
@@ -376,6 +404,8 @@ export const MOVIES = [
   },
   {
     id: 'the-holiday',
+    youtubeTrailerId: 'NLVLsyE4uUA',
+    categories: ['romance', 'feelgood', 'comedie'],
     imdbId: 'tt0457939',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0457939/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0457939/img',
@@ -396,6 +426,8 @@ export const MOVIES = [
   },
   {
     id: 'rasta-rockett',
+    youtubeTrailerId: 'wLlmymHRNZg',
+    categories: ['feelgood', 'comedie', 'biopic'],
     imdbId: 'tt0106611',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0106611/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0106611/img',
@@ -418,6 +450,8 @@ export const MOVIES = [
   // -------------------- ROMANCE & PAPILLONS (15) --------------------
   {
     id: 'about-time',
+    youtubeTrailerId: '7OIFdWk83no',
+    categories: ['romance', 'feelgood', 'drame'],
     imdbId: 'tt2194499',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2194499/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2194499/img',
@@ -438,6 +472,8 @@ export const MOVIES = [
   },
   {
     id: 'la-la-land',
+    youtubeTrailerId: 'Zfy4rGzZDes',
+    categories: ['romance', 'drame'],
     imdbId: 'tt3783958',
     posterUrl: 'https://images.metahub.space/poster/medium/tt3783958/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3783958/img',
@@ -458,6 +494,8 @@ export const MOVIES = [
   },
   {
     id: 'notting-hill',
+    youtubeTrailerId: 'sn-m50RUf_Q',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt0125439',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0125439/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0125439/img',
@@ -478,6 +516,8 @@ export const MOVIES = [
   },
   {
     id: 'crazy-stupid-love',
+    youtubeTrailerId: 'W7U03cW7k-Y',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt1570728',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1570728/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1570728/img',
@@ -498,6 +538,8 @@ export const MOVIES = [
   },
   {
     id: '10-things-i-hate',
+    youtubeTrailerId: 'GbWQ_VXek6A',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt0147800',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0147800/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0147800/img',
@@ -518,6 +560,8 @@ export const MOVIES = [
   },
   {
     id: 'orgueil-et-prejuges',
+    youtubeTrailerId: 'tbW-pmLT5UU',
+    categories: ['romance', 'drame'],
     imdbId: 'tt0414387',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0414387/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0414387/img',
@@ -538,6 +582,8 @@ export const MOVIES = [
   },
   {
     id: 'palm-springs',
+    youtubeTrailerId: 'CpBLtXduh_k',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt9484998',
     posterUrl: 'https://images.metahub.space/poster/medium/tt9484998/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt9484998/img',
@@ -558,6 +604,8 @@ export const MOVIES = [
   },
   {
     id: 'before-sunrise',
+    youtubeTrailerId: 'jGvcbSabADM',
+    categories: ['romance', 'drame'],
     imdbId: 'tt0112471',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0112471/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0112471/img',
@@ -578,6 +626,8 @@ export const MOVIES = [
   },
   {
     id: 'past-lives',
+    youtubeTrailerId: 'kA244xewjcI',
+    categories: ['romance', 'drame'],
     imdbId: 'tt13238346',
     posterUrl: 'https://images.metahub.space/poster/medium/tt13238346/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt13238346/img',
@@ -598,6 +648,8 @@ export const MOVIES = [
   },
   {
     id: 'l-arnacoeur',
+    youtubeTrailerId: '1WCVzEAa38c',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt1465487',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1465487/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1465487/img',
@@ -618,6 +670,8 @@ export const MOVIES = [
   },
   {
     id: 'the-notebook',
+    youtubeTrailerId: 'FC6biTjEyZw',
+    categories: ['romance', 'drame'],
     imdbId: 'tt0332280',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0332280/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0332280/img',
@@ -638,6 +692,8 @@ export const MOVIES = [
   },
   {
     id: 'dirty-dancing',
+    youtubeTrailerId: 'IJlyeKCn3PQ',
+    categories: ['romance', 'feelgood'],
     imdbId: 'tt0092890',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0092890/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0092890/img',
@@ -658,6 +714,8 @@ export const MOVIES = [
   },
   {
     id: 'love-actually',
+    youtubeTrailerId: 'r3mJrSA1x5s',
+    categories: ['romance', 'feelgood', 'comedie'],
     imdbId: 'tt0314331',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0314331/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0314331/img',
@@ -678,6 +736,8 @@ export const MOVIES = [
   },
   {
     id: 'eternal-sunshine',
+    youtubeTrailerId: 'c2e-bj6qy8Y',
+    categories: ['romance', 'scifi', 'drame'],
     imdbId: 'tt0338013',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0338013/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0338013/img',
@@ -698,6 +758,8 @@ export const MOVIES = [
   },
   {
     id: 'tout-sauf-toi',
+    youtubeTrailerId: 'biOxRfgF8Rs',
+    categories: ['romance', 'comedie', 'feelgood'],
     imdbId: 'tt26047818',
     posterUrl: 'https://images.metahub.space/poster/medium/tt26047818/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt26047818/img',
@@ -720,6 +782,8 @@ export const MOVIES = [
   // -------------------- COMÉDIE & RIRE GARANTI (15) --------------------
   {
     id: 'game-night',
+    youtubeTrailerId: 'qmxMAdV6s4U',
+    categories: ['comedie', 'thriller'],
     imdbId: 'tt2704998',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2704998/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2704998/img',
@@ -740,6 +804,8 @@ export const MOVIES = [
   },
   {
     id: 'asterix-cleopatre',
+    youtubeTrailerId: '_MPJs0vD_oQ',
+    categories: ['comedie', 'feelgood'],
     imdbId: 'tt0250223',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0250223/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0250223/img',
@@ -760,6 +826,8 @@ export const MOVIES = [
   },
   {
     id: 'oss-117-caire',
+    youtubeTrailerId: '6T641no0uec',
+    categories: ['comedie'],
     imdbId: 'tt0464913',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0464913/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0464913/img',
@@ -780,6 +848,8 @@ export const MOVIES = [
   },
   {
     id: 'cite-de-la-peur',
+    youtubeTrailerId: '-6lMRysFhrM',
+    categories: ['comedie'],
     imdbId: 'tt0109440',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0109440/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0109440/img',
@@ -800,6 +870,8 @@ export const MOVIES = [
   },
   {
     id: 'the-nice-guys',
+    youtubeTrailerId: 'GQR5zsLHbYw',
+    categories: ['comedie', 'thriller', 'action'],
     imdbId: 'tt3799694',
     posterUrl: 'https://images.metahub.space/poster/medium/tt3799694/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3799694/img',
@@ -820,6 +892,8 @@ export const MOVIES = [
   },
   {
     id: 'bullet-train',
+    youtubeTrailerId: 'EGeJczJvWns',
+    categories: ['action', 'comedie'],
     imdbId: 'tt12593682',
     posterUrl: 'https://images.metahub.space/poster/medium/tt12593682/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt12593682/img',
@@ -840,6 +914,8 @@ export const MOVIES = [
   },
   {
     id: 'barbie',
+    youtubeTrailerId: 'Y1IgAEejvqM',
+    categories: ['comedie', 'feelgood'],
     imdbId: 'tt1517268',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1517268/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1517268/img',
@@ -860,6 +936,8 @@ export const MOVIES = [
   },
   {
     id: 'le-prenom',
+    youtubeTrailerId: 'DsET47haqs4',
+    categories: ['comedie'],
     imdbId: 'tt2179121',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2179121/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2179121/img',
@@ -880,6 +958,8 @@ export const MOVIES = [
   },
   {
     id: 'le-diner-de-cons',
+    youtubeTrailerId: '4FANGIUNbiA',
+    categories: ['comedie'],
     imdbId: 'tt0119038',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0119038/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0119038/img',
@@ -900,6 +980,8 @@ export const MOVIES = [
   },
   {
     id: '21-jump-street',
+    youtubeTrailerId: 'BjRs18rV1FI',
+    categories: ['comedie', 'action'],
     imdbId: 'tt1232829',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1232829/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1232829/img',
@@ -920,6 +1002,8 @@ export const MOVIES = [
   },
   {
     id: 'very-bad-trip',
+    youtubeTrailerId: 'tlize92ffnY',
+    categories: ['comedie'],
     imdbId: 'tt1119646',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1119646/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1119646/img',
@@ -940,6 +1024,8 @@ export const MOVIES = [
   },
   {
     id: 'free-guy',
+    youtubeTrailerId: 'cttnRmcr_ME',
+    categories: ['comedie', 'action', 'scifi', 'feelgood'],
     imdbId: 'tt6264654',
     posterUrl: 'https://images.metahub.space/poster/medium/tt6264654/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6264654/img',
@@ -960,6 +1046,8 @@ export const MOVIES = [
   },
   {
     id: 'supergrave',
+    youtubeTrailerId: 'MuhWxdD0qno',
+    categories: ['comedie'],
     imdbId: 'tt0829482',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0829482/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0829482/img',
@@ -980,6 +1068,8 @@ export const MOVIES = [
   },
   {
     id: 'babysitting',
+    youtubeTrailerId: 'j0sGiA_-HXI',
+    categories: ['comedie'],
     imdbId: 'tt3013602',
     posterUrl: 'https://images.metahub.space/poster/medium/tt3013602/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3013602/img',
@@ -1000,6 +1090,8 @@ export const MOVIES = [
   },
   {
     id: 'mean-girls',
+    youtubeTrailerId: 'EMzEmGfTuM4',
+    categories: ['comedie'],
     imdbId: 'tt0377092',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0377092/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0377092/img',
@@ -1022,6 +1114,8 @@ export const MOVIES = [
   // -------------------- SUSPENSE, MYSTÈRE & PLOT-TWIST (16) --------------------
   {
     id: 'knives-out',
+    youtubeTrailerId: 'qOg3AoRc4nI',
+    categories: ['thriller', 'comedie'],
     imdbId: 'tt8946378',
     posterUrl: 'https://images.metahub.space/poster/medium/tt8946378/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt8946378/img',
@@ -1042,6 +1136,8 @@ export const MOVIES = [
   },
   {
     id: 'glass-onion',
+    youtubeTrailerId: 'gj5ibYSz8C0',
+    categories: ['thriller', 'comedie'],
     imdbId: 'tt11564570',
     posterUrl: 'https://images.metahub.space/poster/medium/tt11564570/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt11564570/img',
@@ -1062,6 +1158,8 @@ export const MOVIES = [
   },
   {
     id: 'shutter-island',
+    youtubeTrailerId: 'qdPw9x9h5CY',
+    categories: ['thriller', 'frisson', 'drame'],
     imdbId: 'tt1130884',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1130884/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1130884/img',
@@ -1082,6 +1180,8 @@ export const MOVIES = [
   },
   {
     id: 'inception',
+    youtubeTrailerId: 'cdx31ak4KbQ',
+    categories: ['scifi', 'thriller', 'action'],
     imdbId: 'tt1375666',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1375666/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1375666/img',
@@ -1102,6 +1202,8 @@ export const MOVIES = [
   },
   {
     id: 'parasite',
+    youtubeTrailerId: 'bM9QabAojCg',
+    categories: ['thriller', 'frisson', 'drame'],
     imdbId: 'tt6751668',
     posterUrl: 'https://images.metahub.space/poster/medium/tt6751668/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6751668/img',
@@ -1122,6 +1224,8 @@ export const MOVIES = [
   },
   {
     id: 'gone-girl',
+    youtubeTrailerId: '2-_-1nJf8Vg',
+    categories: ['thriller', 'frisson', 'drame'],
     imdbId: 'tt2267998',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2267998/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2267998/img',
@@ -1142,6 +1246,8 @@ export const MOVIES = [
   },
   {
     id: 'now-you-see-me',
+    youtubeTrailerId: 'DaavRAV8a0A',
+    categories: ['thriller', 'action'],
     imdbId: 'tt1670345',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1670345/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1670345/img',
@@ -1162,6 +1268,8 @@ export const MOVIES = [
   },
   {
     id: 'catch-me-if-you-can',
+    youtubeTrailerId: '71rDQ7z4eFg',
+    categories: ['biopic', 'thriller', 'comedie'],
     imdbId: 'tt0264464',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0264464/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0264464/img',
@@ -1182,6 +1290,8 @@ export const MOVIES = [
   },
   {
     id: 'oceans-eleven',
+    youtubeTrailerId: 'n3epi9hPbqQ',
+    categories: ['thriller', 'action', 'comedie'],
     imdbId: 'tt0240772',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0240772/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0240772/img',
@@ -1202,6 +1312,8 @@ export const MOVIES = [
   },
   {
     id: 'the-prestige',
+    youtubeTrailerId: 'evIumJkQ8c4',
+    categories: ['thriller', 'frisson', 'drame'],
     imdbId: 'tt0482571',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0482571/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0482571/img',
@@ -1222,6 +1334,8 @@ export const MOVIES = [
   },
   {
     id: 'source-code',
+    youtubeTrailerId: '0dafmG_c8kc',
+    categories: ['scifi', 'thriller', 'action'],
     imdbId: 'tt0945513',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0945513/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0945513/img',
@@ -1242,6 +1356,8 @@ export const MOVIES = [
   },
   {
     id: 'prisoners',
+    youtubeTrailerId: 'yszyHq-S9W8',
+    categories: ['thriller', 'frisson', 'drame'],
     imdbId: 'tt1392214',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1392214/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1392214/img',
@@ -1262,6 +1378,8 @@ export const MOVIES = [
   },
   {
     id: 'seven',
+    youtubeTrailerId: 'Z86bQ-Arguc',
+    categories: ['frisson', 'thriller'],
     imdbId: 'tt0114369',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0114369/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0114369/img',
@@ -1282,6 +1400,8 @@ export const MOVIES = [
   },
   {
     id: 'get-out',
+    youtubeTrailerId: 'gsB70ZRY-hI',
+    categories: ['frisson', 'thriller'],
     imdbId: 'tt5052448',
     posterUrl: 'https://images.metahub.space/poster/medium/tt5052448/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5052448/img',
@@ -1302,6 +1422,8 @@ export const MOVIES = [
   },
   {
     id: 'the-menu',
+    youtubeTrailerId: 'C_uTkUGcHv4',
+    categories: ['frisson', 'thriller'],
     imdbId: 'tt9764362',
     posterUrl: 'https://images.metahub.space/poster/medium/tt9764362/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt9764362/img',
@@ -1322,6 +1444,8 @@ export const MOVIES = [
   },
   {
     id: 'anatomie-d-une-chute',
+    youtubeTrailerId: '_MdTMA0PetA',
+    categories: ['thriller', 'drame'],
     imdbId: 'tt17009710',
     posterUrl: 'https://images.metahub.space/poster/medium/tt17009710/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt17009710/img',
@@ -1344,6 +1468,8 @@ export const MOVIES = [
   // -------------------- ANIMATION & ÉMERVEILLEMENT (14) --------------------
   {
     id: 'chihiro',
+    youtubeTrailerId: 'GAp2_0JJskk',
+    categories: ['animation', 'feelgood'],
     imdbId: 'tt0245429',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0245429/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0245429/img',
@@ -1364,6 +1490,8 @@ export const MOVIES = [
   },
   {
     id: 'your-name',
+    youtubeTrailerId: 'TYku4P7MHdo',
+    categories: ['animation', 'romance', 'drame'],
     imdbId: 'tt5311514',
     posterUrl: 'https://images.metahub.space/poster/medium/tt5311514/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5311514/img',
@@ -1384,6 +1512,8 @@ export const MOVIES = [
   },
   {
     id: 'chateau-ambulant',
+    youtubeTrailerId: 'ARCQf2CEr8k',
+    categories: ['animation', 'romance', 'feelgood'],
     imdbId: 'tt0347149',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0347149/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0347149/img',
@@ -1404,6 +1534,8 @@ export const MOVIES = [
   },
   {
     id: 'ratatouille',
+    youtubeTrailerId: 'NgsQ8mVkN8w',
+    categories: ['animation', 'feelgood', 'comedie'],
     imdbId: 'tt0382932',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0382932/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0382932/img',
@@ -1424,6 +1556,8 @@ export const MOVIES = [
   },
   {
     id: 'coco',
+    youtubeTrailerId: 'Rvr68u6k5sI',
+    categories: ['animation', 'feelgood', 'drame'],
     imdbId: 'tt2380307',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2380307/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2380307/img',
@@ -1444,6 +1578,8 @@ export const MOVIES = [
   },
   {
     id: 'spider-verse',
+    youtubeTrailerId: 'tg52up16eq0',
+    categories: ['animation', 'action', 'scifi'],
     imdbId: 'tt4633694',
     posterUrl: 'https://images.metahub.space/poster/medium/tt4633694/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4633694/img',
@@ -1464,6 +1600,8 @@ export const MOVIES = [
   },
   {
     id: 'vice-versa',
+    youtubeTrailerId: '1HFv47QHWJU',
+    categories: ['animation', 'feelgood', 'comedie', 'drame'],
     imdbId: 'tt2096673',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2096673/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2096673/img',
@@ -1484,6 +1622,8 @@ export const MOVIES = [
   },
   {
     id: 'elementaire',
+    youtubeTrailerId: 'hXzcyx9V0xw',
+    categories: ['animation', 'romance', 'feelgood'],
     imdbId: 'tt15789038',
     posterUrl: 'https://images.metahub.space/poster/medium/tt15789038/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt15789038/img',
@@ -1504,6 +1644,8 @@ export const MOVIES = [
   },
   {
     id: 'la-haut',
+    youtubeTrailerId: 'Ajcdb4FAL7A',
+    categories: ['animation', 'feelgood', 'drame'],
     imdbId: 'tt1049413',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1049413/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1049413/img',
@@ -1524,6 +1666,8 @@ export const MOVIES = [
   },
   {
     id: 'zootopie',
+    youtubeTrailerId: 'jWM0ct-OLsM',
+    categories: ['animation', 'comedie', 'thriller', 'feelgood'],
     imdbId: 'tt2948356',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2948356/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2948356/img',
@@ -1544,6 +1688,8 @@ export const MOVIES = [
   },
   {
     id: 'wall-e',
+    youtubeTrailerId: 'Tbr_L9Gap_M',
+    categories: ['animation', 'scifi', 'romance', 'feelgood'],
     imdbId: 'tt0910970',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0910970/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0910970/img',
@@ -1564,6 +1710,8 @@ export const MOVIES = [
   },
   {
     id: 'klaus',
+    youtubeTrailerId: 'taE3PwurhYM',
+    categories: ['animation', 'feelgood', 'comedie'],
     imdbId: 'tt4729430',
     posterUrl: 'https://images.metahub.space/poster/medium/tt4729430/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4729430/img',
@@ -1584,6 +1732,8 @@ export const MOVIES = [
   },
   {
     id: 'dragons',
+    youtubeTrailerId: 'KZtbJ_I9IFM',
+    categories: ['animation', 'action', 'feelgood'],
     imdbId: 'tt0892769',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0892769/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0892769/img',
@@ -1604,6 +1754,8 @@ export const MOVIES = [
   },
   {
     id: 'encanto',
+    youtubeTrailerId: 'CaimKeDcudo',
+    categories: ['animation', 'feelgood'],
     imdbId: 'tt2953050',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2953050/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2953050/img',
@@ -1626,6 +1778,8 @@ export const MOVIES = [
   // -------------------- GRAND SPECTACLE, SF & ÉMOTION (16) --------------------
   {
     id: 'interstellar',
+    youtubeTrailerId: 'LY19rHKAaAg',
+    categories: ['scifi', 'drame'],
     imdbId: 'tt0816692',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0816692/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0816692/img',
@@ -1646,6 +1800,8 @@ export const MOVIES = [
   },
   {
     id: 'eeaao',
+    youtubeTrailerId: 'wxN1T1uxQ2g',
+    categories: ['scifi', 'action', 'comedie', 'drame'],
     imdbId: 'tt6710474',
     posterUrl: 'https://images.metahub.space/poster/medium/tt6710474/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt6710474/img',
@@ -1666,6 +1822,8 @@ export const MOVIES = [
   },
   {
     id: 'dune-part-one',
+    youtubeTrailerId: 'w0HgHet0sxg',
+    categories: ['scifi', 'action'],
     imdbId: 'tt1160419',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1160419/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1160419/img',
@@ -1686,6 +1844,8 @@ export const MOVIES = [
   },
   {
     id: 'arrival',
+    youtubeTrailerId: '7W1m5ER3I1Y',
+    categories: ['scifi', 'drame'],
     imdbId: 'tt2543164',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2543164/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2543164/img',
@@ -1706,6 +1866,8 @@ export const MOVIES = [
   },
   {
     id: 'the-martian',
+    youtubeTrailerId: 'ej3ioOneTy8',
+    categories: ['scifi', 'feelgood', 'comedie'],
     imdbId: 'tt3659388',
     posterUrl: 'https://images.metahub.space/poster/medium/tt3659388/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3659388/img',
@@ -1726,6 +1888,8 @@ export const MOVIES = [
   },
   {
     id: 'monte-cristo-2024',
+    youtubeTrailerId: '8Q6y1waxlTY',
+    categories: ['action', 'drame', 'romance'],
     imdbId: 'tt26446278',
     posterUrl: 'https://images.metahub.space/poster/medium/tt26446278/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt26446278/img',
@@ -1746,6 +1910,8 @@ export const MOVIES = [
   },
   {
     id: 'top-gun-maverick',
+    youtubeTrailerId: 'Klc__shdj88',
+    categories: ['action', 'drame'],
     imdbId: 'tt1745960',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1745960/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1745960/img',
@@ -1766,6 +1932,8 @@ export const MOVIES = [
   },
   {
     id: 'truman-show',
+    youtubeTrailerId: 'N1VlDVRiFrk',
+    categories: ['drame', 'comedie', 'feelgood'],
     imdbId: 'tt0120382',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0120382/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0120382/img',
@@ -1786,6 +1954,8 @@ export const MOVIES = [
   },
   {
     id: 'forrest-gump',
+    youtubeTrailerId: '0jKUpBmYO1Q',
+    categories: ['drame', 'feelgood', 'romance'],
     imdbId: 'tt0109830',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0109830/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0109830/img',
@@ -1806,6 +1976,8 @@ export const MOVIES = [
   },
   {
     id: 'la-ligne-verte',
+    youtubeTrailerId: 'Bg7epsq0OIQ',
+    categories: ['drame'],
     imdbId: 'tt0120689',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0120689/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0120689/img',
@@ -1826,6 +1998,8 @@ export const MOVIES = [
   },
   {
     id: 'whiplash',
+    youtubeTrailerId: 'Q7kZy3T6vRM',
+    categories: ['drame'],
     imdbId: 'tt2582802',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2582802/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2582802/img',
@@ -1846,6 +2020,8 @@ export const MOVIES = [
   },
   {
     id: 'bohemian-rhapsody',
+    youtubeTrailerId: '27zlBpzdOZg',
+    categories: ['biopic', 'drame'],
     imdbId: 'tt1727824',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1727824/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1727824/img',
@@ -1866,6 +2042,8 @@ export const MOVIES = [
   },
   {
     id: 'gladiator',
+    youtubeTrailerId: 'P5ieIbInFpg',
+    categories: ['action', 'drame'],
     imdbId: 'tt0172495',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0172495/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0172495/img',
@@ -1886,6 +2064,8 @@ export const MOVIES = [
   },
   {
     id: 'avatar',
+    youtubeTrailerId: 'jm2sNLIPPvA',
+    categories: ['scifi', 'action', 'romance'],
     imdbId: 'tt0499549',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0499549/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0499549/img',
@@ -1906,6 +2086,8 @@ export const MOVIES = [
   },
   {
     id: 'ted-lasso-movie-alt-cercle-poetes',
+    youtubeTrailerId: 'l8TYfccpdEU',
+    categories: ['drame'],
     imdbId: 'tt0097165',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0097165/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0097165/img',
@@ -1926,6 +2108,8 @@ export const MOVIES = [
   },
   {
     id: 'midnight-in-paris',
+    youtubeTrailerId: 'FAfR8omt-CY',
+    categories: ['romance', 'feelgood', 'comedie'],
     imdbId: 'tt1605783',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1605783/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1605783/img',
@@ -1948,6 +2132,8 @@ export const MOVIES = [
   // -------------------- PÉPITES BONUS VARIÉES (10) --------------------
   {
     id: 'good-will-hunting',
+    youtubeTrailerId: '_X0XUBOcsxI',
+    categories: ['drame', 'romance'],
     imdbId: 'tt0119217',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0119217/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0119217/img',
@@ -1968,6 +2154,8 @@ export const MOVIES = [
   },
   {
     id: 'hidden-figures',
+    youtubeTrailerId: '5wfrDhgUMGI',
+    categories: ['biopic', 'feelgood', 'drame'],
     imdbId: 'tt4846340',
     posterUrl: 'https://images.metahub.space/poster/medium/tt4846340/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt4846340/img',
@@ -1988,6 +2176,8 @@ export const MOVIES = [
   },
   {
     id: 'pirates-caraibes',
+    youtubeTrailerId: '-9HT0l9HV4c',
+    categories: ['action', 'comedie'],
     imdbId: 'tt0325980',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0325980/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0325980/img',
@@ -2008,6 +2198,8 @@ export const MOVIES = [
   },
   {
     id: 'la-famille-belier',
+    youtubeTrailerId: 'v1fbTpzWjtU',
+    categories: ['feelgood', 'comedie', 'drame'],
     imdbId: 'tt3547740',
     posterUrl: 'https://images.metahub.space/poster/medium/tt3547740/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt3547740/img',
@@ -2028,6 +2220,8 @@ export const MOVIES = [
   },
   {
     id: 'l-effet-papillon-alt-her',
+    youtubeTrailerId: 'ne6p6MfLBxc',
+    categories: ['romance', 'scifi', 'drame'],
     imdbId: 'tt1798709',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1798709/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1798709/img',
@@ -2048,6 +2242,8 @@ export const MOVIES = [
   },
   {
     id: 'the-secret-life-of-pets-alt-mitchells',
+    youtubeTrailerId: '_ak5dFt8Ar0',
+    categories: ['animation', 'comedie', 'scifi', 'feelgood'],
     imdbId: 'tt7979580',
     posterUrl: 'https://images.metahub.space/poster/medium/tt7979580/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt7979580/img',
@@ -2068,6 +2264,8 @@ export const MOVIES = [
   },
   {
     id: 'soul-pixar',
+    youtubeTrailerId: 'Gs--6c7Hn_A',
+    categories: ['animation', 'feelgood', 'drame'],
     imdbId: 'tt2948372',
     posterUrl: 'https://images.metahub.space/poster/medium/tt2948372/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt2948372/img',
@@ -2088,6 +2286,8 @@ export const MOVIES = [
   },
   {
     id: 'edge-of-tomorrow',
+    youtubeTrailerId: 'eb8wTIcGLgQ',
+    categories: ['scifi', 'action'],
     imdbId: 'tt1631867',
     posterUrl: 'https://images.metahub.space/poster/medium/tt1631867/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt1631867/img',
@@ -2108,6 +2308,8 @@ export const MOVIES = [
   },
   {
     id: 'le-sens-de-la-fete',
+    youtubeTrailerId: 'WjV8m84FcOs',
+    categories: ['comedie', 'feelgood'],
     imdbId: 'tt5699154',
     posterUrl: 'https://images.metahub.space/poster/medium/tt5699154/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt5699154/img',
@@ -2128,6 +2330,8 @@ export const MOVIES = [
   },
   {
     id: 'l-illusionniste-alt-sherlock-holmes',
+    youtubeTrailerId: 'zBQfbc1t_I8',
+    categories: ['action', 'thriller'],
     imdbId: 'tt0988045',
     posterUrl: 'https://images.metahub.space/poster/medium/tt0988045/img',
     fallbackPosterUrl: 'https://images.metahub.space/poster/medium/tt0988045/img',
@@ -2198,67 +2402,29 @@ export function formatClock(now = new Date()) {
 }
 
 /**
- * Evaluates how strongly a movie (curated or infinite catalog) matches any of the 10 Mood 3-clics categories.
- * Returns 2 for primary match, 1 for secondary match, 0 for no match.
+ * Strict category matcher reading explicit audited `movie.categories` first.
+ * Returns 2 for primary category match, 1 for secondary category match, 0 for no match.
  */
-export function matchMovieCategory(movie, moodId) {
-  if (!movie || !moodId) return 0;
-  const moods = Array.isArray(movie.moods) ? movie.moods : [];
-  const genresStr = (Array.isArray(movie.genres) ? movie.genres : []).join(' ').toLowerCase();
-  const pitchStr = String(movie.pitch || '').toLowerCase();
-  const isAnim = movie.vibe === 'animation' || genresStr.includes('animation');
+export function matchMovieCategory(movie, catId) {
+  if (!movie || !catId) return 0;
+  const legacyAlias = {
+    rire: 'comedie',
+    doudou: 'feelgood',
+    plaid: 'feelgood',
+    twist: 'thriller',
+    emotion: 'drame'
+  };
+  const key = legacyAlias[catId] || catId;
 
-  switch (moodId) {
-    case 'rire':
-      if (moods[0] === 'rire' || genresStr.includes('comédie française') || genresStr.includes('comédie absurde') || genresStr.includes('comédie policière')) return 2;
-      if (moods.includes('rire') || (genresStr.includes('comédie') && !genresStr.includes('dramatique') && !genresStr.includes('noire'))) return 1;
-      return 0;
-
-    case 'romance':
-      if (moods[0] === 'romance' || genresStr.includes('romance') || genresStr.includes('romantique')) return 2;
-      if (moods.includes('romance')) return 1;
-      return 0;
-
-    case 'doudou':
-      if (movie.isHorror || movie.feelGood === false) return 0;
-      if (moods[0] === 'plaid' || moods[0] === 'doudou' || genresStr.includes('feel-good') || genresStr.includes('cosy') || genresStr.includes('famille')) return 2;
-      if (moods.includes('plaid') || moods.includes('doudou') || (movie.feelGood && (genresStr.includes('comédie') || genresStr.includes('poétique')))) return 1;
-      return 0;
-
-    case 'twist':
-      if (genresStr.includes('enquête') || genresStr.includes('mystère') || genresStr.includes('braquage') || genresStr.includes('policier') || genresStr.includes('judiciaire') || moods[0] === 'twist') return 2;
-      if (moods.includes('twist') || genresStr.includes('thriller')) return 1;
-      return 0;
-
-    case 'action':
-      if (genresStr.includes('action') || genresStr.includes('espionnage') || genresStr.includes('super-héros') || genresStr.includes('péplum') || genresStr.includes('braquage') || genresStr.includes('grand spectacle')) return 2;
-      if (genresStr.includes('aventure') && !isAnim) return 1;
-      return 0;
-
-    case 'scifi':
-      if (genresStr.includes('science-fiction') || genresStr.includes('sf') || genresStr.includes('fantastique') || genresStr.includes('fantaisie') || genresStr.includes('boucle temporelle')) return 2;
-      if (moods.includes('scifi')) return 1;
-      return 0;
-
-    case 'frisson':
-      if (movie.isHorror || genresStr.includes('horreur') || genresStr.includes('épouv') || genresStr.includes('thriller psychologique') || genresStr.includes('satirique') || genresStr.includes('enquête intense')) return 2;
-      if (genresStr.includes('thriller') && !movie.feelGood) return 1;
-      return 0;
-
-    case 'emotion':
-      if (moods[0] === 'emotion' || genresStr.includes('drame') || genresStr.includes('émotion')) return 2;
-      if (moods.includes('emotion')) return 1;
-      return 0;
-
-    case 'animation':
-      return isAnim ? 2 : 0;
-
-    case 'biopic':
-      if (genresStr.includes('biographie') || genresStr.includes('biopic') || genresStr.includes('historique') || genresStr.includes('inspirant') || genresStr.includes('sport') || genresStr.includes('histoire') || pitchStr.includes('histoire vraie')) return 2;
-      if (moods.includes('biopic')) return 1;
-      return 0;
-
-    default:
-      return moods.includes(moodId) ? 2 : 0;
+  if (Array.isArray(movie.categories) && movie.categories.length > 0) {
+    if (movie.categories[0] === key) return 2;
+    if (movie.categories.includes(key)) return 1;
+    return 0;
   }
+
+  // Fallback for any custom movie object without explicit categories
+  const moods = Array.isArray(movie.moods) ? movie.moods : [];
+  if (moods[0] === key) return 2;
+  if (moods.includes(key)) return 1;
+  return 0;
 }

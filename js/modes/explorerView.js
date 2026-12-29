@@ -15,7 +15,10 @@ export function renderExplorerView(container, ctx) {
   const { state, filteredMovies, store, showToast } = ctx;
 
   let activeTab = 'catalog'; // 'catalog' | 'diary'
-  let activeCategory = 'popular';
+  const topCat = Array.isArray(state.filters.categories) && state.filters.categories.length === 1
+    ? state.filters.categories[0]
+    : null;
+  let activeCategory = topCat && INFINITE_CATEGORIES.some((c) => c.id === topCat) ? topCat : 'popular';
   let query = '';
   let searchResults = null; // null when not searching, array when searching
   let searching = false;
@@ -263,7 +266,10 @@ export function renderExplorerView(container, ctx) {
       displayList = filteredMovies;
       headingText = `Sélection CinéDuo FR · ${displayList.length} pépites`;
     } else {
-      displayList = getFilteredMovies(stream.items, store.getState(), new Date(), { allowUnknownPlatforms: true }).movies;
+      displayList = getFilteredMovies(stream.items, store.getState(), new Date(), {
+        allowUnknownPlatforms: true,
+        ignoreCategoryFilter: activeCategory !== 'popular' && activeCategory !== 'top-rated'
+      }).movies;
       headingText = `${cat.label} · ${displayList.length} films chargés (défilez à l'infini)`;
     }
 
@@ -271,9 +277,9 @@ export function renderExplorerView(container, ctx) {
       <div class="view-enter">
         <div class="mood-header">
           <div>
-            <span class="eyebrow">🌍 Base mondiale illimitée · ${getInfiniteLoadedCount()}+ films en mémoire</span>
-            <h1 class="display-title" style="margin-top:8px">Catalogue <em>Infini</em></h1>
-            <p class="lead-copy">Tous les films recensés à portée de scroll ou de recherche — en français comme en VO, avec jaquette officielle et bande-annonce.</p>
+            <span class="eyebrow">🌍 Base mondiale 100 % française · ${getInfiniteLoadedCount()}+ films chargés</span>
+            <h1 class="display-title" style="margin-top:8px">Le <em>Catalogue</em></h1>
+            <p class="lead-copy">Tous les films recensés à portée de scroll ou de recherche, avec résumés en français, vraies affiches HD et bandes-annonces intégrées.</p>
           </div>
           <div class="chip-row">
             <button type="button" class="filter-chip is-active" data-exp-tab="catalog">🌍 Catalogue Infini</button>

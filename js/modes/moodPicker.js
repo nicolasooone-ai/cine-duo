@@ -1,5 +1,5 @@
 // ============================================================================
-// CinéDuo — Mode 1 : Mood 3 Clics (10 Envies · 4 Tons · 5 Formats) + Destin 3D
+// CinéDuo — Mode "Sur-Mesure" (Catégorie stricte · Ton · Format + Destin 3D)
 // ============================================================================
 
 import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js';
@@ -13,28 +13,28 @@ export const TONE_OPTIONS = [
     emoji: '🍿',
     title: 'Fun, fluide & cerveau posé',
     sub: 'Divertissant tout de suite, rythmé et facile à suivre',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.30), rgba(46, 230, 197, 0.12) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 198, 178, 0.40), rgba(235, 182, 188, 0.16) 58%, transparent 82%)'
   },
   {
     id: 'malin',
     emoji: '🧠',
     title: 'Malin, captivant & scotchant',
     sub: 'Un scénario béton où personne ne regarde son téléphone',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.34), rgba(56, 189, 248, 0.14) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(206, 176, 192, 0.42), rgba(182, 200, 214, 0.16) 58%, transparent 82%)'
   },
   {
     id: 'doux',
     emoji: '💫',
     title: 'Doux, esthétique & enveloppant',
     sub: 'Belle image, bande-son canon et vraie atmosphère',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.32), rgba(168, 85, 247, 0.14) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(238, 184, 196, 0.44), rgba(232, 206, 192, 0.18) 58%, transparent 82%)'
   },
   {
     id: 'intense',
     emoji: '🔥',
     title: 'Intense & claque cinéma',
     sub: 'Fort, marquant, on en reparle encore après le générique',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(244, 63, 94, 0.32), rgba(124, 92, 255, 0.16) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(216, 152, 162, 0.44), rgba(186, 148, 156, 0.18) 58%, transparent 82%)'
   }
 ];
 
@@ -45,7 +45,7 @@ export const FORMAT_OPTIONS = [
     title: 'Court & récent',
     sub: 'Moins d\'1h48 · sorties modernes (2017–2026)',
     refDur: 98,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(46, 230, 197, 0.30), rgba(56, 189, 248, 0.12) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(178, 212, 196, 0.40), rgba(232, 206, 192, 0.18) 58%, transparent 82%)'
   },
   {
     id: 'modern',
@@ -53,7 +53,7 @@ export const FORMAT_OPTIONS = [
     title: 'Grand film moderne',
     sub: 'Les meilleures pépites récentes (2016–2026, toutes durées)',
     refDur: 124,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(124, 92, 255, 0.34), rgba(255, 77, 141, 0.12) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 182, 188, 0.42), rgba(226, 200, 186, 0.18) 58%, transparent 82%)'
   },
   {
     id: 'classic',
@@ -61,7 +61,7 @@ export const FORMAT_OPTIONS = [
     title: 'Classique culte immanquable',
     sub: 'Valeurs sûres légendaires d\'avant 2016 à voir ou revoir',
     refDur: 118,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(168, 85, 247, 0.32), rgba(56, 189, 248, 0.12) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(222, 200, 180, 0.46), rgba(214, 178, 186, 0.18) 58%, transparent 82%)'
   },
   {
     id: 'short-any',
@@ -69,7 +69,7 @@ export const FORMAT_OPTIONS = [
     title: 'Format court avant tout',
     sub: 'Moins d\'1h45 peu importe l\'année, pour ne pas finir tard',
     refDur: 96,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(56, 189, 248, 0.32), rgba(124, 92, 255, 0.12) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(182, 200, 214, 0.40), rgba(232, 204, 194, 0.18) 58%, transparent 82%)'
   },
   {
     id: 'best',
@@ -77,31 +77,32 @@ export const FORMAT_OPTIONS = [
     title: 'Peu importe : les 3 meilleurs !',
     sub: 'Aucune limite de date ou de durée, 100 % affinité',
     refDur: 115,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(255, 77, 141, 0.32), rgba(124, 92, 255, 0.14) 56%, transparent 80%)'
+    aura: 'radial-gradient(circle at 20% 18%, rgba(236, 176, 186, 0.44), rgba(226, 204, 188, 0.18) 58%, transparent 82%)'
   }
 ];
 
 /**
- * Pure weighted scoring algorithm across the 10 refined Mood categories, 4 sofa tones, and 5 formats.
+ * Strict category-first weighted scoring algorithm: NEVER returns out-of-category movies when enough matches exist.
  */
 export function scoreMoviesForMood(movies, answers) {
-  const { mood = 'doudou', tone = 'fun', format = 'best' } = answers || {};
+  const { mood = 'feelgood', tone = 'fun', format = 'best' } = answers || {};
   const list = Array.isArray(movies) ? movies : [];
 
-  const scored = list.map((movie) => {
-    let score = 30;
+  const inCategory = list.filter((m) => matchMovieCategory(m, mood) >= 1);
+  const candidates = inCategory.length >= 3 ? inCategory : list;
+
+  const scored = candidates.map((movie) => {
+    let score = 34;
     const genresStr = (Array.isArray(movie.genres) ? movie.genres : []).join(' ').toLowerCase();
     const dur = movie.duration || 110;
     const yr = movie.year || 2015;
     const rating = movie.rating || 7.2;
 
-    // 1. Category Match (strongest discriminator)
     const catLevel = matchMovieCategory(movie, mood);
-    if (catLevel === 2) score += 44;
-    else if (catLevel === 1) score += 26;
-    else score -= 22;
+    if (catLevel === 2) score += 42;
+    else if (catLevel === 1) score += 28;
+    else score -= 35;
 
-    // 2. Sofa Tone Match (Clic 2)
     if (tone === 'fun') {
       if (movie.feelGood) score += 12;
       if (genresStr.includes('comédie') || genresStr.includes('action') || genresStr.includes('aventure')) score += 8;
@@ -120,7 +121,6 @@ export function scoreMoviesForMood(movies, answers) {
       if (genresStr.includes('thriller') || genresStr.includes('drame') || genresStr.includes('épopée') || genresStr.includes('action') || genresStr.includes('horreur') || genresStr.includes('tension')) score += 10;
     }
 
-    // 3. Format & Era Match (Clic 3)
     if (format === 'short-modern') {
       if (dur <= 108) score += 15;
       else if (dur <= 118) score += 4;
@@ -143,10 +143,8 @@ export function scoreMoviesForMood(movies, answers) {
       score += 10;
     }
 
-    // 4. Quality boost
     score += Math.round((rating - 6.6) * 4);
-
-    const pct = Math.min(99, Math.max(66, Math.round(score)));
+    const pct = Math.min(99, Math.max(68, Math.round(score)));
     return { movie, score, pct, catLevel };
   });
 
@@ -158,12 +156,16 @@ export function renderMoodView(container, ctx) {
   const { state, filteredMovies, store, celebrateMovie, resetFilters, initialMood, clearInitialMood } = ctx;
   const herName = state.couple.herName;
 
-  const hasInitial = Boolean(initialMood && MOOD_META[initialMood]);
+  // Also respect a single pre-selected global filter category if set!
+  const topCat = Array.isArray(state.filters.categories) && state.filters.categories.length === 1
+    ? state.filters.categories[0]
+    : null;
+  const preMood = (initialMood && MOOD_META[initialMood]) ? initialMood : (topCat && MOOD_META[topCat] ? topCat : null);
 
   const session = {
-    step: hasInitial ? 1 : 0, // 0: mood (10), 1: tone (4), 2: format (5), 3: podium
+    step: preMood ? 1 : 0,
     answers: {
-      mood: hasInitial ? initialMood : null,
+      mood: preMood,
       tone: null,
       format: null
     },
@@ -175,8 +177,8 @@ export function renderMoodView(container, ctx) {
     seenIds: new Set()
   };
 
-  if (hasInitial) {
-    loadFreshInfinitePool(initialMood);
+  if (preMood) {
+    loadFreshInfinitePool(preMood);
     if (clearInitialMood) clearInitialMood();
   }
 
@@ -184,22 +186,25 @@ export function renderMoodView(container, ctx) {
 
   function getActivePool() {
     const rawState = store.getState();
-    // If user explicitly asked for "Frisson & Tension", allow horror/dark thrillers!
     const effectiveState = session.answers.mood === 'frisson'
       ? { ...rawState, filters: { ...rawState.filters, noHorror: false, feelGoodOnly: false } }
       : rawState;
 
     const source = session.useInfinite ? getAllInfiniteMovies() : store.getAllKnownMovies();
-    const { movies } = getFilteredMovies(source, effectiveState, new Date(), { allowUnknownPlatforms: session.useInfinite });
-    return movies.length >= 3 ? movies : source;
+    const { movies } = getFilteredMovies(source, effectiveState, new Date(), {
+      allowUnknownPlatforms: session.useInfinite,
+      ignoreCategoryFilter: true
+    });
+    const strictCat = movies.filter((m) => matchMovieCategory(m, session.answers.mood) >= 1);
+    return strictCat.length >= 3 ? strictCat : source.filter((m) => matchMovieCategory(m, session.answers.mood) >= 1);
   }
 
   function computePodium() {
     const basePool = getActivePool();
     const unseen = basePool.filter((m) => !session.seenIds.has(m.id));
-    const pool = unseen.length >= 8 ? unseen : basePool;
+    const pool = unseen.length >= 5 ? unseen : basePool;
 
-    if (pool.length >= 6) {
+    if (pool.length >= 5) {
       const ranked = pool
         .map((m) => scoreMoviesForMood([m], session.answers)[0])
         .sort((a, b) => (b.score + Math.random() * 6) - (a.score + Math.random() * 6))
@@ -225,30 +230,23 @@ export function renderMoodView(container, ctx) {
   }
 
   function render() {
-    const tightWarning = !session.useInfinite && filteredMovies.length < 3 ? `
-      <div class="inline-banner">
-        <span>Tes filtres actifs sont très serrés (${filteredMovies.length} film${filteredMovies.length > 1 ? 's' : ''}).</span>
-        <button type="button" class="btn btn-ghost btn-sm" id="mood-reset-filters">Réinitialiser les filtres</button>
-      </div>
-    ` : '';
-
     if (session.step < 3) {
       const selectedMoodObj = session.answers.mood ? MOOD_META[session.answers.mood] : null;
       const stepTitles = [
         {
-          eyebrow: 'Clic 1 / 3 · L\'envie précise',
-          title: `Qu'est-ce qui ferait plaisir ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
-          sub: '10 catégories claires et sans fourre-tout — choisissez ce qui vous appelle vraiment.'
+          eyebrow: 'Sur-Mesure · Étape 1 / 3',
+          title: `Quelle catégorie fait envie ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
+          sub: '10 catégories cinéma nettes et vérifiées — chaque film est exactement à sa place.'
         },
         {
-          eyebrow: `Clic 2 / 3 · ${selectedMoodObj ? `${selectedMoodObj.emoji} ${selectedMoodObj.label}` : 'Le ton'}`,
+          eyebrow: `Sur-Mesure · ${selectedMoodObj ? `${selectedMoodObj.emoji} ${selectedMoodObj.label}` : 'Étape 2 / 3'}`,
           title: 'Quel état d\'esprit sur le canapé ?',
-          sub: 'Pour viser juste entre un film léger qui coule tout seul et une vraie claque cinéma.'
+          sub: 'Pour viser juste entre détente fluide et grande claque de cinéma.'
         },
         {
-          eyebrow: 'Clic 3 / 3 · Format & époque',
-          title: 'Plutôt quel format pour finir la soirée ?',
-          sub: 'Dernier clic avant votre podium 3D sur-mesure.'
+          eyebrow: 'Sur-Mesure · Étape 3 / 3',
+          title: 'Plutôt quel format & quelle époque ?',
+          sub: 'Dernier choix avant votre podium personnalisé.'
         }
       ][session.step];
 
@@ -282,7 +280,6 @@ export function renderMoodView(container, ctx) {
 
       container.innerHTML = `
         <div class="view-enter mood-stage-3d">
-          ${tightWarning}
           <div class="mood-header">
             <div class="step-dots" aria-label="Progression">
               <span class="step-dot ${session.step === 0 ? 'is-active' : 'is-done'}"></span>
@@ -316,24 +313,23 @@ export function renderMoodView(container, ctx) {
 
     container.innerHTML = `
       <div class="view-enter">
-        ${tightWarning}
         <div class="mood-header">
           <div>
-            <span class="eyebrow">${chosenMood ? `${chosenMood.emoji} ${escapeHtml(chosenMood.label)}` : '✦ Sur-mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
+            <span class="eyebrow">${chosenMood ? `${chosenMood.emoji} ${escapeHtml(chosenMood.label)}` : '✦ Sur-Mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
             <h1 class="section-heading" style="margin-top:8px">Vos 3 meilleures options ce soir</h1>
-            <p class="lead-copy">Cliquez sur une affiche pour la bande-annonce, ou laissez le Destin 3D trancher entre les trois.</p>
+            <p class="lead-copy">Cliquez sur une affiche pour le synopsis et la bande-annonce directe, ou laissez le Destin trancher.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
               <span class="chip-dot"></span>🌍 Catalogue Infini
             </button>
             <button type="button" id="mood-destiny-btn" class="btn btn-primary" ${session.orbiting ? 'disabled' : ''}>
-              ${session.orbiting ? 'Le destin hésite…' : 'Tranche pour nous (Destin 3D) ✦'}
+              ${session.orbiting ? 'Le destin hésite…' : 'Tranche pour nous ✦'}
             </button>
             <button type="button" id="mood-reroll-btn" class="btn btn-secondary" ${session.loadingMore ? 'disabled' : ''}>
               ${session.loadingMore ? 'Chargement…' : '3 autres idées'}
             </button>
-            <button type="button" id="mood-restart-btn" class="btn btn-ghost">Refaire les 3 clics</button>
+            <button type="button" id="mood-restart-btn" class="btn btn-ghost">Recommencer</button>
           </div>
         </div>
 
@@ -357,7 +353,7 @@ export function renderMoodView(container, ctx) {
                 <p class="podium-why"><strong>Pourquoi ce soir :</strong> ${escapeHtml(movie.whyTonight)}</p>
                 <div class="podium-actions">
                   <button type="button" class="btn btn-primary btn-sm" data-watch-now="${escapeHtml(movie.id)}">On regarde ça !</button>
-                  <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(movie.id)}">Bande-annonce</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(movie.id)}">Synopsis &amp; Trailer</button>
                 </div>
               </article>
             `;
@@ -370,9 +366,6 @@ export function renderMoodView(container, ctx) {
   }
 
   function bindEvents() {
-    const resetBtn = container.querySelector('#mood-reset-filters');
-    if (resetBtn) resetBtn.addEventListener('click', () => resetFilters());
-
     const infBtn = container.querySelector('#mood-toggle-infinite');
     if (infBtn) {
       infBtn.addEventListener('click', () => {
@@ -435,7 +428,7 @@ export function renderMoodView(container, ctx) {
           session.orbiting = false;
           session.destinyWinnerId = chosen ? chosen.movie.id : null;
           render();
-          if (chosen) celebrateMovie(chosen.movie, 'Le Destin 3D a tranché pour vous !');
+          if (chosen) celebrateMovie(chosen.movie, 'Le Destin a tranché pour vous !');
         }, 1850);
       });
     }

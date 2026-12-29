@@ -1,11 +1,12 @@
 // ============================================================================
-// CinéDuo — Reactive Persistent Store & Smart Filtering Engine
+// CinéDuo — Reactive Persistent Store, Global Category Filters & Empty Bocaux
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget } from '../data/movies.js';
+import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
+const JARS_CLEARED_KEY = 'cineduo_jars_cleared_v6';
 
 function getTodayIso(now = new Date()) {
   const y = now.getFullYear();
@@ -24,42 +25,29 @@ function safeStorage() {
   };
 }
 
-const DEFAULT_JAR_SEEDS = [
-  { id: 'knives-out', jar: 'twist' },
-  { id: 'about-time', jar: 'plaid' },
-  { id: 'grand-budapest-hotel', jar: 'plaid' },
-  { id: 'your-name', jar: 'must' },
-  { id: 'game-night', jar: 'rire' },
-  { id: 'palm-springs', jar: 'rire' },
-  { id: 'interstellar', jar: 'must' },
-  { id: 'parasite', jar: 'twist' }
-];
+// Empty by default per Cassandre & Nicolas request
+const DEFAULT_JAR_SEEDS = [];
 
 function buildDefaultState() {
   const storage = safeStorage();
   const savedTheme = storage.getItem(THEME_KEY);
-  const jars = DEFAULT_JAR_SEEDS.map((seed) => {
-    const movie = MOVIES.find((m) => m.id === seed.id);
-    return movie
-      ? { movieId: movie.id, jar: seed.jar, addedAt: Date.now(), movieData: movie.isLive ? movie : null }
-      : null;
-  }).filter(Boolean);
 
   return {
-    theme: savedTheme === 'light' ? 'light' : 'dark',
+    theme: savedTheme === 'dark' ? 'dark' : 'light',
     couple: {
       herName: 'Cassandre',
       hisName: 'Nicolas'
     },
     filters: {
-      platforms: [], // empty = all platforms
-      maxEndMode: 'any', // 'any' | 'short' | '2330' | '0000'
+      categories: [], // empty = all categories
+      platforms: [],  // empty = all platforms
+      maxEndMode: 'any',
       noHorror: true,
       feelGoodOnly: false,
       highRatedOnly: false,
       hideWatched: true
     },
-    jars,
+    jars: [...DEFAULT_JAR_SEEDS],
     watched: [],
     vetoUsedDate: null
   };
@@ -79,16 +67,27 @@ export function createStore() {
           ...state,
           ...parsed,
           couple: { ...state.couple, ...(parsed.couple || {}) },
-          filters: { ...state.filters, ...(parsed.filters || {}) },
-          jars: Array.isArray(parsed.jars) ? parsed.jars : state.jars,
+          filters: {
+            ...state.filters,
+            ...(parsed.filters || {}),
+            categories: Array.isArray(parsed.filters?.categories) ? parsed.filters.categories : []
+          },
+          jars: Array.isArray(parsed.jars) ? parsed.jars : [],
           watched: Array.isArray(parsed.watched) ? parsed.watched : []
         };
-        // Auto-migrate previous generic defaults to Cassandre & Nicolas
         if (state.couple.herName === 'Elle' && state.couple.hisName === 'Toi') {
           state.couple = { herName: 'Cassandre', hisName: 'Nicolas' };
         }
       }
     }
+
+    // One-time v6 migration: empty pre-seeded bocaux cleanly
+    if (storage.getItem(JARS_CLEARED_KEY) !== '1') {
+      state.jars = [];
+      storage.setItem(JARS_CLEARED_KEY, '1');
+      storage.setItem(STATE_KEY, JSON.stringify(state));
+    }
+
     const savedTheme = storage.getItem(THEME_KEY);
     if (savedTheme === 'light' || savedTheme === 'dark') {
       state.theme = savedTheme;
@@ -130,7 +129,7 @@ export function createStore() {
   }
 
   function findMovieById(id) {
-    const builtin = MOVIES.find((m) => m.id === id);
+    const builtin = MOVIES.find((m) => m.id === id || m.imdbId === id);
     if (builtin) return builtin;
     const fromJar = state.jars.find((j) => j.movieId === id && j.movieData);
     if (fromJar) return fromJar.movieData;
@@ -147,12 +146,12 @@ export function createStore() {
     },
 
     setTheme(theme) {
-      const next = theme === 'light' ? 'light' : 'dark';
+      const next = theme === 'dark' ? 'dark' : 'light';
       state = { ...state, theme: next };
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.theme = next;
         const meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', next === 'light' ? '#f3f5fc' : '#060813');
+        if (meta) meta.setAttribute('content', next === 'dark' ? '#151112' : '#f6efe9');
       }
       notify();
     },
@@ -179,6 +178,22 @@ export function createStore() {
       notify();
     },
 
+    toggleCategory(catId) {
+      const current = state.filters.categories || [];
+      if (catId === 'ALL') {
+        this.setFilter({ categories: [] });
+        return;
+      }
+      const exists = current.includes(catId);
+      const next = exists ? current.filter((c) => c !== catId) : [...current, catId];
+      const patch = { categories: next };
+      // If user explicitly chooses Horreur & Frisson, turn off noHorror automatically
+      if (!exists && catId === 'frisson') {
+        patch.noHorror = false;
+      }
+      this.setFilter(patch);
+    },
+
     togglePlatform(platform) {
       const current = state.filters.platforms;
       if (platform === 'ALL') {
@@ -194,6 +209,7 @@ export function createStore() {
       state = {
         ...state,
         filters: {
+          categories: [],
           platforms: [],
           maxEndMode: 'any',
           noHorror: true,
@@ -244,6 +260,14 @@ export function createStore() {
       state = {
         ...state,
         jars: state.jars.filter((j) => j.movieId !== movieId)
+      };
+      notify();
+    },
+
+    clearJar(jarId = 'all') {
+      state = {
+        ...state,
+        jars: jarId === 'all' ? [] : state.jars.filter((j) => j.jar !== jarId)
       };
       notify();
     },
@@ -318,12 +342,14 @@ export function createStore() {
 }
 
 /**
- * Pure filtering engine applying global evening settings cleanly.
- * Returns { movies, note } where note explains late-night auto-adjustment if applicable.
+ * Pure filtering engine applying global evening settings (including global film categories!) to every mode.
  */
 export function getFilteredMovies(allMovies, state, now = new Date(), options = {}) {
   const f = state.filters;
   const allowUnknownPlatforms = Boolean(options.allowUnknownPlatforms);
+  const ignoreCategoryFilter = Boolean(options.ignoreCategoryFilter);
+  const activeCats = Array.isArray(f.categories) ? f.categories : [];
+  const wantsFrisson = activeCats.includes('frisson');
   const watchedIds = new Set((state.watched || []).map((w) => w.movieId));
   let note = '';
   let maxDuration = Infinity;
@@ -349,7 +375,11 @@ export function getFilteredMovies(allMovies, state, now = new Date(), options = 
   }
 
   const filtered = allMovies.filter((m) => {
-    if (f.noHorror && m.isHorror) return false;
+    if (!ignoreCategoryFilter && activeCats.length > 0) {
+      const catMatch = activeCats.some((c) => matchMovieCategory(m, c) >= 1);
+      if (!catMatch) return false;
+    }
+    if (f.noHorror && !wantsFrisson && m.isHorror) return false;
     if (f.feelGoodOnly && !m.feelGood) return false;
     if (f.highRatedOnly && (m.rating || 0) < 7.5) return false;
     if (f.hideWatched && (watchedIds.has(m.id) || (m.imdbId && watchedIds.has(m.imdbId)))) return false;
@@ -369,6 +399,7 @@ export function getFilteredMovies(allMovies, state, now = new Date(), options = 
 export function countActiveFilters(state) {
   const f = state.filters;
   let n = 0;
+  if (Array.isArray(f.categories) && f.categories.length > 0) n += f.categories.length;
   if (f.platforms.length > 0) n += 1;
   if (f.maxEndMode !== 'any') n += 1;
   if (f.noHorror) n += 1;

@@ -84,6 +84,17 @@ export function renderPosterCardHTML(movie, options = {}) {
 
   return `
     <div class="poster-card-stage">
+      ${showJarBtn ? `
+        <button
+          type="button"
+          class="poster-jar-btn ${inJar ? 'is-in-jar' : ''}"
+          data-toggle-jar="${escapeHtml(movie.id)}"
+          aria-label="${inJar ? 'Retirer du bocal' : 'Ajouter au bocal'}"
+          title="${inJar ? 'Cliquer pour retirer du bocal' : 'Ajouter au bocal'}"
+        >
+          ${inJar ? '♥' : '♡'}
+        </button>
+      ` : ''}
       <div class="poster-card" data-tilt3d ${actionAttr} role="button" tabindex="0" aria-label="Voir la fiche de ${escapeHtml(movie.title)}">
         <div class="poster-card__surface img-skeleton">
           <img
@@ -100,19 +111,8 @@ export function renderPosterCardHTML(movie, options = {}) {
           <span class="poster-score-pill">★ ${Number(movie.rating || 7.5).toFixed(1)}</span>
           ${showEndTime && !showJarBtn ? `<span class="poster-endtime-pill" data-endtime-dur="${movie.duration}">Fin ${endTime}</span>` : ''}
         </div>
-        ${showJarBtn ? `
-          <button
-            type="button"
-            class="poster-jar-btn ${inJar ? 'is-in-jar' : ''}"
-            data-toggle-jar="${escapeHtml(movie.id)}"
-            aria-label="${inJar ? 'Retirer du bocal' : 'Ajouter au bocal'}"
-            title="${inJar ? 'Dans vos bocaux (cliquer pour retirer)' : 'Ajouter à vos bocaux'}"
-          >
-            ${inJar ? '♥' : '♡'}
-          </button>
-        ` : ''}
         ${clickableDetail && !compact ? `
-          <div class="poster-hover-pill" aria-hidden="true">▶ Aperçu &amp; Trailer</div>
+          <div class="poster-hover-pill" aria-hidden="true">▶ Synopsis &amp; Trailer</div>
         ` : ''}
         <div class="poster-card__bottom">
           <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>

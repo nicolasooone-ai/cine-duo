@@ -1,5 +1,5 @@
 // ============================================================================
-// CinéDuo — Interactive 3D Astral Aurora & Perspective Bokeh Stage (2026)
+// CinéDuo — Organic Silk Ribbons & Pale Rose / Beige 3D Bokeh Stage (Awwwards)
 // ============================================================================
 
 export function initStage3D(canvas) {
@@ -8,7 +8,7 @@ export function initStage3D(canvas) {
   if (!ctx) return { setTheme() {}, destroy() {} };
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -16,18 +16,18 @@ export function initStage3D(canvas) {
   let paused = false;
 
   const cam = { x: 0, y: 0, tx: 0, ty: 0 };
-  const FOV = 540;
-  const DEPTH = 980;
-  const PARTICLE_COUNT = reducedMotion ? 28 : 88;
+  const FOV = 560;
+  const DEPTH = 960;
+  const PARTICLE_COUNT = reducedMotion ? 22 : 68;
 
   const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
-    x: (Math.random() - 0.5) * 1750,
-    y: (Math.random() - 0.5) * 1200,
+    x: (Math.random() - 0.5) * 1700,
+    y: (Math.random() - 0.5) * 1150,
     z: Math.random() * DEPTH + 60,
-    vx: (Math.random() - 0.5) * 0.16,
-    vy: -0.08 - Math.random() * 0.24,
-    vz: -0.32 - Math.random() * 0.55,
-    radius: 1.5 + Math.random() * 4.2,
+    vx: (Math.random() - 0.5) * 0.14,
+    vy: -0.06 - Math.random() * 0.18,
+    vz: -0.26 - Math.random() * 0.42,
+    radius: 1.8 + Math.random() * 4.8,
     hueType: i % 4,
     phase: Math.random() * Math.PI * 2
   }));
@@ -43,8 +43,8 @@ export function initStage3D(canvas) {
 
   function onPointerMove(e) {
     if (reducedMotion || width === 0 || height === 0) return;
-    cam.tx = ((e.clientX / width) - 0.5) * 155;
-    cam.ty = ((e.clientY / height) - 0.5) * 95;
+    cam.tx = ((e.clientX / width) - 0.5) * 135;
+    cam.ty = ((e.clientY / height) - 0.5) * 85;
   }
 
   function onVisibility() {
@@ -54,45 +54,67 @@ export function initStage3D(canvas) {
     }
   }
 
-  function drawAuroraBloom(x, y, radius, stops) {
+  function drawSilkBloom(x, y, radius, stops) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
     stops.forEach(([pos, color]) => g.addColorStop(pos, color));
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
   }
 
-  function drawVolumetricBeams(t) {
+  function drawSilkRibbons(t, isLight) {
+    // Delicate translucent floating silk curve ribbons (editorial Awwwards touch)
+    ctx.save();
+    for (let r = 0; r < 2; r++) {
+      ctx.beginPath();
+      const baseY = height * (r === 0 ? 0.30 : 0.72);
+      for (let x = -40; x <= width + 40; x += 48) {
+        const wave = Math.sin(x * 0.0028 + t * 0.00045 + r * 2.2) * 44
+          + Math.cos(x * 0.0014 - t * 0.0003 + r) * 26
+          - cam.y * 0.14;
+        if (x === -40) ctx.moveTo(x, baseY + wave);
+        else ctx.lineTo(x, baseY + wave);
+      }
+      ctx.strokeStyle = isLight
+        ? (r === 0 ? 'rgba(204, 134, 144, 0.14)' : 'rgba(196, 166, 144, 0.16)')
+        : (r === 0 ? 'rgba(230, 174, 181, 0.10)' : 'rgba(228, 204, 185, 0.09)');
+      ctx.lineWidth = r === 0 ? 1.4 : 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAtmosphericWash(t) {
     const isLight = theme === 'light';
     const maxDim = Math.max(width, height);
 
-    // 1. Electric Iris / Sapphire Aurora (top-right)
-    drawAuroraBloom(
-      width * (0.82 + Math.sin(t * 0.00024) * 0.07) - cam.x * 0.35,
-      height * (0.14 + Math.cos(t * 0.00020) * 0.06) - cam.y * 0.35,
+    // 1. Pale Petal Blush Cloud (top-right)
+    drawSilkBloom(
+      width * (0.80 + Math.sin(t * 0.00022) * 0.07) - cam.x * 0.32,
+      height * (0.16 + Math.cos(t * 0.00018) * 0.06) - cam.y * 0.32,
       maxDim * 0.58,
       isLight
-        ? [[0, 'rgba(99, 68, 245, 0.17)'], [0.48, 'rgba(56, 189, 248, 0.08)'], [1, 'rgba(243, 245, 252, 0)']]
-        : [[0, 'rgba(124, 92, 255, 0.22)'], [0.46, 'rgba(56, 189, 248, 0.08)'], [1, 'rgba(6, 8, 19, 0)']]
+        ? [[0, 'rgba(236, 182, 189, 0.36)'], [0.48, 'rgba(234, 206, 194, 0.16)'], [1, 'rgba(246, 239, 233, 0)']]
+        : [[0, 'rgba(230, 174, 181, 0.16)'], [0.48, 'rgba(200, 134, 144, 0.07)'], [1, 'rgba(21, 17, 18, 0)']]
     );
 
-    // 2. Vivid Berry Rose Glow (center-left)
-    drawAuroraBloom(
-      width * (0.16 + Math.cos(t * 0.00021) * 0.08) + cam.x * 0.28,
-      height * (0.44 + Math.sin(t * 0.00018) * 0.07) - cam.y * 0.2,
-      maxDim * 0.50,
-      isLight
-        ? [[0, 'rgba(230, 53, 120, 0.13)'], [0.5, 'rgba(168, 59, 242, 0.06)'], [1, 'rgba(243, 245, 252, 0)']]
-        : [[0, 'rgba(255, 77, 141, 0.16)'], [0.5, 'rgba(168, 85, 247, 0.08)'], [1, 'rgba(6, 8, 19, 0)']]
-    );
-
-    // 3. Polar Cyan / Mint Halo (bottom-right)
-    drawAuroraBloom(
-      width * (0.72 + Math.sin(t * 0.00017) * 0.08) + cam.x * 0.22,
-      height * (0.88 + Math.cos(t * 0.00023) * 0.05) + cam.y * 0.26,
+    // 2. Warm Oat Beige & Rose Mist (center-left)
+    drawSilkBloom(
+      width * (0.16 + Math.cos(t * 0.00019) * 0.08) + cam.x * 0.24,
+      height * (0.48 + Math.sin(t * 0.00016) * 0.07) - cam.y * 0.18,
       maxDim * 0.52,
       isLight
-        ? [[0, 'rgba(14, 165, 138, 0.13)'], [0.55, 'rgba(2, 132, 199, 0.06)'], [1, 'rgba(243, 245, 252, 0)']]
-        : [[0, 'rgba(46, 230, 197, 0.14)'], [0.52, 'rgba(56, 189, 248, 0.06)'], [1, 'rgba(6, 8, 19, 0)']]
+        ? [[0, 'rgba(232, 206, 186, 0.34)'], [0.52, 'rgba(238, 194, 202, 0.14)'], [1, 'rgba(246, 239, 233, 0)']]
+        : [[0, 'rgba(228, 204, 185, 0.12)'], [0.5, 'rgba(214, 152, 162, 0.06)'], [1, 'rgba(21, 17, 18, 0)']]
+    );
+
+    // 3. Soft Sage / Pearl Balance (bottom-right)
+    drawSilkBloom(
+      width * (0.74 + Math.sin(t * 0.00015) * 0.07) + cam.x * 0.2,
+      height * (0.86 + Math.cos(t * 0.00021) * 0.05) + cam.y * 0.22,
+      maxDim * 0.48,
+      isLight
+        ? [[0, 'rgba(226, 178, 188, 0.26)'], [0.55, 'rgba(204, 218, 210, 0.12)'], [1, 'rgba(246, 239, 233, 0)']]
+        : [[0, 'rgba(182, 146, 158, 0.12)'], [0.55, 'rgba(137, 196, 174, 0.05)'], [1, 'rgba(21, 17, 18, 0)']]
     );
   }
 
@@ -103,26 +125,27 @@ export function initStage3D(canvas) {
     }
 
     ctx.clearRect(0, 0, width, height);
-    cam.x += (cam.tx - cam.x) * 0.045;
-    cam.y += (cam.ty - cam.y) * 0.045;
+    cam.x += (cam.tx - cam.x) * 0.04;
+    cam.y += (cam.ty - cam.y) * 0.04;
 
-    drawVolumetricBeams(t);
+    const isLight = theme === 'light';
+    drawAtmosphericWash(t);
+    drawSilkRibbons(t, isLight);
 
     const cx = width * 0.5;
     const cy = height * 0.5;
-    const isLight = theme === 'light';
 
-    const darkColors = [
-      [139, 110, 255], // electric iris
-      [255, 77, 141],  // berry rose
-      [56, 189, 248],  // glacier sky
-      [46, 230, 197]   // aurora mint
-    ];
     const lightColors = [
-      [99, 68, 245],   // indigo violet
-      [230, 53, 120],  // vivid rose
-      [2, 132, 199],   // ocean sky
-      [14, 165, 138]   // polar teal
+      [204, 134, 144], // dusty rose
+      [226, 178, 184], // pale petal
+      [198, 168, 146], // warm sand beige
+      [152, 182, 168]  // muted sage
+    ];
+    const darkColors = [
+      [234, 184, 190], // pale blush
+      [228, 204, 185], // champagne linen
+      [206, 144, 154], // rosewood mist
+      [176, 198, 188]  // soft celadon
     ];
     const palette = isLight ? lightColors : darkColors;
 
@@ -134,10 +157,10 @@ export function initStage3D(canvas) {
         p.z += p.vz;
         if (p.z < 40) {
           p.z = DEPTH;
-          p.x = (Math.random() - 0.5) * 1750;
-          p.y = (Math.random() - 0.5) * 1200;
+          p.x = (Math.random() - 0.5) * 1700;
+          p.y = (Math.random() - 0.5) * 1150;
         }
-        if (p.y < -680) p.y = 680;
+        if (p.y < -650) p.y = 650;
       }
 
       const scale = FOV / (FOV + p.z);
@@ -145,15 +168,15 @@ export function initStage3D(canvas) {
       const sy = cy + (p.y - cam.y) * scale;
       if (sx < -50 || sx > width + 50 || sy < -50 || sy > height + 50) continue;
 
-      const size = Math.max(0.8, p.radius * scale * 1.5);
+      const size = Math.max(0.9, p.radius * scale * 1.5);
       const depthAlpha = Math.min(1, Math.max(0, 1 - p.z / DEPTH));
-      const twinkle = 0.62 + 0.38 * Math.sin(t * 0.002 + p.phase);
-      const alpha = depthAlpha * twinkle * (isLight ? 0.32 : 0.60);
+      const twinkle = 0.65 + 0.35 * Math.sin(t * 0.0017 + p.phase);
+      const alpha = depthAlpha * twinkle * (isLight ? 0.38 : 0.48);
       const [r, g, b] = palette[p.hueType];
 
-      if (size > 2.0) {
+      if (size > 2.1) {
         const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 3.8);
-        halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha * 0.72})`);
+        halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha * 0.68})`);
         halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
         ctx.fillStyle = halo;
         ctx.beginPath();
@@ -182,7 +205,7 @@ export function initStage3D(canvas) {
 
   return {
     setTheme(nextTheme) {
-      theme = nextTheme === 'light' ? 'light' : 'dark';
+      theme = nextTheme === 'dark' ? 'dark' : 'light';
       if (reducedMotion) render(performance.now());
     },
     destroy() {
@@ -206,10 +229,10 @@ export function fireCinemaConfetti(canvas) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ['#7c5cff', '#ff4d8d', '#2ee6c5', '#38bdf8', '#c084fc', '#ffffff'];
-  const pieces = Array.from({ length: 95 }, () => {
+  const colors = ['#e6aeb5', '#c97b84', '#e8d2c0', '#f7ebe3', '#96bfa9', '#ffffff'];
+  const pieces = Array.from({ length: 90 }, () => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
-    const speed = 5.5 + Math.random() * 10.5;
+    const speed = 5.2 + Math.random() * 10;
     return {
       x: w * 0.5 + (Math.random() - 0.5) * 130,
       y: h * 0.52,
@@ -218,7 +241,7 @@ export function fireCinemaConfetti(canvas) {
       w: 5 + Math.random() * 6,
       h: 7 + Math.random() * 8,
       rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.24,
+      vrot: (Math.random() - 0.5) * 0.22,
       color: colors[Math.floor(Math.random() * colors.length)],
       alpha: 1
     };
@@ -232,7 +255,7 @@ export function fireCinemaConfetti(canvas) {
     for (const p of pieces) {
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.22;
+      p.vy += 0.21;
       p.vx *= 0.99;
       p.rot += p.vrot;
       if (frame > 65) p.alpha = Math.max(0, p.alpha - 0.025);

@@ -51,20 +51,20 @@ export function renderHubView(container, ctx) {
   const jarSample = store.getJarMovies('all').slice(0, 3);
   const jarCovers = jarSample.length >= 3 ? jarSample : pool.slice(5, 8);
 
-  // Build 3 distinct cinema rails
+  // Build 3 distinct cinema rails respecting global filters (including top categories!)
   const seed = new Date().getDate() + new Date().getHours();
-  const coupleRail = [...pool]
-    .filter((m) => (m.moods || []).some((md) => md === 'romance' || md === 'plaid' || md === 'twist'))
+  const hasTopCatFilter = Array.isArray(state.filters.categories) && state.filters.categories.length > 0;
+  const coupleRail = (hasTopCatFilter ? [...filteredMovies] : [...pool].filter((m) => (m.categories || []).some((c) => c === 'romance' || c === 'feelgood' || c === 'thriller')))
     .sort((a, b) => ((a.id.charCodeAt(0) * 19 + seed) % 37) - ((b.id.charCodeAt(0) * 19 + seed) % 37))
     .slice(0, 12);
 
-  const shortRail = [...pool]
+  const shortRail = [...(hasTopCatFilter ? filteredMovies : pool)]
     .filter((m) => (m.duration || 110) <= 106)
     .sort((a, b) => (b.rating || 0) - (a.rating || 0))
     .slice(0, 12);
 
   function getWorldTrendingRail() {
-    const infiniteOnly = getAllInfiniteMovies().filter((m) => m.isInfinite && !m.isHorror);
+    const infiniteOnly = getAllInfiniteMovies().filter((m) => m.isInfinite && (!state.filters.noHorror || !m.isHorror));
     return infiniteOnly.length >= 6 ? infiniteOnly.slice(0, 14) : [...allCurated].sort((a, b) => b.year - a.year).slice(0, 12);
   }
 
@@ -155,13 +155,13 @@ export function renderHubView(container, ctx) {
 
               <div class="hub-hero__actions">
                 <button type="button" class="btn btn-primary btn-lg" data-route="mood">
-                  Trouver notre film en 15 s ✦
+                  Trouver notre film ✦
                 </button>
                 <button type="button" id="hub-instant-pick" class="btn btn-secondary btn-lg">
                   Surprise magique 🎲
                 </button>
                 <button type="button" id="hub-open-filters" class="btn btn-ghost">
-                  Plateformes &amp; heure max
+                  Catégories &amp; filtres
                 </button>
               </div>
 
@@ -213,8 +213,22 @@ export function renderHubView(container, ctx) {
         </div>
       </section>
 
-      <!-- Quick Mood Shortcuts (jumps directly to Step 2 of Mood 3 clics!) -->
-      <div class="quick-mood-bar" aria-label="Accès rapide par envie">
+      <!-- Editorial Awwwards Marquee Ribbon -->
+      <div class="cinema-marquee" aria-hidden="true">
+        <div class="cinema-marquee__track">
+          ${Array.from({ length: 2 }).map(() => `
+            <span class="cinema-marquee__item">Soirée ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}<span class="cinema-marquee__sep">✦</span></span>
+            <span class="cinema-marquee__item">Sur-Mesure en 3 étapes<span class="cinema-marquee__sep">✦</span></span>
+            <span class="cinema-marquee__item">Le Duel face-à-face<span class="cinema-marquee__sep">✦</span></span>
+            <span class="cinema-marquee__item">Match Duo à deux<span class="cinema-marquee__sep">✦</span></span>
+            <span class="cinema-marquee__item">Bandes-annonces directes<span class="cinema-marquee__sep">✦</span></span>
+            <span class="cinema-marquee__item">Catalogue Infini en français<span class="cinema-marquee__sep">✦</span></span>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Quick Category Shortcuts (jumps directly to Step 2 of Sur-Mesure!) -->
+      <div class="quick-mood-bar" aria-label="Accès rapide par catégorie">
         ${Object.values(MOOD_META).map((m) => `
           <button type="button" class="quick-mood-pill" data-quick-mood="${m.id}">
             <span>${m.emoji}</span>
@@ -224,11 +238,11 @@ export function renderHubView(container, ctx) {
       </div>
 
       <!-- Visual 3D Bento Mode Cards -->
-      <section aria-label="Choisir votre jeu du soir">
+      <section aria-label="Choisir votre expérience du soir">
         <div class="hub-section__head">
           <div>
-            <h2 class="section-heading">Quatre façons ludiques de choisir ce soir</h2>
-            <p class="lead-copy">Variez le jeu selon l'humeur du canapé.</p>
+            <h2 class="section-heading">Quatre expériences pour choisir ce soir</h2>
+            <p class="lead-copy">Changez d'approche selon votre envie du moment.</p>
           </div>
         </div>
 
@@ -238,16 +252,16 @@ export function renderHubView(container, ctx) {
               <div class="bento-art">
                 <div class="bento-orbs" aria-hidden="true">
                   <span class="bento-orb">🛋️</span>
-                  <span class="bento-orb">✨</span>
+                  <span class="bento-orb">💕</span>
                   <span class="bento-orb">🧩</span>
                 </div>
               </div>
               <div class="bento-card__head">
-                <h3 class="mode-card__title">Mood 3 clics</h3>
-                <span class="mode-card__tag">~15 sec</span>
+                <h3 class="mode-card__title">Sur-Mesure</h3>
+                <span class="mode-card__tag">3 étapes</span>
               </div>
-              <p class="mode-card__desc">Énergie, durée et style → Podium 3D sur-mesure + bouton Destin 3D si ${escapeHtml(herName)} hésite encore.</p>
-              <span class="mode-card__cta">Lancer le diagnostic →</span>
+              <p class="mode-card__desc">Catégorie, ambiance et époque → 3 pépites choisies pour vous + le Destin pour trancher.</p>
+              <span class="mode-card__cta">Créer notre sélection →</span>
             </div>
           </button>
 
@@ -261,11 +275,11 @@ export function renderHubView(container, ctx) {
                 </div>
               </div>
               <div class="bento-card__head">
-                <h3 class="mode-card__title">Tournoi 1v1</h3>
-                <span class="mode-card__tag">7 duels</span>
+                <h3 class="mode-card__title">Le Duel</h3>
+                <span class="mode-card__tag">Face-à-face</span>
               </div>
-              <p class="mode-card__desc">8 films face à face, choisis à l'instinct en quarts, demies et grande finale jusqu'au vainqueur unique.</p>
-              <span class="mode-card__cta">Ouvrir l'arène →</span>
+              <p class="mode-card__desc">8 films filtrés selon vos choix, opposés deux par deux à l'instinct jusqu'au grand gagnant.</p>
+              <span class="mode-card__cta">Entrer dans l'arène →</span>
             </div>
           </button>
 
@@ -280,11 +294,11 @@ export function renderHubView(container, ctx) {
                 </div>
               </div>
               <div class="bento-card__head">
-                <h3 class="mode-card__title">Swipe Duo</h3>
-                <span class="mode-card__tag">1 ou 2 tél.</span>
+                <h3 class="mode-card__title">Match Duo</h3>
+                <span class="mode-card__tag">À deux</span>
               </div>
-              <p class="mode-card__desc">Chacun swipe les mêmes 10 films sur le canapé ou à distance via lien secret → explosion de Matchs !</p>
-              <span class="mode-card__cta">Démarrer à deux →</span>
+              <p class="mode-card__desc">Chacun glisse les mêmes films (ici ou sur deux téléphones) pour révéler vos envies communes.</p>
+              <span class="mode-card__cta">Jouer à deux →</span>
             </div>
           </button>
 
@@ -299,11 +313,11 @@ export function renderHubView(container, ctx) {
                 </div>
               </div>
               <div class="bento-card__head">
-                <h3 class="mode-card__title">Bocaux &amp; Veto</h3>
-                <span class="mode-card__tag">Roue 3D</span>
+                <h3 class="mode-card__title">Le Bocal</h3>
+                <span class="mode-card__tag">Tirage &amp; Veto</span>
               </div>
-              <p class="mode-card__desc">Votre watchlist tirée au sort dans un carrousel cylindrique 3D avec un seul jeton Veto par soirée.</p>
-              <span class="mode-card__cta">Tourner le bocal →</span>
+              <p class="mode-card__desc">Vos propres films mis de côté, tirés au sort dans un carrousel 3D avec un jeton Veto unique.</p>
+              <span class="mode-card__cta">Ouvrir le bocal →</span>
             </div>
           </button>
         </div>
