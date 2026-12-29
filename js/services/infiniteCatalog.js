@@ -3,8 +3,8 @@
 // Cinemeta IMDb + Wikidata SPARQL FR + Wikipédia France Batch Extracts + Embedded Trailers
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=9';
-import { getMetahubPosterUrl } from './posterService.js?v=9';
+import { MOVIES } from '../data/movies.js?v=10';
+import { getMetahubPosterUrl } from './posterService.js?v=10';
 
 const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';

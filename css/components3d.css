@@ -404,6 +404,92 @@
 .bento-card:hover .bento-jar-strip img:nth-child(2) { transform: translateY(-5px); }
 .bento-card:hover .bento-jar-strip img:nth-child(3) { transform: translateX(4px) rotate(5deg); }
 
+/* Bento Zapping Reels 3D Stage (strictly no overflow/backdrop/opacity on preserve-3d node) */
+.bento-zapping-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transform-style: preserve-3d;
+}
+.bento-zap-side {
+  width: 44px;
+  height: 68px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  opacity: 0.72;
+  transition: transform 0.42s var(--ease-spring), opacity 0.25s;
+}
+.bento-zap-side img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bento-zap-side--l {
+  transform: translateX(10px) rotateY(18deg) rotateZ(-7deg) translateZ(-10px);
+}
+.bento-zap-side--r {
+  transform: translateX(-10px) rotateY(-18deg) rotateZ(7deg) translateZ(-10px);
+}
+.bento-zap-screen {
+  position: relative;
+  width: 68px;
+  height: 102px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--accent-soft-border);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  transform: translateZ(18px);
+  transition: transform 0.42s var(--ease-spring);
+}
+.bento-zap-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: brightness(0.84);
+}
+.bento-zap-play {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: var(--text-on-accent);
+  font-size: 0.72rem;
+  display: grid;
+  place-items: center;
+  padding-left: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+  transition: transform 0.35s var(--ease-bounce);
+}
+.bento-zap-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(14, 11, 10, 0.88);
+  border: 1px solid rgba(255, 228, 205, 0.22);
+  color: #fbf6f0;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.bento-card:hover .bento-zap-screen { transform: translateZ(26px) scale(1.06); }
+.bento-card:hover .bento-zap-play { transform: translate(-50%, -50%) scale(1.14); }
+.bento-card:hover .bento-zap-side--l { transform: translateX(0px) rotateY(10deg) rotateZ(-11deg) translateZ(-6px); opacity: 0.94; }
+.bento-card:hover .bento-zap-side--r { transform: translateX(0px) rotateY(-10deg) rotateZ(11deg) translateZ(-6px); opacity: 0.94; }
+
 /* ---------- 3D Mood Flip Step Transition ---------- */
 .mood-stage-3d {
   perspective: 1400px;

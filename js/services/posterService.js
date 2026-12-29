@@ -6,6 +6,7 @@ const MEDIA_CACHE_KEY = 'cineduo_media_cache_v2';
 const ITUNES_ENDPOINT = 'https://itunes.apple.com/search';
 
 const memoryCache = new Map();
+const trailerResolutionPromises = new Map();
 let cacheLoaded = false;
 let jsonpCounter = 0;
 
@@ -456,6 +457,84 @@ export async function searchLiveMovies(query, limit = 24) {
   const data = await itunesJsonp({ term: trimmed, limit: String(limit) });
   const list = Array.isArray(data.results) ? data.results : [];
   return list.filter((item) => item.trackName && item.artworkUrl100).map(convertItunesToMovie);
+}
+
+/**
+ * Resolves a direct VF MP4/M4V trailer via Apple iTunes Movies FR (JSONP) with deduplication & caching.
+ * Safe in non-DOM environments (Node tests).
+ */
+export async function resolveTrailerMedia(movie, timeoutMs = 3500) {
+  loadCache();
+  if (!movie || !movie.id) {
+    return { previewUrl: null, youtubeTrailerId: null };
+  }
+
+  const cached = memoryCache.get(movie.id);
+  const existingPreview = movie.previewUrl || cached?.previewUrl || null;
+  if (existingPreview) {
+    movie.previewUrl = existingPreview;
+    return { previewUrl: existingPreview, youtubeTrailerId: movie.youtubeTrailerId || null };
+  }
+
+  if (cached?.trailerChecked) {
+    return { previewUrl: null, youtubeTrailerId: movie.youtubeTrailerId || null };
+  }
+
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return { previewUrl: movie.previewUrl || null, youtubeTrailerId: movie.youtubeTrailerId || null };
+  }
+
+  if (trailerResolutionPromises.has(movie.id)) {
+    return trailerResolutionPromises.get(movie.id);
+  }
+
+  const promise = (async () => {
+    let match = null;
+    try {
+      const primaryTerm = String(movie.title || movie.originalTitle || '').trim();
+      if (primaryTerm) {
+        const data = await itunesJsonp({ term: primaryTerm, limit: '6' }, timeoutMs);
+        match = pickBestItunesResult(data.results, movie);
+      }
+      if ((!match || !match.previewUrl) && movie.originalTitle && movie.originalTitle !== movie.title) {
+        const fallbackData = await itunesJsonp({ term: String(movie.originalTitle).trim(), limit: '6' }, timeoutMs);
+        const altMatch = pickBestItunesResult(fallbackData.results, movie);
+        if (altMatch && (altMatch.previewUrl || !match)) {
+          match = altMatch;
+        }
+      }
+    } catch {
+      // Non-blocking fallback to YouTube embed
+    }
+
+    const prev = memoryCache.get(movie.id) || {};
+    const nextPreview = match?.previewUrl || prev.previewUrl || movie.previewUrl || null;
+    const nextMedia = {
+      ...prev,
+      posterUrl: upgradeArtworkUrl(match?.artworkUrl100) || prev.posterUrl || movie.posterUrl || null,
+      previewUrl: nextPreview,
+      frenchPitch: match?.longDescription || match?.shortDescription || prev.frenchPitch || null,
+      frenchTitle: match?.trackName || prev.frenchTitle || null,
+      trailerChecked: true,
+      ts: Date.now()
+    };
+    memoryCache.set(movie.id, nextMedia);
+    saveCache();
+
+    if (nextPreview) {
+      movie.previewUrl = nextPreview;
+    }
+
+    return {
+      previewUrl: nextPreview,
+      youtubeTrailerId: movie.youtubeTrailerId || null
+    };
+  })().finally(() => {
+    trailerResolutionPromises.delete(movie.id);
+  });
+
+  trailerResolutionPromises.set(movie.id, promise);
+  return promise;
 }
 
 /**

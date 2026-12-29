@@ -2,9 +2,9 @@
 // CinéDuo — Panneau Paramètres (10 Thèmes Visuels + Prénoms + Suivi d'Activité)
 // ============================================================================
 
-import { formatDuration } from '../data/movies.js?v=9';
-import { escapeHtml } from '../engine/tilt3d.js?v=9';
-import { withViewTransition } from '../engine/awwwardsMotion.js?v=9';
+import { formatDuration } from '../data/movies.js?v=10';
+import { escapeHtml } from '../engine/tilt3d.js?v=10';
+import { withViewTransition } from '../engine/awwwardsMotion.js?v=10';
 
 export const THEME_OPTIONS = [
   {
@@ -114,6 +114,7 @@ const ACTIVITY_ICONS = {
   match: '💕',
   duel: '🏆',
   mood: '✨',
+  zapping: '🎞️',
   jar: '♥',
   spin: '🎲',
   veto: '🪙',
@@ -214,7 +215,7 @@ export function renderSettingsModal(container, ctx) {
     const fullLog = buildEffectiveActivityLog(state);
     const filteredLog = fullLog.filter((item) => {
       if (activityFilter === 'films') return item.type === 'tonight' || item.type === 'watched';
-      if (activityFilter === 'games') return item.type === 'match' || item.type === 'duel' || item.type === 'mood';
+      if (activityFilter === 'games') return item.type === 'match' || item.type === 'duel' || item.type === 'mood' || item.type === 'zapping';
       if (activityFilter === 'jar') return item.type === 'jar' || item.type === 'spin' || item.type === 'veto';
       return true;
     });
@@ -294,6 +295,10 @@ export function renderSettingsModal(container, ctx) {
             <div class="activity-stat-box">
               <strong>${stats.moodPicks || 0}</strong>
               <span>Sélections Sur-Mesure</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.trailersZapped || 0}</strong>
+              <span>Trailers zappés</span>
             </div>
             <div class="activity-stat-box">
               <strong>${state.jars.length}</strong>

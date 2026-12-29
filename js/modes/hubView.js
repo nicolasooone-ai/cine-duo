@@ -2,16 +2,16 @@
 // CinéDuo — Vue Accueil Cinéma (Sélection Carnet Ciné + Jauge Aléatoire + Bento)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=9';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=9';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=9';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=10';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=10';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=10';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
 import {
   buildTasteProfile,
   rankWithRandomness,
   pickOneWithRandomness
-} from '../services/recommendationEngine.js?v=9';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
+} from '../services/recommendationEngine.js?v=10';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -52,6 +52,9 @@ export function renderHubView(container, ctx) {
 
   const duelA = allCurated.find((m) => m.id === 'knives-out') || pool[0];
   const duelB = allCurated.find((m) => m.id === 'inception') || pool[1];
+  const zapMain = allCurated.find((m) => m.id === 'la-la-land') || pool[0];
+  const zapSideL = allCurated.find((m) => m.id === 'interstellar') || pool[1];
+  const zapSideR = allCurated.find((m) => m.id === 'your-name') || pool[2];
   const swipeA = allCurated.find((m) => m.id === 'amelie-poulain') || pool[2];
   const swipeB = allCurated.find((m) => m.id === 'notting-hill') || pool[3];
   const swipeC = allCurated.find((m) => m.id === 'palm-springs') || pool[4];
@@ -204,6 +207,9 @@ export function renderHubView(container, ctx) {
                 <button type="button" class="btn btn-primary btn-lg" data-route="mood">
                   Trouver un film
                 </button>
+                <button type="button" class="btn btn-secondary btn-lg" data-route="zapping">
+                  🎬 Zapping VF
+                </button>
                 <button type="button" id="hub-instant-pick" class="btn btn-secondary btn-lg">
                   Surprise
                 </button>
@@ -273,12 +279,34 @@ export function renderHubView(container, ctx) {
       <section aria-label="Choisir votre expérience du soir">
         <div class="hub-section__head">
           <div>
-            <h2 class="section-heading">Quatre façons de choisir ce soir</h2>
+            <h2 class="section-heading">Cinq façons de choisir ce soir</h2>
             <p class="lead-copy">Tous les modes s'adaptent à votre Carnet Ciné et à la jauge d'aléatoire (${randomness}%).</p>
           </div>
         </div>
 
         <div class="bento-modes-grid">
+          <button type="button" class="bento-card bento-card--featured" data-route="zapping" data-tilt3d data-tilt-max="6">
+            <div class="bento-card__surface" style="--card-aura: var(--aura-rose)">
+              <div class="bento-art">
+                <div class="bento-zapping-stage" aria-hidden="true">
+                  <div class="bento-zap-side bento-zap-side--l"><img src="${escapeHtml(getInitialPosterUrl(zapSideL))}" data-poster-id="${escapeHtml(zapSideL.id)}" alt="" /></div>
+                  <div class="bento-zap-screen">
+                    <img src="${escapeHtml(getInitialPosterUrl(zapMain))}" data-poster-id="${escapeHtml(zapMain.id)}" alt="" />
+                    <span class="bento-zap-play">▶</span>
+                    <span class="bento-zap-pill">REELS VF</span>
+                  </div>
+                  <div class="bento-zap-side bento-zap-side--r"><img src="${escapeHtml(getInitialPosterUrl(zapSideR))}" data-poster-id="${escapeHtml(zapSideR.id)}" alt="" /></div>
+                </div>
+              </div>
+              <div class="bento-card__head">
+                <h3 class="mode-card__title">Zapping VF</h3>
+                <span class="mode-card__tag">Reels Auto</span>
+              </div>
+              <p class="mode-card__desc">Bandes-annonces enchaînées plein écran — ♥ pour garder au Bocal, swipe pour zapper.</p>
+              <span class="mode-card__cta">Lancer →</span>
+            </div>
+          </button>
+
           <button type="button" class="bento-card" data-route="mood" data-tilt3d data-tilt-max="6">
             <div class="bento-card__surface" style="--card-aura: var(--aura-amber)">
               <div class="bento-art">

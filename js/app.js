@@ -1,22 +1,23 @@
 // ============================================================================
-// CinéDuo — Main Application Orchestrator (v9 Carnet Ciné + Jauge 0–100% + 10 Thèmes)
+// CinéDuo — Main Application Orchestrator (v10 Zapping Reels + Carnet Ciné + 10 Thèmes)
 // ============================================================================
 
-import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=9';
-import { store, getFilteredMovies, countActiveFilters, DEFAULT_RANDOMNESS } from './services/state.js?v=9';
-import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=9';
-import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=9';
-import { describeRandomnessLevel } from './services/recommendationEngine.js?v=9';
-import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=9';
-import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=9';
-import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=9';
-import { renderHubView } from './modes/hubView.js?v=9';
-import { renderMoodView } from './modes/moodPicker.js?v=9';
-import { renderDuelView } from './modes/duelArena.js?v=9';
-import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=9';
-import { renderJarsView } from './modes/jarWheel3d.js?v=9';
-import { renderExplorerView } from './modes/explorerView.js?v=9';
-import { renderSettingsModal } from './modes/settingsModal.js?v=9';
+import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=10';
+import { store, getFilteredMovies, countActiveFilters, DEFAULT_RANDOMNESS } from './services/state.js?v=10';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=10';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=10';
+import { describeRandomnessLevel } from './services/recommendationEngine.js?v=10';
+import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=10';
+import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=10';
+import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=10';
+import { renderHubView } from './modes/hubView.js?v=10';
+import { renderZappingView } from './modes/trailerZapping.js?v=10';
+import { renderMoodView } from './modes/moodPicker.js?v=10';
+import { renderDuelView } from './modes/duelArena.js?v=10';
+import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=10';
+import { renderJarsView } from './modes/jarWheel3d.js?v=10';
+import { renderExplorerView } from './modes/explorerView.js?v=10';
+import { renderSettingsModal } from './modes/settingsModal.js?v=10';
 
 const END_TIME_MODES = [
   { id: 'any', label: 'Peu importe' },
@@ -231,7 +232,7 @@ function updateNavActive(route) {
 }
 
 function performRouteRender(route, opts = {}) {
-  const validRoutes = ['hub', 'mood', 'duel', 'swipe', 'jars', 'explorer'];
+  const validRoutes = ['hub', 'zapping', 'mood', 'duel', 'swipe', 'jars', 'explorer'];
   const nextRoute = validRoutes.includes(route) ? route : 'hub';
   currentRoute = nextRoute;
   updateNavActive(nextRoute);
@@ -288,6 +289,7 @@ function performRouteRender(route, opts = {}) {
   };
 
   if (nextRoute === 'hub') currentUnmount = renderHubView(mainEl, ctx);
+  else if (nextRoute === 'zapping') currentUnmount = renderZappingView(mainEl, ctx);
   else if (nextRoute === 'mood') currentUnmount = renderMoodView(mainEl, ctx);
   else if (nextRoute === 'duel') currentUnmount = renderDuelView(mainEl, ctx);
   else if (nextRoute === 'swipe') currentUnmount = renderSwipeDuoView(mainEl, ctx);
@@ -729,6 +731,7 @@ document.addEventListener('keydown', (e) => {
     if (!movieModal.hidden) closeMovieModal();
     else if (!settingsModal.hidden) closeSettingsModal();
     else if (!celebrationModal.hidden) closeCelebration();
+    else if (document.body.classList.contains('is-zapping-fullscreen')) return;
     else if (!couplePopover.hidden) setCouplePopover(false);
     else if (!filtersDrawer.hidden) setFiltersOpen(false);
   } else if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches('[role="button"][data-open-movie]')) {

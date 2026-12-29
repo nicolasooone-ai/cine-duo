@@ -2,18 +2,18 @@
 // CinéDuo — Vue Catalogue Infini (Tri "Pour nous" + 7 Tris + Carnet Ciné Express)
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=9';
-import { getInitialPosterUrl } from '../services/posterService.js?v=9';
+import { MOVIES } from '../data/movies.js?v=10';
+import { getInitialPosterUrl } from '../services/posterService.js?v=10';
 import {
   INFINITE_CATEGORIES,
   fetchInfinitePage,
   getAllInfiniteMovies,
   getInfiniteLoadedCount,
   searchUniversalMovies
-} from '../services/infiniteCatalog.js?v=9';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=9';
-import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=9';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=9';
+} from '../services/infiniteCatalog.js?v=10';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
+import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=10';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
 
 export const CATALOG_SORTS = [
   { id: 'for-us', label: '🎯 Pour nous' },

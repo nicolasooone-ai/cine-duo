@@ -2,7 +2,7 @@
 // CinéDuo — Reactive Persistent Store, 10 Themes, Global Randomness & Activity
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=9';
+import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=10';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
@@ -79,7 +79,8 @@ const DEFAULT_STATS = {
   matchesFound: 0,
   moodPicks: 0,
   jarSpins: 0,
-  vetosUsed: 0
+  vetosUsed: 0,
+  trailersZapped: 0
 };
 
 function buildDefaultState() {
