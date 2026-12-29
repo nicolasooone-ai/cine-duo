@@ -2,13 +2,13 @@
 // CinéDuo — Mode "Match Duo" (1 Téléphone + 2 Téléphones En Direct Simultané)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
-import { getInitialPosterUrl } from '../services/posterService.js?v=11';
-import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
-import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=11';
-import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=12';
+import { getInitialPosterUrl } from '../services/posterService.js?v=12';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
+import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=12';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 function utf8ToBase64Url(str) {
   const bytes = new TextEncoder().encode(str);
@@ -382,6 +382,7 @@ export function renderSwipeDuoView(container, ctx) {
     session.history = [];
     session.qrSvg = '';
     session.phase = 'lobby';
+    store.incrementStat('liveRoomsJoined', 1);
 
     liveRoom = createLiveDuoRoom({
       roomCode: code,
@@ -439,6 +440,7 @@ export function renderSwipeDuoView(container, ctx) {
     session.votes2 = {};
     session.history = [];
     session.phase = 'joining';
+    store.incrementStat('liveRoomsJoined', 1);
 
     liveRoom = createLiveDuoRoom({
       roomCode: code,

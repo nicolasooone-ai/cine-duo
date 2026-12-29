@@ -4,28 +4,28 @@
 // Connecté aux Filtres du haut, au Carnet Ciné & à la Jauge d'Aléatoire (0–100%)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=11';
+import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=12';
 import {
   getInitialPosterUrl,
   getBackdropUrl,
   getYouTubeTrailerUrl,
   resolveTrailerMedia
-} from '../services/posterService.js?v=11';
+} from '../services/posterService.js?v=12';
 import {
   getAllInfiniteMovies,
   getMovieByAnyId,
   fetchMovieById,
   enrichMovieFullDetails,
   loadFreshInfinitePool
-} from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+} from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
 import {
   buildTasteProfile,
   selectDeckWithRandomness,
   scoreMovieAffinity
-} from '../services/recommendationEngine.js?v=11';
-import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=11';
-import { escapeHtml, renderHeartIconSVG } from '../engine/tilt3d.js?v=11';
+} from '../services/recommendationEngine.js?v=12';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=12';
+import { escapeHtml, renderHeartIconSVG } from '../engine/tilt3d.js?v=12';
 
 const KEN_BURNS_DURATION_MS = 9000;
 
@@ -354,6 +354,7 @@ export function renderZappingView(container, ctx) {
     });
 
     const initialDeckIds = role === 'host' ? feed.slice(0, 25).map((m) => m.id) : [];
+    store.incrementStat('liveRoomsJoined', 1);
 
     liveRoom = createLiveDuoRoom({
       roomCode: `ZP${cleanCode}`,

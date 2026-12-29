@@ -3,15 +3,15 @@
 // 3 Dossiers scellés sans titre ni affiche : indices d'ambiance + accroche caviardée
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=12';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
 import {
   buildTasteProfile,
   selectDeckWithRandomness,
   scoreMovieAffinity
-} from '../services/recommendationEngine.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+} from '../services/recommendationEngine.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 const STOP_WORDS = new Set([
   'dans', 'avec', 'pour', 'sous', 'sans', 'plus', 'tout', 'tous', 'toute', 'toutes',

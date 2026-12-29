@@ -2,12 +2,12 @@
 // CinéDuo — Mode "Sur-Mesure" (Cartes Chaleureuses + Affiches Miniatures + Destin 3D)
 // ============================================================================
 
-import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=11';
-import { getInitialPosterUrl } from '../services/posterService.js?v=11';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
-import { buildTasteProfile, scoreMovieAffinity } from '../services/recommendationEngine.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=12';
+import { getInitialPosterUrl } from '../services/posterService.js?v=12';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
+import { buildTasteProfile, scoreMovieAffinity } from '../services/recommendationEngine.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 export const TONE_OPTIONS = [
   {

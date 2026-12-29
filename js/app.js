@@ -1,26 +1,26 @@
 // ============================================================================
-// CinéDuo — Main Application Orchestrator (v11 Mystère + Zapping Duo + Tickets + Succès + PWA)
+// CinéDuo — Main Application Orchestrator (v12 · 60 Succès + Mystère + Zapping Duo + PWA)
 // ============================================================================
 
-import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=11';
-import { store, getFilteredMovies, countActiveFilters, DEFAULT_RANDOMNESS } from './services/state.js?v=11';
-import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=11';
-import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getAllInfiniteMovies, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=11';
-import { describeRandomnessLevel } from './services/recommendationEngine.js?v=11';
-import { evaluateAchievements } from './services/achievementsService.js?v=11';
-import { openShareTicketModal } from './services/ticketShareService.js?v=11';
-import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=11';
-import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=11';
-import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=11';
-import { renderHubView } from './modes/hubView.js?v=11';
-import { renderZappingView } from './modes/trailerZapping.js?v=11';
-import { renderMysteryView } from './modes/mysteryMode.js?v=11';
-import { renderMoodView } from './modes/moodPicker.js?v=11';
-import { renderDuelView } from './modes/duelArena.js?v=11';
-import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=11';
-import { renderJarsView } from './modes/jarWheel3d.js?v=11';
-import { renderExplorerView } from './modes/explorerView.js?v=11';
-import { renderSettingsModal } from './modes/settingsModal.js?v=11';
+import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=12';
+import { store, getFilteredMovies, countActiveFilters, DEFAULT_RANDOMNESS } from './services/state.js?v=12';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=12';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getAllInfiniteMovies, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=12';
+import { describeRandomnessLevel } from './services/recommendationEngine.js?v=12';
+import { evaluateAchievements } from './services/achievementsService.js?v=12';
+import { openShareTicketModal } from './services/ticketShareService.js?v=12';
+import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=12';
+import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=12';
+import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=12';
+import { renderHubView } from './modes/hubView.js?v=12';
+import { renderZappingView } from './modes/trailerZapping.js?v=12';
+import { renderMysteryView } from './modes/mysteryMode.js?v=12';
+import { renderMoodView } from './modes/moodPicker.js?v=12';
+import { renderDuelView } from './modes/duelArena.js?v=12';
+import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=12';
+import { renderJarsView } from './modes/jarWheel3d.js?v=12';
+import { renderExplorerView } from './modes/explorerView.js?v=12';
+import { renderSettingsModal } from './modes/settingsModal.js?v=12';
 
 const END_TIME_MODES = [
   { id: 'any', label: 'Peu importe' },
@@ -587,6 +587,11 @@ function closeMovieModal() {
 function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux.') {
   if (!movie) return;
   store.incrementStat('moviesChosen');
+  const now = new Date();
+  const hr = now.getHours();
+  if (hr >= 23 || hr < 5 || (hr === 22 && now.getMinutes() >= 45)) {
+    store.incrementStat('nightOwlSessions', 1);
+  }
   store.logActivity({
     type: 'tonight',
     title: `« ${movie.title} » choisi pour la soirée`,
@@ -875,11 +880,19 @@ function checkAndToastAchievements(nextState) {
     const res = evaluateAchievements(nextState, getAllInfiniteMovies());
     if (res.newlyUnlocked.length > 0) {
       store.recordUnlockedAchievements(res.newlyUnlocked, false);
-      res.newlyUnlocked.forEach((a, idx) => {
+      if (res.newlyUnlocked.length <= 2) {
+        res.newlyUnlocked.forEach((a, idx) => {
+          setTimeout(() => {
+            showToast(`🏆 Succès débloqué : ${a.icon} ${a.title} !`, 'achievement');
+          }, idx * 450);
+        });
+      } else {
+        const first = res.newlyUnlocked[0];
+        showToast(`🏆 Succès débloqué : ${first.icon} ${first.title} !`, 'achievement');
         setTimeout(() => {
-          showToast(`🏆 Succès débloqué : ${a.icon} ${a.title} !`, 'achievement');
-        }, idx * 450);
-      });
+          showToast(`🏆 +${res.newlyUnlocked.length - 1} autres succès débloqués dans Paramètres !`, 'achievement');
+        }, 550);
+      }
     }
   } finally {
     checkingAchievements = false;
@@ -961,7 +974,7 @@ window.addEventListener('appinstalled', () => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=11').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=12').catch(() => {});
   });
 }
 

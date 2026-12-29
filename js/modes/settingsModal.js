@@ -2,11 +2,15 @@
 // CinéDuo — Panneau Paramètres (10 Thèmes Visuels + Prénoms + Suivi d'Activité)
 // ============================================================================
 
-import { formatDuration } from '../data/movies.js?v=11';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=11';
-import { evaluateAchievements } from '../services/achievementsService.js?v=11';
-import { escapeHtml } from '../engine/tilt3d.js?v=11';
-import { withViewTransition } from '../engine/awwwardsMotion.js?v=11';
+import { formatDuration } from '../data/movies.js?v=12';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=12';
+import {
+  ACHIEVEMENT_CATEGORIES,
+  TIER_META,
+  evaluateAchievements
+} from '../services/achievementsService.js?v=12';
+import { escapeHtml } from '../engine/tilt3d.js?v=12';
+import { withViewTransition } from '../engine/awwwardsMotion.js?v=12';
 
 export const THEME_OPTIONS = [
   {
@@ -186,6 +190,7 @@ export function renderSettingsModal(container, ctx) {
 
   let activeTab = ctx.initialTab || 'appearance';
   let activityFilter = 'all';
+  let achFilter = 'all';
   let confirmClear = false;
 
   function computeWatchedMinutes(state) {
@@ -319,33 +324,86 @@ export function renderSettingsModal(container, ctx) {
               <div class="achievements-progress-fill" style="width:${achPct}%"></div>
             </div>
             <p style="margin:0;font-size:0.78rem;color:var(--text-secondary)">
-              ${achPct}% de vos trophées cinéma débloqués ensemble — chaque séance, Match, Mystère ou Ticket fait avancer la collection !
+              ${ach.coupleRank.nextTitle
+                ? `${achPct}% complété · Encore <strong>${ach.coupleRank.remainingForNext}</strong> succès avant « ${escapeHtml(ach.coupleRank.nextTitle)} » !`
+                : `100% complété · Vous avez atteint le rang suprême de CinéDuo ! 👑`}
             </p>
+            <div class="ach-tiers-row">
+              ${Object.values(TIER_META).map((t) => {
+                const tc = ach.tierCounts?.[t.id] || { unlocked: 0, total: 0 };
+                return `<span class="ach-tier-chip ach-tier-chip--${t.id} tabular">${t.badge} ${t.label} ${tc.unlocked}/${tc.total}</span>`;
+              }).join('')}
+            </div>
           </div>
         </section>
 
         <section class="settings-section">
-          <h3 class="settings-section__title">Vos 16 Succès Cinéma</h3>
-          <div class="achievements-grid">
-            ${ach.items.map((item) => {
-              const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.target)) * 100));
+          <div class="ach-cat-bar" role="tablist" aria-label="Filtrer les succès par catégorie">
+            ${ACHIEVEMENT_CATEGORIES.map((cat) => {
+              let countLabel = '';
+              if (cat.id === 'all') countLabel = `${ach.totalCount}`;
+              else if (cat.id === 'unlocked') countLabel = `${ach.unlockedCount}`;
+              else if (cat.id === 'locked') countLabel = `${ach.totalCount - ach.unlockedCount}`;
+              else {
+                const inCat = ach.items.filter((i) => i.category === cat.id);
+                const doneCat = inCat.filter((i) => i.unlocked).length;
+                countLabel = `${doneCat}/${inCat.length}`;
+              }
               return `
-                <article class="achievement-card ${item.unlocked ? 'is-unlocked' : ''}">
-                  <span class="achievement-card__icon" aria-hidden="true">${item.icon}</span>
-                  <div class="achievement-card__body">
-                    <div class="achievement-card__top">
-                      <span class="achievement-card__title">${escapeHtml(item.title)}</span>
-                      <span class="achievement-card__pill tabular">${item.unlocked ? '✓ Débloqué' : `${item.progress}/${item.target}`}</span>
-                    </div>
-                    <p class="achievement-card__desc">${escapeHtml(item.desc)}</p>
-                    <div class="achievement-card__bar">
-                      <div class="achievement-card__bar-fill" style="width:${pct}%"></div>
-                    </div>
-                  </div>
-                </article>
+                <button type="button" class="filter-chip ${achFilter === cat.id ? 'is-active' : ''}" data-ach-filter="${cat.id}">
+                  ${escapeHtml(cat.label)} <span style="opacity:0.75">(${countLabel})</span>
+                </button>
               `;
             }).join('')}
           </div>
+
+          ${(() => {
+            const visibleAch = ach.items
+              .filter((item) => {
+                if (achFilter === 'unlocked') return item.unlocked;
+                if (achFilter === 'locked') return !item.unlocked;
+                if (achFilter !== 'all') return item.category === achFilter;
+                return true;
+              })
+              .sort((a, b) => {
+                if (a.unlocked !== b.unlocked) return a.unlocked ? -1 : 1;
+                const ra = a.progress / Math.max(1, a.target);
+                const rb = b.progress / Math.max(1, b.target);
+                return rb - ra;
+              });
+
+            if (visibleAch.length === 0) {
+              return `<p class="lead-copy" style="font-size:0.86rem;padding:12px 0">Aucun succès dans ce filtre pour le moment.</p>`;
+            }
+
+            return `
+              <div class="achievements-grid">
+                ${visibleAch.map((item) => {
+                  const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.target)) * 100));
+                  const tierInfo = TIER_META[item.tier] || TIER_META.bronze;
+                  const unit = item.unit || '';
+                  return `
+                    <article class="achievement-card achievement-card--${item.tier} ${item.unlocked ? 'is-unlocked' : ''}">
+                      <span class="achievement-card__icon" aria-hidden="true">${item.icon}</span>
+                      <div class="achievement-card__body">
+                        <div class="achievement-card__top">
+                          <span class="achievement-card__title">${escapeHtml(item.title)}</span>
+                          <span class="achievement-card__pill tabular">${item.unlocked ? '✓ Débloqué' : `${item.progress}${unit}/${item.target}${unit}`}</span>
+                        </div>
+                        <p class="achievement-card__desc">${escapeHtml(item.desc)}</p>
+                        <div class="achievement-card__foot">
+                          <span class="achievement-tier-tag achievement-tier-tag--${item.tier}">${tierInfo.badge} ${tierInfo.label}</span>
+                          <div class="achievement-card__bar">
+                            <div class="achievement-card__bar-fill" style="width:${pct}%"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          })()}
         </section>
       ` : `
         <section class="settings-section">
@@ -482,6 +540,13 @@ export function renderSettingsModal(container, ctx) {
     container.querySelectorAll('[data-log-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activityFilter = btn.dataset.logFilter;
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-ach-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        achFilter = btn.dataset.achFilter;
         render();
       });
     });

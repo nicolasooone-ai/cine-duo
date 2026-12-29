@@ -2,18 +2,18 @@
 // CinéDuo — Vue Catalogue Infini (Tri "Pour nous" + 7 Tris + Carnet Ciné Express)
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=11';
-import { getInitialPosterUrl } from '../services/posterService.js?v=11';
+import { MOVIES } from '../data/movies.js?v=12';
+import { getInitialPosterUrl } from '../services/posterService.js?v=12';
 import {
   INFINITE_CATEGORIES,
   fetchInfinitePage,
   getAllInfiniteMovies,
   getInfiniteLoadedCount,
   searchUniversalMovies
-} from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
-import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+} from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
+import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 export const CATALOG_SORTS = [
   { id: 'for-us', label: '🎯 Pour nous' },
@@ -266,6 +266,7 @@ export function renderExplorerView(container, ctx) {
       return;
     }
     searching = true;
+    store.incrementStat('searchesDone', 1);
     render();
     try {
       const results = await searchUniversalMovies(q);

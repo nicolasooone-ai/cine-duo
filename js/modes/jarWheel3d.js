@@ -2,11 +2,11 @@
 // CinéDuo — Vue "Le Bocal" (Watchlist vide par défaut + Retrait facile + Roue 3D + Veto)
 // ============================================================================
 
-import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
-import { getInitialPosterUrl } from '../services/posterService.js?v=11';
-import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=11';
-import { pickOneWithRandomness } from '../services/recommendationEngine.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=12';
+import { getInitialPosterUrl } from '../services/posterService.js?v=12';
+import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=12';
+import { pickOneWithRandomness } from '../services/recommendationEngine.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 export function renderJarsView(container, ctx) {
   const { store, celebrateMovie, showToast } = ctx;
@@ -100,7 +100,6 @@ export function renderJarsView(container, ctx) {
     if (spinning || !selectedMovie || !store.canUseVetoTonight()) return;
     excludedIds.add(selectedMovie.id);
     store.consumeVeto();
-    store.incrementStat('vetosUsed');
     store.logActivity({
       type: 'veto',
       title: `Jeton Veto utilisé sur « ${selectedMovie.title} »`,

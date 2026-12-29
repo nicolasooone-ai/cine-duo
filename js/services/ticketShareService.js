@@ -3,9 +3,9 @@
 // Double note Cassandre / Nicolas + Mot souvenir + Web Share API / Export PNG
 // ============================================================================
 
-import { computeEndTime, formatDuration } from '../data/movies.js?v=11';
-import { getInitialPosterUrl } from './posterService.js?v=11';
-import { escapeHtml } from '../engine/tilt3d.js?v=11';
+import { computeEndTime, formatDuration } from '../data/movies.js?v=12';
+import { getInitialPosterUrl } from './posterService.js?v=12';
+import { escapeHtml } from '../engine/tilt3d.js?v=12';
 
 function loadCorsImage(url, timeoutMs = 1900) {
   if (!url || typeof Image === 'undefined' || url.startsWith('data:image/svg')) {

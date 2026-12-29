@@ -2,7 +2,7 @@
 // CinéDuo — Reactive Persistent Store, 10 Themes, Global Randomness & Activity
 // ============================================================================
 
-import { MOVIES, formatDuration, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=11';
+import { MOVIES, formatDuration, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=12';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
@@ -82,7 +82,14 @@ const DEFAULT_STATS = {
   vetosUsed: 0,
   trailersZapped: 0,
   mysteriesSolved: 0,
-  ticketsShared: 0
+  ticketsShared: 0,
+  surprisePicks: 0,
+  searchesDone: 0,
+  liveRoomsJoined: 0,
+  pureCarnetUsed: 0,
+  pureRandomUsed: 0,
+  customEndTimeUsed: 0,
+  nightOwlSessions: 0
 };
 
 function normalizeCustomEndTime(raw) {
@@ -118,6 +125,7 @@ function buildDefaultState() {
     watched: [],
     vetoUsedDate: null,
     unlockedAchievements: {},
+    triedThemes: [savedTheme ? normalizeTheme(savedTheme) : 'warm-dark'],
     stats: { ...DEFAULT_STATS },
     activityLog: []
   };
@@ -149,6 +157,9 @@ export function createStore() {
           unlockedAchievements: parsed.unlockedAchievements && typeof parsed.unlockedAchievements === 'object'
             ? { ...parsed.unlockedAchievements }
             : {},
+          triedThemes: Array.isArray(parsed.triedThemes) && parsed.triedThemes.length > 0
+            ? [...new Set(parsed.triedThemes)]
+            : [state.theme],
           stats: { ...DEFAULT_STATS, ...(parsed.stats || {}) },
           activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice(0, 80) : []
         };
@@ -252,7 +263,9 @@ export function createStore() {
 
     setTheme(theme) {
       const next = normalizeTheme(theme);
-      state = { ...state, theme: next };
+      const prevTried = Array.isArray(state.triedThemes) ? state.triedThemes : [state.theme];
+      const nextTried = prevTried.includes(next) ? prevTried : [...prevTried, next];
+      state = { ...state, theme: next, triedThemes: nextTried };
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.theme = next;
         const meta = document.getElementById('meta-theme-color');
@@ -285,9 +298,20 @@ export function createStore() {
       if ('customEndTime' in partial) {
         nextFilters.customEndTime = normalizeCustomEndTime(partial.customEndTime);
       }
+      const nextStats = { ...DEFAULT_STATS, ...state.stats };
+      if (nextFilters.randomness === 0) {
+        nextStats.pureCarnetUsed = Math.max(1, Number(nextStats.pureCarnetUsed) || 0);
+      }
+      if (nextFilters.randomness === 100) {
+        nextStats.pureRandomUsed = Math.max(1, Number(nextStats.pureRandomUsed) || 0);
+      }
+      if (nextFilters.maxEndMode === 'custom') {
+        nextStats.customEndTimeUsed = Math.max(1, Number(nextStats.customEndTimeUsed) || 0);
+      }
       state = {
         ...state,
-        filters: nextFilters
+        filters: nextFilters,
+        stats: nextStats
       };
       notify();
     },
@@ -451,8 +475,17 @@ export function createStore() {
       const avgStars = Math.max(1, Math.min(5, Math.round((herStars + hisStars) / 2)));
       const memoryNote = String(extra.memoryNote ?? prev?.memoryNote ?? '').trim().slice(0, 140);
 
+      const now = new Date();
+      const hr = now.getHours();
+      const mins = now.getMinutes();
+      const isLateNight = hr >= 23 || hr < 5 || (hr === 22 && mins >= 45);
+      const nextStats = isLateNight
+        ? { ...DEFAULT_STATS, ...state.stats, nightOwlSessions: (Number(state.stats?.nightOwlSessions) || 0) + 1 }
+        : state.stats;
+
       state = {
         ...state,
+        stats: nextStats,
         watched: [
           {
             movieId: movie.id,

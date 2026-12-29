@@ -2,17 +2,17 @@
 // CinéDuo — Vue Accueil Cinéma (Sélection Carnet Ciné + Jauge Aléatoire + Bento)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=11';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=11';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=12';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=12';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=12';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=12';
 import {
   buildTasteProfile,
   rankWithRandomness,
   pickOneWithRandomness
-} from '../services/recommendationEngine.js?v=11';
-import { evaluateAchievements } from '../services/achievementsService.js?v=11';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
+} from '../services/recommendationEngine.js?v=12';
+import { evaluateAchievements } from '../services/achievementsService.js?v=12';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=12';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -492,6 +492,7 @@ export function renderHubView(container, ctx) {
   });
 
   container.querySelector('#hub-instant-pick')?.addEventListener('click', () => {
+    store.incrementStat('surprisePicks', 1);
     const source = selectionSource.length > 0 ? selectionSource : allCurated;
     const pick = pickOneWithRandomness(source, store.getState(), { profile, allKnownMovies: allInfinite }) || allCurated[0];
     if (pick) openMovieModal(pick);
