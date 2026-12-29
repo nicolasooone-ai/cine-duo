@@ -1,6 +1,6 @@
 // ============================================================================
-// CinéDuo — Architectural Monochrome Cinema Stage (Zero Polka Dots / Bokeh)
-// Subtle Zenith Projector Wash + Low-Opacity 3D Perspective Grid
+// CinéDuo — Warm Architectural Cinema Stage (4 Themes · Zero Polka Dots)
+// Subtle Candlelit Projector Wash + Low-Opacity 3D Perspective Grid
 // ============================================================================
 
 export function initStage3D(canvas) {
@@ -9,7 +9,7 @@ export function initStage3D(canvas) {
   if (!ctx) return { setTheme() {}, destroy() {} };
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  let theme = document.documentElement.dataset.theme || 'warm-dark';
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -30,7 +30,7 @@ export function initStage3D(canvas) {
 
   function onPointerMove(e) {
     if (reducedMotion || width === 0 || height === 0) return;
-    cam.tx = ((e.clientX / width) - 0.5) * 48;
+    cam.tx = ((e.clientX / width) - 0.5) * 46;
     cam.ty = ((e.clientY / height) - 0.5) * 24;
   }
 
@@ -41,34 +41,47 @@ export function initStage3D(canvas) {
     }
   }
 
-  function drawZenithLight(isLight) {
-    const cx = width * 0.5 - cam.x * 0.7;
+  function drawZenithLight() {
+    const cx = width * 0.5 - cam.x * 0.65;
     const cy = -height * 0.14 - cam.y * 0.4;
-    const r = Math.max(width, height) * 0.85;
+    const r = Math.max(width, height) * 0.88;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    if (isLight) {
-      g.addColorStop(0, 'rgba(9, 9, 11, 0.032)');
-      g.addColorStop(0.55, 'rgba(9, 9, 11, 0.01)');
-      g.addColorStop(1, 'rgba(250, 250, 250, 0)');
-    } else {
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.048)');
-      g.addColorStop(0.45, 'rgba(255, 255, 255, 0.016)');
+
+    if (theme === 'warm-light' || theme === 'light') {
+      g.addColorStop(0, 'rgba(212, 118, 85, 0.08)');
+      g.addColorStop(0.5, 'rgba(212, 118, 85, 0.025)');
+      g.addColorStop(1, 'rgba(250, 245, 239, 0)');
+    } else if (theme === 'obsidian') {
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
+      g.addColorStop(0.48, 'rgba(255, 255, 255, 0.014)');
       g.addColorStop(1, 'rgba(9, 9, 11, 0)');
+    } else if (theme === 'rose-night') {
+      g.addColorStop(0, 'rgba(242, 182, 193, 0.09)');
+      g.addColorStop(0.48, 'rgba(229, 142, 158, 0.03)');
+      g.addColorStop(1, 'rgba(20, 15, 18, 0)');
+    } else {
+      // warm-dark default: cozy candlelit amber projector glow
+      g.addColorStop(0, 'rgba(243, 179, 122, 0.095)');
+      g.addColorStop(0.48, 'rgba(229, 147, 101, 0.032)');
+      g.addColorStop(1, 'rgba(14, 11, 10, 0)');
     }
+
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
   }
 
-  function drawPerspectiveGrid(isLight) {
-    const horizonY = height * 0.62 - cam.y * 0.45;
-    const vanishX = width * 0.5 - cam.x * 0.8;
-    const strokeRgb = isLight ? '9, 9, 11' : '255, 255, 255';
-    const baseAlpha = isLight ? 0.034 : 0.036;
+  function drawPerspectiveGrid() {
+    const isLight = theme === 'warm-light' || theme === 'light';
+    const horizonY = height * 0.62 - cam.y * 0.42;
+    const vanishX = width * 0.5 - cam.x * 0.75;
+    const strokeRgb = isLight
+      ? '92, 62, 46'
+      : (theme === 'obsidian' ? '255, 255, 255' : (theme === 'rose-night' ? '248, 208, 218' : '255, 224, 196'));
+    const baseAlpha = isLight ? 0.036 : 0.035;
 
     ctx.save();
     ctx.lineWidth = 1;
 
-    // Horizontal perspective lines fading towards the horizon
     const rows = 9;
     for (let i = 1; i <= rows; i++) {
       const t = Math.pow(i / rows, 2.25);
@@ -81,7 +94,6 @@ export function initStage3D(canvas) {
       ctx.stroke();
     }
 
-    // Radiating perspective verticals
     const cols = 12;
     const spread = width * 1.45;
     for (let j = -cols; j <= cols; j++) {
@@ -111,9 +123,8 @@ export function initStage3D(canvas) {
     cam.x += (cam.tx - cam.x) * 0.05;
     cam.y += (cam.ty - cam.y) * 0.05;
 
-    const isLight = theme === 'light';
-    drawZenithLight(isLight);
-    drawPerspectiveGrid(isLight);
+    drawZenithLight();
+    drawPerspectiveGrid();
 
     if (!reducedMotion) {
       rafId = requestAnimationFrame(render);
@@ -134,7 +145,7 @@ export function initStage3D(canvas) {
 
   return {
     setTheme(nextTheme) {
-      theme = nextTheme === 'light' ? 'light' : 'dark';
+      theme = nextTheme || 'warm-dark';
       if (reducedMotion) render();
     },
     destroy() {
@@ -158,7 +169,7 @@ export function fireCinemaConfetti(canvas) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ['#fafafa', '#e4e4e7', '#a1a1aa', '#f43f5e', '#10b981'];
+  const colors = ['#f6c99e', '#e59365', '#f43f5e', '#fbf6f0', '#10b981'];
   const pieces = Array.from({ length: 85 }, () => {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
     const speed = 5.4 + Math.random() * 9.5;

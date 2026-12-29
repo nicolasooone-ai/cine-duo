@@ -1,12 +1,26 @@
 // ============================================================================
-// CinéDuo — Reactive Persistent Store, Dark Default, Global Category Filters
+// CinéDuo — Reactive Persistent Store, 4 Themes, Global Filters & Activity Log
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=7';
+import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=8';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
 const JARS_CLEARED_KEY = 'cineduo_jars_cleared_v7';
+
+export const VALID_THEMES = ['warm-dark', 'obsidian', 'rose-night', 'warm-light'];
+export const THEME_META_COLORS = {
+  'warm-dark': '#0e0b0a',
+  obsidian: '#09090b',
+  'rose-night': '#140f12',
+  'warm-light': '#faf5ef'
+};
+
+export function normalizeTheme(theme) {
+  if (theme === 'dark') return 'warm-dark';
+  if (theme === 'light') return 'warm-light';
+  return VALID_THEMES.includes(theme) ? theme : 'warm-dark';
+}
 
 function getTodayIso(now = new Date()) {
   const y = now.getFullYear();
@@ -27,34 +41,46 @@ function safeStorage() {
 
 function matchesJarItem(item, targetId) {
   if (!item || !targetId) return false;
-  return item.movieId === targetId || (item.movieData && (item.movieData.id === targetId || item.movieData.imdbId === targetId));
+  if (item.movieId === targetId || item.imdbId === targetId) return true;
+  if (item.movieData && (item.movieData.id === targetId || item.movieData.imdbId === targetId)) return true;
+  const builtin = MOVIES.find((m) => m.id === item.movieId);
+  return Boolean(builtin && (builtin.id === targetId || builtin.imdbId === targetId));
 }
 
-// Empty by default per Cassandre & Nicolas request
-const DEFAULT_JAR_SEEDS = [];
+const DEFAULT_STATS = {
+  moviesChosen: 0,
+  duelsCompleted: 0,
+  swipesCompleted: 0,
+  matchesFound: 0,
+  moodPicks: 0,
+  jarSpins: 0,
+  vetosUsed: 0
+};
 
 function buildDefaultState() {
   const storage = safeStorage();
   const savedTheme = storage.getItem(THEME_KEY);
 
   return {
-    theme: savedTheme === 'light' ? 'light' : 'dark',
+    theme: savedTheme ? normalizeTheme(savedTheme) : 'warm-dark',
     couple: {
       herName: 'Cassandre',
       hisName: 'Nicolas'
     },
     filters: {
-      categories: [], // empty = all categories
-      platforms: [],  // empty = all platforms
+      categories: [],
+      platforms: [],
       maxEndMode: 'any',
       noHorror: true,
       feelGoodOnly: false,
       highRatedOnly: false,
       hideWatched: true
     },
-    jars: [...DEFAULT_JAR_SEEDS],
+    jars: [],
     watched: [],
-    vetoUsedDate: null
+    vetoUsedDate: null,
+    stats: { ...DEFAULT_STATS },
+    activityLog: []
   };
 }
 
@@ -78,7 +104,9 @@ export function createStore() {
             categories: Array.isArray(parsed.filters?.categories) ? parsed.filters.categories : []
           },
           jars: Array.isArray(parsed.jars) ? parsed.jars : [],
-          watched: Array.isArray(parsed.watched) ? parsed.watched : []
+          watched: Array.isArray(parsed.watched) ? parsed.watched : [],
+          stats: { ...DEFAULT_STATS, ...(parsed.stats || {}) },
+          activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice(0, 80) : []
         };
         if (state.couple.herName === 'Elle' && state.couple.hisName === 'Toi') {
           state.couple = { herName: 'Cassandre', hisName: 'Nicolas' };
@@ -86,7 +114,6 @@ export function createStore() {
       }
     }
 
-    // One-time v7 migration: clear legacy cached jars cleanly
     if (storage.getItem(JARS_CLEARED_KEY) !== '1') {
       state.jars = [];
       storage.setItem(JARS_CLEARED_KEY, '1');
@@ -94,11 +121,7 @@ export function createStore() {
     }
 
     const savedTheme = storage.getItem(THEME_KEY);
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      state.theme = savedTheme;
-    } else {
-      state.theme = 'dark';
-    }
+    state.theme = savedTheme ? normalizeTheme(savedTheme) : 'warm-dark';
   } catch {
     // Fallback cleanly to defaults
   }
@@ -117,6 +140,36 @@ export function createStore() {
     listeners.forEach((fn) => {
       try { fn(state); } catch { /* noop */ }
     });
+  }
+
+  function pushActivityInternal({ type = 'info', title = '', detail = '', movie = null }) {
+    if (!title) return;
+    const now = Date.now();
+    const movieId = movie?.id || null;
+    const movieTitle = movie?.title || null;
+    const top = state.activityLog[0];
+    if (
+      top &&
+      top.type === type &&
+      top.title === title &&
+      top.movieId === movieId &&
+      Math.abs(now - (top.ts || 0)) < 3000
+    ) {
+      return;
+    }
+    const entry = {
+      id: `${now}-${Math.random().toString(36).slice(2, 6)}`,
+      type,
+      title,
+      detail: String(detail || ''),
+      movieId,
+      movieTitle,
+      ts: now
+    };
+    state = {
+      ...state,
+      activityLog: [entry, ...state.activityLog].slice(0, 80)
+    };
   }
 
   function getAllKnownMovies() {
@@ -154,18 +207,20 @@ export function createStore() {
     },
 
     setTheme(theme) {
-      const next = theme === 'light' ? 'light' : 'dark';
+      const next = normalizeTheme(theme);
       state = { ...state, theme: next };
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.theme = next;
         const meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', next === 'light' ? '#fafafa' : '#09090b');
+        if (meta) meta.setAttribute('content', THEME_META_COLORS[next] || '#0e0b0a');
       }
       notify();
     },
 
     toggleTheme() {
-      this.setTheme(state.theme === 'dark' ? 'light' : 'dark');
+      const idx = VALID_THEMES.indexOf(state.theme);
+      const next = VALID_THEMES[(idx + 1) % VALID_THEMES.length];
+      this.setTheme(next);
     },
 
     setCouple(herName, hisName) {
@@ -228,6 +283,30 @@ export function createStore() {
       notify();
     },
 
+    incrementStat(key, delta = 1) {
+      if (!key) return;
+      const cur = Number(state.stats?.[key]) || 0;
+      state = {
+        ...state,
+        stats: {
+          ...DEFAULT_STATS,
+          ...state.stats,
+          [key]: Math.max(0, cur + delta)
+        }
+      };
+      notify();
+    },
+
+    logActivity(entry) {
+      pushActivityInternal(entry || {});
+      notify();
+    },
+
+    clearActivityLog() {
+      state = { ...state, activityLog: [] };
+      notify();
+    },
+
     isInJar(movieId) {
       if (!movieId) return false;
       return state.jars.some((item) => matchesJarItem(item, movieId));
@@ -253,6 +332,7 @@ export function createStore() {
           jars: [
             {
               movieId: movie.id,
+              imdbId: movie.imdbId || null,
               jar,
               addedAt: Date.now(),
               movieData: isBuiltin ? null : movie
@@ -260,6 +340,12 @@ export function createStore() {
             ...state.jars
           ]
         };
+        pushActivityInternal({
+          type: 'jar',
+          title: `« ${movie.title} » ajouté au Bocal`,
+          detail: 'Mis de côté pour une prochaine séance',
+          movie
+        });
       }
       notify();
       return true;
@@ -313,6 +399,12 @@ export function createStore() {
           ...others
         ]
       };
+      pushActivityInternal({
+        type: 'watched',
+        title: `« ${movie.title} » enregistré dans le Carnet Ciné`,
+        detail: `${'★'.repeat(stars)} · Vu ensemble`,
+        movie
+      });
       notify();
     },
 

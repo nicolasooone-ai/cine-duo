@@ -2,10 +2,10 @@
 // CinéDuo — Vue Accueil Cinéma (Apple TV+ Billboard + Architectural Bento + Rails)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=7';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=8';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -286,7 +286,7 @@ export function renderHubView(container, ctx) {
                 <h3 class="mode-card__title">Match Duo</h3>
                 <span class="mode-card__tag">À deux</span>
               </div>
-              <p class="mode-card__desc">Sur 1 ou 2 téléphones, chacun vote de son côté pour révéler vos matchs.</p>
+              <p class="mode-card__desc">Sur 1 téléphone ou en direct à 2 en même temps pour révéler vos matchs.</p>
               <span class="mode-card__cta">Lancer →</span>
             </div>
           </button>

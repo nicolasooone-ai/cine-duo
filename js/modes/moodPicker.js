@@ -1,79 +1,122 @@
 // ============================================================================
-// CinéDuo — Mode "Sur-Mesure" (Catégorie stricte · Ton · Format + Destin 3D)
+// CinéDuo — Mode "Sur-Mesure" (Cartes Chaleureuses + Affiches Miniatures + Destin 3D)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=7';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=7';
-import { getFilteredMovies } from '../services/state.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=8';
+import { getInitialPosterUrl } from '../services/posterService.js?v=8';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
+import { getFilteredMovies } from '../services/state.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
 
 export const TONE_OPTIONS = [
   {
     id: 'fun',
-    emoji: '01',
+    emoji: '🍿',
     title: 'Fun, fluide & cerveau posé',
-    sub: 'Divertissant tout de suite, rythmé et facile à suivre'
+    sub: 'Divertissant tout de suite, rythmé et facile à suivre',
+    accent: '#f5b971',
+    border: 'rgba(245, 185, 113, 0.26)',
+    iconBg: 'rgba(245, 185, 113, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(245, 185, 113, 0.22), transparent 72%)'
   },
   {
     id: 'malin',
-    emoji: '02',
+    emoji: '🧠',
     title: 'Malin, captivant & scotchant',
-    sub: 'Un scénario béton où personne ne regarde son téléphone'
+    sub: 'Un scénario béton où personne ne regarde son téléphone',
+    accent: '#d49a6a',
+    border: 'rgba(212, 154, 106, 0.26)',
+    iconBg: 'rgba(212, 154, 106, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(212, 154, 106, 0.22), transparent 72%)'
   },
   {
     id: 'doux',
-    emoji: '03',
+    emoji: '🕯️',
     title: 'Doux, esthétique & enveloppant',
-    sub: 'Belle image, bande-son soignée et vraie atmosphère'
+    sub: 'Belle image, bande-son soignée et atmosphère cosy',
+    accent: '#f47294',
+    border: 'rgba(244, 114, 148, 0.26)',
+    iconBg: 'rgba(244, 114, 148, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(244, 114, 148, 0.22), transparent 72%)'
   },
   {
     id: 'intense',
-    emoji: '04',
+    emoji: '🔥',
     title: 'Intense & claque cinéma',
-    sub: 'Fort et marquant, on en reparle encore après le générique'
+    sub: 'Fort et marquant, on en reparle encore après le générique',
+    accent: '#f07855',
+    border: 'rgba(240, 120, 85, 0.26)',
+    iconBg: 'rgba(240, 120, 85, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(240, 120, 85, 0.22), transparent 72%)'
   }
 ];
 
 export const FORMAT_OPTIONS = [
   {
     id: 'short-modern',
-    emoji: '1h40',
+    emoji: '⚡',
     title: 'Court & récent',
     sub: 'Moins d\'1h48 · sorties modernes (2017–2026)',
-    refDur: 98
+    refDur: 98,
+    accent: '#34d399',
+    border: 'rgba(52, 211, 153, 0.24)',
+    iconBg: 'rgba(52, 211, 153, 0.15)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(52, 211, 153, 0.18), transparent 72%)'
   },
   {
     id: 'modern',
-    emoji: '2016+',
+    emoji: '🎬',
     title: 'Grand film moderne',
     sub: 'Les meilleures pépites récentes (2016–2026, toutes durées)',
-    refDur: 124
+    refDur: 124,
+    accent: '#f3b37a',
+    border: 'rgba(243, 179, 122, 0.26)',
+    iconBg: 'rgba(243, 179, 122, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(243, 179, 122, 0.22), transparent 72%)'
   },
   {
     id: 'classic',
-    emoji: 'Culte',
+    emoji: '🏆',
     title: 'Classique immanquable',
-    sub: 'Valeurs sûres d\'avant 2016 à voir ou revoir',
-    refDur: 118
+    sub: 'Valeurs sûres cultes d\'avant 2016 à voir ou revoir',
+    refDur: 118,
+    accent: '#e6b89c',
+    border: 'rgba(230, 184, 156, 0.26)',
+    iconBg: 'rgba(230, 184, 156, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(230, 184, 156, 0.22), transparent 72%)'
   },
   {
     id: 'short-any',
-    emoji: '<1h45',
+    emoji: '⏱️',
     title: 'Format court avant tout',
     sub: 'Moins d\'1h45 peu importe l\'année, pour ne pas finir tard',
-    refDur: 96
+    refDur: 96,
+    accent: '#e89b6c',
+    border: 'rgba(232, 155, 108, 0.26)',
+    iconBg: 'rgba(232, 155, 108, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(232, 155, 108, 0.22), transparent 72%)'
   },
   {
     id: 'best',
-    emoji: 'Top 3',
-    title: 'Peu importe : les 3 meilleurs',
+    emoji: '✨',
+    title: 'Les 3 meilleurs sans limite',
     sub: 'Aucune limite de date ou de durée, 100 % affinité',
-    refDur: 115
+    refDur: 115,
+    accent: '#f47294',
+    border: 'rgba(244, 114, 148, 0.26)',
+    iconBg: 'rgba(244, 114, 148, 0.16)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(244, 114, 148, 0.22), transparent 72%)'
   }
 ];
 
+function getCategoryPreviewMovies(catId) {
+  const primaries = MOVIES.filter((m) => matchMovieCategory(m, catId) === 2);
+  if (primaries.length >= 2) return primaries.slice(0, 2);
+  return MOVIES.filter((m) => matchMovieCategory(m, catId) >= 1).slice(0, 2);
+}
+
 /**
- * Strict category-first weighted scoring algorithm: NEVER returns out-of-category movies when enough matches exist.
+ * Strict category-first weighted scoring algorithm.
  */
 export function scoreMoviesForMood(movies, answers) {
   const { mood = 'feelgood', tone = 'fun', format = 'best' } = answers || {};
@@ -189,7 +232,7 @@ export function renderMoodView(container, ctx) {
     return strictCat.length >= 3 ? strictCat : source.filter((m) => matchMovieCategory(m, session.answers.mood) >= 1);
   }
 
-  function computePodium() {
+  function computePodium(shouldLog = true) {
     const basePool = getActivePool();
     const unseen = basePool.filter((m) => !session.seenIds.has(m.id));
     const pool = unseen.length >= 5 ? unseen : basePool;
@@ -206,6 +249,18 @@ export function renderMoodView(container, ctx) {
     }
     session.podium.forEach((p) => session.seenIds.add(p.movie.id));
     session.destinyWinnerId = null;
+
+    if (shouldLog && session.podium.length > 0) {
+      const chosenMood = MOOD_META[session.answers.mood];
+      const chosenTone = TONE_OPTIONS.find((t) => t.id === session.answers.tone);
+      store.incrementStat('moodPicks');
+      store.logActivity({
+        type: 'mood',
+        title: `Sélection Sur-Mesure · ${chosenMood ? chosenMood.label : 'Cinéma'}`,
+        detail: `${chosenTone ? chosenTone.title.split('&')[0].trim() : ''} → #1 ${session.podium[0].movie.title}`,
+        movie: session.podium[0].movie
+      });
+    }
   }
 
   async function rerollInfinite() {
@@ -215,7 +270,7 @@ export function renderMoodView(container, ctx) {
       await loadFreshInfinitePool(session.answers.mood);
       session.loadingMore = false;
     }
-    computePodium();
+    computePodium(false);
     render();
   }
 
@@ -225,47 +280,66 @@ export function renderMoodView(container, ctx) {
       const stepTitles = [
         {
           eyebrow: 'Sur-Mesure · Étape 1 / 3',
-          title: `Quelle catégorie fait envie ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
-          sub: '10 catégories cinéma nettes et vérifiées.'
+          title: `Quelle ambiance fait envie ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
+          sub: 'Choisissez l\'univers de votre séance — chaque film est soigneusement classé.'
         },
         {
-          eyebrow: `Sur-Mesure · ${selectedMoodObj ? selectedMoodObj.label : 'Étape 2 / 3'}`,
+          eyebrow: `Sur-Mesure · ${selectedMoodObj ? `${selectedMoodObj.emoji} ${selectedMoodObj.label}` : 'Étape 2 / 3'}`,
           title: 'Quel état d\'esprit sur le canapé ?',
           sub: 'Pour viser juste entre détente fluide et grande claque cinéma.'
         },
         {
           eyebrow: 'Sur-Mesure · Étape 3 / 3',
           title: 'Quel format & quelle époque ?',
-          sub: 'Dernier choix avant votre podium personnalisé.'
+          sub: 'Dernier choix avant votre podium sur-mesure.'
         }
       ][session.step];
 
       let gridHtml = '';
       if (session.step === 0) {
-        gridHtml = Object.values(MOOD_META).map((m, idx) => `
-          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" data-pick-mood="${m.id}">
-            <span class="mood-choice-emoji" style="font-size:0.76rem;font-weight:700;color:var(--text-secondary)">${String(idx + 1).padStart(2, '0')}</span>
-            <span class="mood-choice-title">${escapeHtml(m.label)}</span>
-            <span class="mood-choice-sub">${escapeHtml(m.sub)}</span>
-          </button>
-        `).join('');
+        gridHtml = Object.values(MOOD_META).map((m) => {
+          const previews = getCategoryPreviewMovies(m.id);
+          const styleAttr = `--choice-aura:${m.aura};--choice-accent:${m.accent};--choice-border:${m.border};--choice-icon-bg:${m.iconBg};--choice-shadow:${m.shadow}`;
+          return `
+            <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" style="${styleAttr}" data-pick-mood="${m.id}">
+              <div class="mood-choice-top">
+                <span class="mood-choice-icon" aria-hidden="true">${m.emoji}</span>
+                <div class="mood-choice-posters" aria-hidden="true">
+                  ${previews.map((pm) => `<img class="mood-choice-poster" src="${escapeHtml(getInitialPosterUrl(pm))}" data-poster-id="${escapeHtml(pm.id)}" alt="" loading="lazy" />`).join('')}
+                </div>
+              </div>
+              <span class="mood-choice-title">${escapeHtml(m.label)}</span>
+              <span class="mood-choice-sub">${escapeHtml(m.sub)}</span>
+            </button>
+          `;
+        }).join('');
       } else if (session.step === 1) {
-        gridHtml = TONE_OPTIONS.map((t) => `
-          <button type="button" class="mood-choice-card ${session.answers.tone === t.id ? 'is-selected' : ''}" data-pick-tone="${t.id}">
-            <span class="mood-choice-emoji" style="font-size:0.76rem;font-weight:700;color:var(--text-secondary)">${escapeHtml(t.emoji)}</span>
-            <span class="mood-choice-title">${escapeHtml(t.title)}</span>
-            <span class="mood-choice-sub">${escapeHtml(t.sub)}</span>
-          </button>
-        `).join('');
+        gridHtml = TONE_OPTIONS.map((t) => {
+          const styleAttr = `--choice-aura:${t.aura};--choice-accent:${t.accent};--choice-border:${t.border};--choice-icon-bg:${t.iconBg}`;
+          return `
+            <button type="button" class="mood-choice-card ${session.answers.tone === t.id ? 'is-selected' : ''}" style="${styleAttr}" data-pick-tone="${t.id}">
+              <div class="mood-choice-top">
+                <span class="mood-choice-icon" aria-hidden="true">${t.emoji}</span>
+              </div>
+              <span class="mood-choice-title">${escapeHtml(t.title)}</span>
+              <span class="mood-choice-sub">${escapeHtml(t.sub)}</span>
+            </button>
+          `;
+        }).join('');
       } else {
-        gridHtml = FORMAT_OPTIONS.map((f) => `
-          <button type="button" class="mood-choice-card ${session.answers.format === f.id ? 'is-selected' : ''}" data-pick-format="${f.id}">
-            <span class="mood-choice-emoji" style="font-size:0.72rem;font-weight:700;color:var(--text-secondary);width:auto;padding:0 10px">${escapeHtml(f.emoji)}</span>
-            <span class="mood-choice-title">${escapeHtml(f.title)}</span>
-            <span class="mood-choice-sub">${escapeHtml(f.sub)}</span>
-            <span class="mood-choice-meta">Fin estimée vers ${computeEndTime(f.refDur).formatted}</span>
-          </button>
-        `).join('');
+        gridHtml = FORMAT_OPTIONS.map((f) => {
+          const styleAttr = `--choice-aura:${f.aura};--choice-accent:${f.accent};--choice-border:${f.border};--choice-icon-bg:${f.iconBg}`;
+          return `
+            <button type="button" class="mood-choice-card ${session.answers.format === f.id ? 'is-selected' : ''}" style="${styleAttr}" data-pick-format="${f.id}">
+              <div class="mood-choice-top">
+                <span class="mood-choice-icon" aria-hidden="true">${f.emoji}</span>
+              </div>
+              <span class="mood-choice-title">${escapeHtml(f.title)}</span>
+              <span class="mood-choice-sub">${escapeHtml(f.sub)}</span>
+              <span class="mood-choice-meta">Fin estimée vers ${computeEndTime(f.refDur).formatted}</span>
+            </button>
+          `;
+        }).join('');
       }
 
       container.innerHTML = `
@@ -305,7 +379,7 @@ export function renderMoodView(container, ctx) {
       <div class="view-enter">
         <div class="mood-header">
           <div>
-            <span class="eyebrow">${chosenMood ? escapeHtml(chosenMood.label) : 'Sur-Mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
+            <span class="eyebrow">${chosenMood ? `${chosenMood.emoji} ${escapeHtml(chosenMood.label)}` : 'Sur-Mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
             <h1 class="section-heading" style="margin-top:8px">Vos 3 meilleures options ce soir</h1>
             <p class="lead-copy">Cliquez sur une affiche pour le synopsis et la bande-annonce, ou laissez le Destin trancher.</p>
           </div>
@@ -314,7 +388,7 @@ export function renderMoodView(container, ctx) {
               <span class="chip-dot"></span>Catalogue Infini
             </button>
             <button type="button" id="mood-destiny-btn" class="btn btn-primary" ${session.orbiting ? 'disabled' : ''}>
-              ${session.orbiting ? 'Tirage en cours…' : 'Trancher pour nous'}
+              ${session.orbiting ? 'Tirage en cours…' : 'Trancher pour nous ✦'}
             </button>
             <button type="button" id="mood-reroll-btn" class="btn btn-secondary" ${session.loadingMore ? 'disabled' : ''}>
               ${session.loadingMore ? 'Chargement…' : '3 autres idées'}
@@ -331,7 +405,7 @@ export function renderMoodView(container, ctx) {
             return `
               <article class="podium-card-wrap ${isWin ? 'is-destiny-winner' : ''} ${isDim ? 'is-destiny-dim' : ''}">
                 <div class="podium-rank">
-                  <span class="podium-rank-label">${isWin ? 'Choisi par le Destin' : rankLabels[idx]}</span>
+                  <span class="podium-rank-label">${isWin ? '👑 Choisi par le Destin' : rankLabels[idx]}</span>
                   <span class="match-score-pill">${pct}%</span>
                 </div>
                 ${renderPosterCardHTML(movie, { inJar: store.isInJar(movie.id) })}
@@ -360,7 +434,7 @@ export function renderMoodView(container, ctx) {
     if (infBtn) {
       infBtn.addEventListener('click', () => {
         session.useInfinite = !session.useInfinite;
-        if (session.step === 3) computePodium();
+        if (session.step === 3) computePodium(false);
         render();
       });
     }
@@ -389,7 +463,7 @@ export function renderMoodView(container, ctx) {
       btn.addEventListener('click', () => {
         session.answers.format = btn.dataset.pickFormat;
         session.step = 3;
-        computePodium();
+        computePodium(true);
         render();
       });
     });

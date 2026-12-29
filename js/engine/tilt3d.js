@@ -3,8 +3,8 @@
 // Isolated 3D perspective wrap so flat 2D heart button is NEVER occluded
 // ============================================================================
 
-import { computeEndTime, formatDuration } from '../data/movies.js?v=7';
-import { getInitialPosterUrl } from '../services/posterService.js?v=7';
+import { computeEndTime, formatDuration } from '../data/movies.js?v=8';
+import { getInitialPosterUrl } from '../services/posterService.js?v=8';
 
 export function escapeHtml(str) {
   return String(str ?? '')

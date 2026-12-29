@@ -1,0 +1,341 @@
+// ============================================================================
+// CinéDuo — Panneau Paramètres (4 Thèmes Visuels + Prénoms + Suivi d'Activité)
+// ============================================================================
+
+import { formatDuration } from '../data/movies.js?v=8';
+import { escapeHtml } from '../engine/tilt3d.js?v=8';
+import { withViewTransition } from '../engine/awwwardsMotion.js?v=8';
+
+export const THEME_OPTIONS = [
+  {
+    id: 'warm-dark',
+    name: 'Velours & Ambre',
+    desc: 'Sombre chaleureux, lueurs ambrées et ivoire (par défaut)',
+    bg: '#0e0b0a',
+    card: '#211b18',
+    accent: '#f3b37a',
+    rose: '#f43f5e'
+  },
+  {
+    id: 'obsidian',
+    name: 'Salle Obscure',
+    desc: 'Noir profond minimaliste et contrastes platine',
+    bg: '#09090b',
+    card: '#18181c',
+    accent: '#fafafa',
+    rose: '#f43f5e'
+  },
+  {
+    id: 'rose-night',
+    name: 'Minuit Rosé',
+    desc: 'Nuit velours prune et nuances rose poudré',
+    bg: '#140f12',
+    card: '#271d23',
+    accent: '#f2b6c1',
+    rose: '#fb7185'
+  },
+  {
+    id: 'warm-light',
+    name: 'Salon Crème',
+    desc: 'Clair chaleureux lin, terracotta et espresso',
+    bg: '#faf5ef',
+    card: '#ffffff',
+    accent: '#c26444',
+    rose: '#e11d48'
+  }
+];
+
+const ACTIVITY_ICONS = {
+  tonight: '🎬',
+  match: '💕',
+  duel: '🏆',
+  mood: '✨',
+  jar: '♥',
+  spin: '🎲',
+  veto: '🪙',
+  watched: '★',
+  info: '✦'
+};
+
+function formatActivityTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  if (sameDay) return `Aujourd'hui à ${hh}h${mm}`;
+  const yest = new Date(now.getTime() - 86400000);
+  const isYest = d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate();
+  if (isYest) return `Hier à ${hh}h${mm}`;
+  const dayStr = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return `${dayStr} à ${hh}h${mm}`;
+}
+
+function buildEffectiveActivityLog(state) {
+  const log = Array.isArray(state.activityLog) ? [...state.activityLog] : [];
+  if (log.length > 0) return log;
+
+  // Backfill cleanly from existing Carnet Ciné & Bocal if log hasn't recorded entries yet
+  const synthetic = [];
+  (state.watched || []).forEach((w) => {
+    synthetic.push({
+      id: `w-${w.movieId}`,
+      type: 'watched',
+      title: `« ${w.title} » vu ensemble`,
+      detail: `${'★'.repeat(w.stars || 5)} · Carnet Ciné`,
+      movieId: w.movieId,
+      movieTitle: w.title,
+      ts: w.watchedAt || Date.now()
+    });
+  });
+  (state.jars || []).slice(0, 8).forEach((j) => {
+    synthetic.push({
+      id: `j-${j.movieId}`,
+      type: 'jar',
+      title: `Film ajouté dans votre Bocal`,
+      detail: j.movieData?.title || j.movieId,
+      movieId: j.movieId,
+      movieTitle: j.movieData?.title || null,
+      ts: j.addedAt || Date.now()
+    });
+  });
+  return synthetic.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
+
+export function renderSettingsModal(container, ctx) {
+  const { store, resolveMovie, openMovieModal, closeSettingsModal, showToast } = ctx;
+
+  let activeTab = ctx.initialTab || 'appearance'; // 'appearance' | 'activity'
+  let activityFilter = 'all'; // 'all' | 'films' | 'games' | 'jar'
+  let confirmClear = false;
+
+  function computeWatchedMinutes(state) {
+    return (state.watched || []).reduce((acc, w) => {
+      const m = resolveMovie(w.movieId);
+      return acc + (m?.duration || 110);
+    }, 0);
+  }
+
+  function render() {
+    const state = store.getState();
+    const stats = state.stats || {};
+    const watchedCount = (state.watched || []).length;
+    const totalChosen = Math.max(watchedCount, stats.moviesChosen || 0);
+    const totalMinutes = computeWatchedMinutes(state);
+    const totalTimeLabel = totalMinutes > 0 ? formatDuration(totalMinutes) : '0h';
+
+    const fullLog = buildEffectiveActivityLog(state);
+    const filteredLog = fullLog.filter((item) => {
+      if (activityFilter === 'films') return item.type === 'tonight' || item.type === 'watched';
+      if (activityFilter === 'games') return item.type === 'match' || item.type === 'duel' || item.type === 'mood';
+      if (activityFilter === 'jar') return item.type === 'jar' || item.type === 'spin' || item.type === 'veto';
+      return true;
+    });
+
+    container.innerHTML = `
+      <div class="settings-head">
+        <span class="eyebrow">Paramètres · ${escapeHtml(state.couple.herName)} &amp; ${escapeHtml(state.couple.hisName)}</span>
+        <h2 id="settings-modal-title" class="section-heading" style="margin-top:8px">Thèmes &amp; Suivi de vos séances</h2>
+      </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Sections des paramètres">
+        <button type="button" role="tab" aria-selected="${activeTab === 'appearance'}" class="settings-tab-btn ${activeTab === 'appearance' ? 'is-active' : ''}" data-settings-tab="appearance">
+          Thèmes &amp; Duo
+        </button>
+        <button type="button" role="tab" aria-selected="${activeTab === 'activity'}" class="settings-tab-btn ${activeTab === 'activity' ? 'is-active' : ''}" data-settings-tab="activity">
+          Suivi &amp; Historique (${fullLog.length})
+        </button>
+      </div>
+
+      ${activeTab === 'appearance' ? `
+        <section class="settings-section">
+          <h3 class="settings-section__title">Ambiance visuelle du site</h3>
+          <div class="theme-picker-grid">
+            ${THEME_OPTIONS.map((t) => {
+              const active = state.theme === t.id;
+              return `
+                <button type="button" class="theme-swatch-card ${active ? 'is-active' : ''}" data-pick-theme="${t.id}">
+                  <div class="theme-swatch-preview" style="background:${t.bg}">
+                    <span class="theme-swatch-dots">
+                      <span class="theme-swatch-dot" style="background:${t.card}"></span>
+                      <span class="theme-swatch-dot" style="background:${t.accent}"></span>
+                      <span class="theme-swatch-dot" style="background:${t.rose}"></span>
+                    </span>
+                    <span class="theme-swatch-pill" style="background:${t.accent}"></span>
+                  </div>
+                  <span class="theme-swatch-name">${escapeHtml(t.name)}${active ? ' · Actif' : ''}</span>
+                  <span class="theme-swatch-desc">${escapeHtml(t.desc)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-section__title">Vos prénoms</h3>
+          <form id="settings-couple-form" class="settings-couple-form">
+            <label class="field-label">
+              <span>Joueuse 1</span>
+              <input id="settings-her-name" type="text" maxlength="20" value="${escapeHtml(state.couple.herName)}" autocomplete="off" />
+            </label>
+            <label class="field-label">
+              <span>Joueur 2</span>
+              <input id="settings-his-name" type="text" maxlength="20" value="${escapeHtml(state.couple.hisName)}" autocomplete="off" />
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" style="grid-column:1 / -1">Enregistrer les prénoms</button>
+          </form>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-section__title">Jeton Veto du soir</h3>
+          <div class="inline-banner" style="margin:0">
+            <span>${store.canUseVetoTonight() ? '🪙 1 Jeton Veto disponible ce soir.' : 'Jeton Veto déjà utilisé ce soir.'}</span>
+            ${!store.canUseVetoTonight() ? `<button type="button" id="settings-reset-veto" class="btn btn-ghost btn-sm">Recharger</button>` : ''}
+          </div>
+        </section>
+      ` : `
+        <section class="settings-section">
+          <h3 class="settings-section__title">Votre bilan cinéma à deux</h3>
+          <div class="activity-stats-grid">
+            <div class="activity-stat-box">
+              <strong>${totalChosen}</strong>
+              <span>Films lancés / vus</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${totalTimeLabel}</strong>
+              <span>Cinéma partagé</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.matchesFound || 0}</strong>
+              <span>Matchs Duo</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.duelsCompleted || 0}</strong>
+              <span>Duels terminés</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.moodPicks || 0}</strong>
+              <span>Sélections Sur-Mesure</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${state.jars.length}</strong>
+              <span>Films dans le Bocal</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <h3 class="settings-section__title">Ce que vous avez fait</h3>
+            ${state.activityLog.length > 0 ? `
+              <button type="button" id="settings-clear-log" class="btn btn-ghost btn-sm">
+                ${confirmClear ? 'Confirmer la suppression ?' : 'Effacer le journal'}
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="chip-row">
+            <button type="button" class="filter-chip ${activityFilter === 'all' ? 'is-active' : ''}" data-log-filter="all">Tout</button>
+            <button type="button" class="filter-chip ${activityFilter === 'films' ? 'is-active' : ''}" data-log-filter="films">Films choisis</button>
+            <button type="button" class="filter-chip ${activityFilter === 'games' ? 'is-active' : ''}" data-log-filter="games">Jeux Duo</button>
+            <button type="button" class="filter-chip ${activityFilter === 'jar' ? 'is-active' : ''}" data-log-filter="jar">Bocal &amp; Veto</button>
+          </div>
+
+          ${filteredLog.length === 0 ? `
+            <p class="lead-copy" style="font-size:0.86rem;padding:12px 0">
+              Aucune activité enregistrée dans cette catégorie pour le moment. Lancez un Duel, un Match Duo, un Sur-Mesure ou choisissez un film pour alimenter votre historique !
+            </p>
+          ` : `
+            <div class="activity-timeline">
+              ${filteredLog.map((item) => {
+                const icon = ACTIVITY_ICONS[item.type] || '✦';
+                const canOpen = Boolean(item.movieId && resolveMovie(item.movieId));
+                return `
+                  <div class="activity-item">
+                    <span class="activity-item__icon" aria-hidden="true">${icon}</span>
+                    <div class="activity-item__content">
+                      <div class="activity-item__title">${escapeHtml(item.title)}</div>
+                      <div class="activity-item__meta">
+                        ${item.detail ? `${escapeHtml(item.detail)} · ` : ''}${escapeHtml(formatActivityTime(item.ts))}
+                      </div>
+                    </div>
+                    ${canOpen ? `
+                      <button type="button" class="btn btn-ghost btn-sm" data-settings-open-movie="${escapeHtml(item.movieId)}">Voir</button>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `}
+    `;
+
+    container.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.settingsTab;
+        confirmClear = false;
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-pick-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTheme = btn.dataset.pickTheme;
+        withViewTransition(() => {
+          store.setTheme(nextTheme);
+        });
+        const label = THEME_OPTIONS.find((t) => t.id === nextTheme)?.name || nextTheme;
+        showToast(`Thème « ${label} » appliqué.`);
+        render();
+      });
+    });
+
+    container.querySelector('#settings-couple-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const her = container.querySelector('#settings-her-name')?.value;
+      const his = container.querySelector('#settings-his-name')?.value;
+      store.setCouple(her, his);
+      showToast(`Prénoms mis à jour : ${store.getState().couple.herName} & ${store.getState().couple.hisName}.`);
+      render();
+    });
+
+    container.querySelector('#settings-reset-veto')?.addEventListener('click', () => {
+      store.resetVeto();
+      showToast('Jeton Veto rechargé pour ce soir.');
+      render();
+    });
+
+    container.querySelectorAll('[data-log-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activityFilter = btn.dataset.logFilter;
+        render();
+      });
+    });
+
+    container.querySelector('#settings-clear-log')?.addEventListener('click', () => {
+      if (!confirmClear) {
+        confirmClear = true;
+        render();
+        return;
+      }
+      confirmClear = false;
+      store.clearActivityLog();
+      showToast('Journal d\'activité effacé.');
+      render();
+    });
+
+    container.querySelectorAll('[data-settings-open-movie]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = resolveMovie(btn.dataset.settingsOpenMovie);
+        if (m) {
+          closeSettingsModal();
+          openMovieModal(m);
+        }
+      });
+    });
+  }
+
+  render();
+}

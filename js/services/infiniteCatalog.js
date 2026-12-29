@@ -3,8 +3,8 @@
 // Cinemeta IMDb + Wikidata SPARQL FR + Wikipédia France Batch Extracts + Embedded Trailers
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=7';
-import { getMetahubPosterUrl } from './posterService.js?v=7';
+import { MOVIES } from '../data/movies.js?v=8';
+import { getMetahubPosterUrl } from './posterService.js?v=8';
 
 const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';
@@ -78,10 +78,13 @@ const frenchHydratedSet = new Set();
 const pageCache = new Map();
 
 function seedCuratedRegistry() {
-  for (const m of MOVIES) {
+  MOVIES.forEach((m, idx) => {
+    if (typeof m.popularityRank !== 'number') {
+      m.popularityRank = idx;
+    }
     registryById.set(m.id, m);
     if (m.imdbId) registryByImdb.set(m.imdbId, m);
-  }
+  });
 }
 seedCuratedRegistry();
 
@@ -363,7 +366,16 @@ export async function fetchInfinitePage({ mode = 'top', genre = '', skip = 0 } =
   const metas = Array.isArray(data.metas) ? data.metas : [];
   const items = metas
     .filter((m) => m && m.id && m.name && (m.poster || /^tt\d+$/.test(m.id)))
-    .map(convertCinemetaToMovie)
+    .map((meta, idx) => {
+      const mv = convertCinemetaToMovie(meta);
+      if (mv) {
+        const rank = mode === 'top' ? 100 + skip + idx : 900 + skip + idx;
+        if (typeof mv.popularityRank !== 'number' || (mode === 'top' && rank < mv.popularityRank)) {
+          mv.popularityRank = rank;
+        }
+      }
+      return mv;
+    })
     .filter(Boolean);
 
   const result = {

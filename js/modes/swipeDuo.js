@@ -1,12 +1,13 @@
 // ============================================================================
-// CinéDuo — Mode "Match Duo" (Minimal Visual Phone Cards 1/2 + 3D Swipe Stack)
+// CinéDuo — Mode "Match Duo" (1 Téléphone + 2 Téléphones En Direct Simultané)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
-import { getInitialPosterUrl } from '../services/posterService.js?v=7';
-import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=7';
-import { getFilteredMovies } from '../services/state.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
+import { getInitialPosterUrl } from '../services/posterService.js?v=8';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
+import { getFilteredMovies } from '../services/state.js?v=8';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
 
 function utf8ToBase64Url(str) {
   const bytes = new TextEncoder().encode(str);
@@ -124,22 +125,60 @@ const TWO_PHONES_V_SVG = `
       <rect x="-10" y="44" width="20" height="2.8" rx="1.4" fill="currentColor" fill-opacity="0.45"/>
     </g>
   </g>
-  <circle cx="110" cy="40" r="4" fill="#f43f5e"/>
+  <circle cx="110" cy="40" r="4.5" fill="#10b981"/>
 </svg>
 `;
 
+async function generateQrSvg(url) {
+  try {
+    const mod = await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm');
+    const qrcode = mod.default || mod;
+    if (typeof qrcode !== 'function') return '';
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag({ scalable: true, margin: 0 });
+  } catch {
+    return '';
+  }
+}
+
 export function renderSwipeDuoView(container, ctx) {
-  const { state, filteredMovies, store, celebrateMovie, showToast, openFilters, incomingDuoPayload, clearIncomingDuo } = ctx;
+  const {
+    state,
+    filteredMovies,
+    store,
+    celebrateMovie,
+    showToast,
+    openFilters,
+    incomingDuoPayload,
+    clearIncomingDuo,
+    incomingRoomCode,
+    clearIncomingRoomCode
+  } = ctx;
   const { herName, hisName } = state.couple;
 
   const session = {
-    phase: 'setup', // 'setup' | 'loading' | 'p1' | 'handoff' | 'p2' | 'results'
-    playMode: 'same-screen',
+    phase: 'setup', // 'setup' | 'loading' | 'lobby' | 'joining' | 'live-swipe' | 'live-wait' | 'p1' | 'handoff' | 'p2' | 'results'
+    playMode: 'same-screen', // 'same-screen' | 'live-duo' | 'two-phones-legacy'
+    role: 'host', // 'host' | 'guest'
+    roomCode: '',
+    qrSvg: '',
+    brokerConnected: false,
+    partnerJoined: false,
+    partnerName: hisName,
+    partnerIndex: 0,
+    partnerVotes: {},
+    liveMatchBanner: null,
+    announcedMatches: new Set(),
+    resultsLogged: false,
     deckSize: 10,
     useInfinite: true,
     p1Name: herName,
     p2Name: hisName,
+    myName: herName,
     deck: [],
+    myDeck: [],
     p2Deck: [],
     index: 0,
     votes1: {},
@@ -147,10 +186,270 @@ export function renderSwipeDuoView(container, ctx) {
     history: []
   };
 
+  let liveRoom = null;
   let cleanupDrag = null;
+  let autoStartTimer = null;
   let destroyed = false;
 
-  async function hydrateIncomingDuo(payload) {
+  function teardownLiveRoom() {
+    if (autoStartTimer) { clearTimeout(autoStartTimer); autoStartTimer = null; }
+    if (liveRoom) {
+      liveRoom.destroy();
+      liveRoom = null;
+    }
+  }
+
+  function getRoomShareUrl(code) {
+    return `${window.location.origin}${window.location.pathname}#room=${encodeURIComponent(code)}`;
+  }
+
+  function checkLiveMatches() {
+    if (session.playMode !== 'live-duo') return;
+    const myVotes = session.role === 'host' ? session.votes1 : session.votes2;
+    const pVotes = session.partnerVotes || {};
+
+    for (const movie of session.deck) {
+      if (session.announcedMatches.has(movie.id)) continue;
+      if ((myVotes[movie.id] || 0) > 0 && (pVotes[movie.id] || 0) > 0) {
+        session.announcedMatches.add(movie.id);
+        session.liveMatchBanner = movie;
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate([30, 40, 40]); } catch { /* noop */ }
+        }
+        store.incrementStat('matchesFound');
+        store.logActivity({
+          type: 'match',
+          title: `Match en direct sur « ${movie.title} »`,
+          detail: `${session.myName} & ${session.partnerName}`,
+          movie
+        });
+        showToast(`♥ Match en direct : « ${movie.title} » !`);
+        break;
+      }
+    }
+  }
+
+  function handlePartnerLiveUpdate(pState) {
+    if (destroyed || !pState) return;
+    session.partnerJoined = true;
+    if (pState.playerName) session.partnerName = pState.playerName;
+    session.partnerIndex = Number(pState.index) || 0;
+    session.partnerVotes = pState.votes || {};
+
+    if (session.role === 'host') {
+      session.votes2 = session.partnerVotes;
+      session.p2Name = session.partnerName;
+    } else {
+      session.votes1 = session.partnerVotes;
+      session.p1Name = session.partnerName;
+    }
+
+    // If partner chose a movie live, celebrate on both phones!
+    if (pState.chosenMovieId && session.deck.length > 0) {
+      const chosen = session.deck.find((m) => m.id === pState.chosenMovieId);
+      if (chosen) {
+        celebrateMovie(chosen, `Choisi en direct par ${session.myName} & ${session.partnerName} !`);
+      }
+    }
+
+    // Guest waiting for Host's deck
+    if (session.role === 'guest' && session.phase === 'joining' && Array.isArray(pState.deckIds) && pState.deckIds.length >= 2) {
+      hydrateGuestLiveDeck(pState.deckIds);
+      return;
+    }
+
+    // Host in lobby -> auto-start simultaneous swiping when Guest connects!
+    if (session.role === 'host' && session.phase === 'lobby') {
+      showToast(`${session.partnerName} a rejoint le salon !`);
+      render();
+      if (!autoStartTimer) {
+        autoStartTimer = setTimeout(() => {
+          autoStartTimer = null;
+          if (!destroyed && session.phase === 'lobby') {
+            session.phase = 'live-swipe';
+            liveRoom?.publishState({ status: 'playing', index: session.index });
+            render();
+          }
+        }, 550);
+      }
+      return;
+    }
+
+    checkLiveMatches();
+
+    // Auto-transition from live-wait to results as soon as partner finishes!
+    if (session.phase === 'live-wait' && session.partnerIndex >= session.deck.length && session.deck.length > 0) {
+      finishResultsAndLog();
+      session.phase = 'results';
+      render();
+      return;
+    }
+
+    // Smoothly update live partner bar without interrupting active drag on card!
+    if (session.phase === 'live-swipe') {
+      const bar = container.querySelector('#duo-live-statusbar');
+      const bannerSlot = container.querySelector('#duo-live-match-slot');
+      if (bar) {
+        bar.innerHTML = buildLiveStatusInnerHTML();
+      }
+      if (bannerSlot && session.liveMatchBanner) {
+        bannerSlot.innerHTML = buildLiveMatchBannerHTML(session.liveMatchBanner);
+        bindLiveMatchBannerEvents();
+      }
+    } else if (session.phase === 'live-wait') {
+      render();
+    }
+  }
+
+  async function hydrateGuestLiveDeck(deckIds) {
+    const resolved = await Promise.all(
+      deckIds.map(async (id) => store.findMovieById(id) || await fetchMovieById(id))
+    );
+    if (destroyed) return;
+    const valid = resolved.filter(Boolean);
+    if (valid.length < 2) {
+      showToast('Impossible de charger les films du salon.');
+      teardownLiveRoom();
+      session.phase = 'setup';
+      render();
+      return;
+    }
+    session.deck = valid;
+    session.myDeck = shuffle(valid);
+    session.index = 0;
+    session.votes2 = {};
+    session.history = [];
+    session.phase = 'live-swipe';
+    liveRoom?.publishState({
+      status: 'playing',
+      index: 0,
+      total: valid.length,
+      votes: {}
+    });
+    checkLiveMatches();
+    render();
+  }
+
+  async function startLiveHost() {
+    teardownLiveRoom();
+    const activeCats = store.getState().filters.categories || [];
+    if (session.useInfinite) {
+      session.phase = 'loading';
+      render();
+      const catToWarm = activeCats.length > 0 ? activeCats[Math.floor(Math.random() * activeCats.length)] : null;
+      await loadFreshInfinitePool(catToWarm);
+      if (destroyed) return;
+    }
+
+    const rawPool = session.useInfinite
+      ? getFilteredMovies(getAllInfiniteMovies(), store.getState(), new Date(), { allowUnknownPlatforms: true }).movies
+      : filteredMovies;
+
+    if (rawPool.length < 2) {
+      session.phase = 'setup';
+      showToast('Pas assez de films avec ces filtres — ajustez les filtres en haut.');
+      render();
+      return;
+    }
+
+    const deck = shuffle(rawPool).slice(0, Math.min(session.deckSize, rawPool.length));
+    const code = generateRoomCode(4);
+
+    session.playMode = 'live-duo';
+    session.role = 'host';
+    session.roomCode = code;
+    session.myName = state.couple.herName;
+    session.p1Name = state.couple.herName;
+    session.p2Name = state.couple.hisName;
+    session.partnerName = state.couple.hisName;
+    session.partnerJoined = false;
+    session.partnerIndex = 0;
+    session.partnerVotes = {};
+    session.liveMatchBanner = null;
+    session.announcedMatches = new Set();
+    session.resultsLogged = false;
+    session.deck = deck;
+    session.myDeck = deck;
+    session.index = 0;
+    session.votes1 = {};
+    session.votes2 = {};
+    session.history = [];
+    session.qrSvg = '';
+    session.phase = 'lobby';
+
+    liveRoom = createLiveDuoRoom({
+      roomCode: code,
+      role: 'host',
+      playerName: session.myName,
+      initialDeckIds: deck.map((m) => m.id),
+      onPartnerUpdate: handlePartnerLiveUpdate,
+      onConnectionChange: (connected) => {
+        session.brokerConnected = connected;
+        const connEl = container.querySelector('#duo-conn-badge');
+        if (connEl) {
+          connEl.textContent = connected ? 'Salon en ligne' : 'Connexion au salon…';
+        }
+      }
+    });
+
+    render();
+
+    // Generate QR SVG asynchronously without blocking UI
+    generateQrSvg(getRoomShareUrl(code)).then((svg) => {
+      if (destroyed || !svg || session.roomCode !== code) return;
+      session.qrSvg = svg;
+      const box = container.querySelector('#duo-qr-box');
+      if (box) {
+        box.innerHTML = svg;
+        box.hidden = false;
+      }
+    });
+  }
+
+  function joinLiveRoom(rawCode) {
+    const code = normalizeRoomCode(rawCode);
+    if (code.length < 4) {
+      showToast('Entrez un code de salon valide (4 caractères).');
+      return;
+    }
+    teardownLiveRoom();
+    session.playMode = 'live-duo';
+    session.role = 'guest';
+    session.roomCode = code;
+    session.myName = state.couple.hisName;
+    session.p2Name = state.couple.hisName;
+    session.p1Name = state.couple.herName;
+    session.partnerName = state.couple.herName;
+    session.partnerJoined = false;
+    session.partnerIndex = 0;
+    session.partnerVotes = {};
+    session.liveMatchBanner = null;
+    session.announcedMatches = new Set();
+    session.resultsLogged = false;
+    session.deck = [];
+    session.myDeck = [];
+    session.index = 0;
+    session.votes1 = {};
+    session.votes2 = {};
+    session.history = [];
+    session.phase = 'joining';
+
+    liveRoom = createLiveDuoRoom({
+      roomCode: code,
+      role: 'guest',
+      playerName: session.myName,
+      initialDeckIds: [],
+      onPartnerUpdate: handlePartnerLiveUpdate,
+      onConnectionChange: (connected) => {
+        session.brokerConnected = connected;
+      }
+    });
+
+    if (clearIncomingRoomCode) clearIncomingRoomCode();
+    render();
+  }
+
+  async function hydrateIncomingLegacyDuo(payload) {
     session.phase = 'loading';
     session.p1Name = payload.p1Name || herName;
     session.p2Name = hisName === session.p1Name ? 'Nicolas' : hisName;
@@ -163,7 +462,7 @@ export function renderSwipeDuoView(container, ctx) {
 
     const validDeck = resolved.filter(Boolean);
     if (validDeck.length >= 2) {
-      session.playMode = 'two-phones';
+      session.playMode = 'two-phones-legacy';
       session.deck = validDeck;
       session.p2Deck = shuffle(validDeck);
       session.votes1 = payload.votes;
@@ -178,7 +477,8 @@ export function renderSwipeDuoView(container, ctx) {
     render();
   }
 
-  async function startSwipe(playMode, deckSize = session.deckSize) {
+  async function startSameScreen(deckSize = session.deckSize) {
+    teardownLiveRoom();
     const activeCats = store.getState().filters.categories || [];
     if (session.useInfinite) {
       session.phase = 'loading';
@@ -201,7 +501,7 @@ export function renderSwipeDuoView(container, ctx) {
 
     const deck = shuffle(rawPool).slice(0, Math.min(deckSize, rawPool.length));
 
-    session.playMode = playMode;
+    session.playMode = 'same-screen';
     session.p1Name = state.couple.herName;
     session.p2Name = state.couple.hisName;
     session.deck = deck;
@@ -209,16 +509,37 @@ export function renderSwipeDuoView(container, ctx) {
     session.votes1 = {};
     session.votes2 = {};
     session.history = [];
+    session.resultsLogged = false;
     session.index = 0;
     session.phase = 'p1';
     render();
   }
 
+  function finishResultsAndLog() {
+    if (session.resultsLogged) return;
+    session.resultsLogged = true;
+    const { matches } = computeDuoMatches(session.deck, session.votes1, session.votes2);
+    store.incrementStat('swipesCompleted');
+    if (session.playMode !== 'live-duo' && matches.length > 0) {
+      store.incrementStat('matchesFound', matches.length);
+      store.logActivity({
+        type: 'match',
+        title: `${matches.length} Match${matches.length > 1 ? 's' : ''} Duo trouvé${matches.length > 1 ? 's' : ''}`,
+        detail: `Top match : « ${matches[0].movie.title} »`,
+        movie: matches[0].movie
+      });
+    }
+  }
+
   function currentDeck() {
+    if (session.phase === 'live-swipe') return session.myDeck;
     return session.phase === 'p1' ? session.deck : session.p2Deck;
   }
 
   function currentVotes() {
+    if (session.phase === 'live-swipe') {
+      return session.role === 'host' ? session.votes1 : session.votes2;
+    }
     return session.phase === 'p1' ? session.votes1 : session.votes2;
   }
 
@@ -232,11 +553,33 @@ export function renderSwipeDuoView(container, ctx) {
     session.history.push({ movieId: movie.id, index: session.index });
     session.index += 1;
 
+    if (session.phase === 'live-swipe') {
+      liveRoom?.publishState({
+        status: session.index >= deck.length ? 'done' : 'playing',
+        index: session.index,
+        total: deck.length,
+        votes: { ...votes }
+      });
+      checkLiveMatches();
+
+      if (session.index >= deck.length) {
+        if (session.partnerJoined && session.partnerIndex >= deck.length) {
+          finishResultsAndLog();
+          session.phase = 'results';
+        } else {
+          session.phase = 'live-wait';
+        }
+      }
+      render();
+      return;
+    }
+
     if (session.index >= deck.length) {
       if (session.phase === 'p1') {
         session.phase = 'handoff';
         session.history = [];
       } else {
+        finishResultsAndLog();
         session.phase = 'results';
       }
     }
@@ -246,8 +589,12 @@ export function renderSwipeDuoView(container, ctx) {
   function undoSwipe() {
     if (session.history.length === 0) return;
     const prev = session.history.pop();
-    delete currentVotes()[prev.movieId];
+    const votes = currentVotes();
+    delete votes[prev.movieId];
     session.index = prev.index;
+    if (session.phase === 'live-swipe') {
+      liveRoom?.publishState({ index: session.index, votes: { ...votes } });
+    }
     render();
   }
 
@@ -261,10 +608,10 @@ export function renderSwipeDuoView(container, ctx) {
     const tx = voteValue === 0 ? -460 : (voteValue === 1 ? 460 : 0);
     const ty = voteValue === 2 ? -480 : 40;
     const rz = voteValue === 0 ? -24 : (voteValue === 1 ? 24 : 0);
-    topCard.style.transition = 'transform 0.32s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease';
+    topCard.style.transition = 'transform 0.3s cubic-bezier(0.22,1,0.36,1), opacity 0.26s ease';
     topCard.style.transform = `translate3d(${tx}px, ${ty}px, 60px) rotateZ(${rz}deg)`;
     topCard.style.opacity = '0';
-    setTimeout(() => commitSwipe(voteValue), 250);
+    setTimeout(() => commitSwipe(voteValue), 230);
   }
 
   function attachDragPhysics() {
@@ -322,10 +669,10 @@ export function renderSwipeDuoView(container, ctx) {
           reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(244, 63, 94, 0.45), transparent 70%)');
           reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.18 + noAlpha * 0.48));
         } else if (superAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(250, 250, 250, 0.36), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(243, 179, 122, 0.45), transparent 70%)');
           reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.2 + superAlpha * 0.45));
         } else {
-          reactiveAura.style.setProperty('--swipe-aura-opacity', '0.14');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', '0.16');
         }
       }
     }
@@ -335,15 +682,15 @@ export function renderSwipeDuoView(container, ctx) {
       dragging = false;
       card.classList.remove('is-dragging');
 
-      if (dx > 92) animateCardExit(1);
-      else if (dx < -92) animateCardExit(0);
-      else if (dy < -95 && Math.abs(dx) < 85) animateCardExit(2);
+      if (dx > 84) animateCardExit(1);
+      else if (dx < -84) animateCardExit(0);
+      else if (dy < -88 && Math.abs(dx) < 85) animateCardExit(2);
       else {
         card.style.transform = '';
         if (stampYes) stampYes.style.opacity = '0';
         if (stampNo) stampNo.style.opacity = '0';
         if (stampSuper) stampSuper.style.opacity = '0';
-        if (reactiveAura) reactiveAura.style.setProperty('--swipe-aura-opacity', '0.14');
+        if (reactiveAura) reactiveAura.style.setProperty('--swipe-aura-opacity', '0.16');
       }
     }
 
@@ -361,13 +708,65 @@ export function renderSwipeDuoView(container, ctx) {
   }
 
   function onKeyDown(e) {
-    if (session.phase !== 'p1' && session.phase !== 'p2') return;
+    if (session.phase !== 'p1' && session.phase !== 'p2' && session.phase !== 'live-swipe') return;
     if (document.querySelector('.modal-backdrop:not([hidden])')) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); animateCardExit(0); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); animateCardExit(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); animateCardExit(2); }
   }
   window.addEventListener('keydown', onKeyDown);
+
+  function buildLiveStatusInnerHTML() {
+    const total = session.deck.length || 1;
+    const pPct = Math.min(100, Math.round((session.partnerIndex / total) * 100));
+    const matchesCount = session.announcedMatches.size;
+    return `
+      <div class="duo-live-statusbar__row">
+        <span>Toi : <strong>${Math.min(session.index + 1, total)}/${total}</strong></span>
+        <span class="duo-live-partner-pill">
+          <span class="live-pulse-dot" aria-hidden="true"></span>
+          ${session.partnerJoined
+            ? `${escapeHtml(session.partnerName)} : <strong>${session.partnerIndex}/${total}</strong>`
+            : `Salon ${escapeHtml(session.roomCode)} · En attente…`}
+        </span>
+        ${matchesCount > 0 ? `<span style="color:var(--accent-rose)">♥ ${matchesCount}</span>` : ''}
+      </div>
+      <div class="duo-live-progress" aria-label="Avancement du partenaire">
+        <div class="duo-live-progress__fill" style="width:${pPct}%"></div>
+      </div>
+    `;
+  }
+
+  function buildLiveMatchBannerHTML(movie) {
+    if (!movie) return '';
+    return `
+      <div class="duo-live-match-toast">
+        <img src="${escapeHtml(getInitialPosterUrl(movie))}" data-poster-id="${escapeHtml(movie.id)}" alt="" />
+        <div class="duo-live-match-toast__info">
+          <span class="duo-live-match-toast__tag">♥ Match en direct !</span>
+          <span class="duo-live-match-toast__title">${escapeHtml(movie.title)}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button type="button" id="duo-banner-watch" class="btn btn-primary btn-sm">Lancer</button>
+          <button type="button" id="duo-banner-dismiss" class="btn btn-ghost btn-sm" aria-label="Continuer">✕</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindLiveMatchBannerEvents() {
+    container.querySelector('#duo-banner-watch')?.addEventListener('click', () => {
+      const m = session.liveMatchBanner;
+      if (!m) return;
+      liveRoom?.publishState({ chosenMovieId: m.id });
+      celebrateMovie(m, `Match en direct validé par ${session.myName} & ${session.partnerName} !`);
+    });
+    container.querySelector('#duo-banner-dismiss')?.addEventListener('click', () => {
+      session.liveMatchBanner = null;
+      const slot = container.querySelector('#duo-live-match-slot');
+      if (slot) slot.innerHTML = '';
+    });
+  }
 
   function render() {
     if (cleanupDrag) { cleanupDrag(); cleanupDrag = null; }
@@ -383,12 +782,99 @@ export function renderSwipeDuoView(container, ctx) {
       return;
     }
 
+    if (session.phase === 'joining') {
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="duo-lobby-card">
+            <span class="eyebrow">Salon ${escapeHtml(session.roomCode)}</span>
+            <h1 class="section-heading">Connexion en direct…</h1>
+            <div class="infinite-loader"><span class="spinner-dot"></span> Récupération des films du salon…</div>
+            <p class="lead-copy" style="font-size:0.84rem">Dès que le salon répond, vous swipez en même temps sur vos deux téléphones.</p>
+            <button type="button" id="duo-cancel-join" class="btn btn-ghost btn-sm">Annuler</button>
+          </div>
+        </div>
+      `;
+      container.querySelector('#duo-cancel-join')?.addEventListener('click', () => {
+        teardownLiveRoom();
+        session.phase = 'setup';
+        render();
+      });
+      return;
+    }
+
+    if (session.phase === 'lobby') {
+      const shareUrl = getRoomShareUrl(session.roomCode);
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="duo-lobby-card">
+            <span class="eyebrow">
+              <span class="live-pulse-dot" aria-hidden="true"></span>
+              <span id="duo-conn-badge">${session.brokerConnected ? 'Salon en ligne' : 'Connexion au salon…'}</span>
+            </span>
+            <h1 class="section-heading">Swipez en même temps !</h1>
+            <p class="lead-copy" style="font-size:0.86rem">
+              ${session.partnerJoined
+                ? `${escapeHtml(session.partnerName)} est connecté(e) ! Lancement en cours…`
+                : `Scannez le QR code ou entrez ce code sur le téléphone de ${escapeHtml(session.partnerName)} :`}
+            </p>
+
+            <div class="duo-room-code-box">
+              <span class="duo-room-code-label">Code du salon</span>
+              <span class="duo-room-code">${escapeHtml(session.roomCode)}</span>
+            </div>
+
+            <div id="duo-qr-box" class="duo-qr-box" ${session.qrSvg ? '' : 'hidden'}>${session.qrSvg}</div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%">
+              ${navigator.share ? `<button type="button" id="duo-lobby-share" class="btn btn-primary">Partager l'invitation</button>` : ''}
+              <button type="button" id="duo-lobby-copy" class="btn ${navigator.share ? 'btn-secondary' : 'btn-primary'}">Copier le lien</button>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px">
+              <button type="button" id="duo-lobby-start-now" class="btn btn-ghost btn-sm">Commencer à swiper maintenant →</button>
+              <button type="button" id="duo-lobby-cancel" class="btn btn-ghost btn-sm">Retour</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.querySelector('#duo-lobby-copy')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast(`Lien du salon ${session.roomCode} copié !`);
+        } catch {
+          showToast(`Code du salon : ${session.roomCode}`);
+        }
+      });
+
+      container.querySelector('#duo-lobby-share')?.addEventListener('click', () => {
+        navigator.share?.({
+          title: 'CinéDuo — Match Duo en direct',
+          text: `Rejoins le salon ${session.roomCode} pour swiper notre film en même temps !`,
+          url: shareUrl
+        }).catch(() => {});
+      });
+
+      container.querySelector('#duo-lobby-start-now')?.addEventListener('click', () => {
+        session.phase = 'live-swipe';
+        liveRoom?.publishState({ status: 'playing', index: session.index });
+        render();
+      });
+
+      container.querySelector('#duo-lobby-cancel')?.addEventListener('click', () => {
+        teardownLiveRoom();
+        session.phase = 'setup';
+        render();
+      });
+      return;
+    }
+
     if (session.phase === 'setup') {
       const activeCats = store.getState().filters.categories || [];
       container.innerHTML = `
         <div class="view-enter">
           <div class="duo-setup-header">
-            <h1 class="display-title" style="margin:0;font-size:clamp(1.65rem,3vw,2.2rem)">Match Duo</h1>
+            <h1 class="display-title" style="margin:0;font-size:clamp(1.55rem,3vw,2.15rem)">Match Duo</h1>
             <div class="duo-setup-controls">
               <div class="swipe-size-switch" role="group" aria-label="Nombre de films">
                 <button type="button" class="swipe-size-btn ${session.deckSize === 8 ? 'is-active' : ''}" data-set-deck="8">8 films</button>
@@ -401,7 +887,7 @@ export function renderSwipeDuoView(container, ctx) {
           </div>
 
           ${activeCats.length > 0 ? `
-            <div class="inline-banner" style="max-width:780px;margin:0 auto 20px">
+            <div class="inline-banner" style="max-width:780px;margin:0 auto 18px">
               <span>Catégories filtrées : <strong>${activeCats.map((c) => MOOD_META[c]?.label || c).join(', ')}</strong></span>
               <button type="button" id="swipe-open-filters" class="btn btn-ghost btn-sm">Modifier</button>
             </div>
@@ -416,13 +902,22 @@ export function renderSwipeDuoView(container, ctx) {
               </div>
             </button>
 
-            <button type="button" class="duo-sketch-card" data-start-swipe="two-phones" aria-label="2 téléphones — Chacun son écran via lien Duo">
+            <button type="button" class="duo-sketch-card" data-start-swipe="live-duo" aria-label="2 téléphones — En même temps en direct">
+              <span class="duo-live-badge"><span class="live-pulse-dot" aria-hidden="true"></span>En direct</span>
               <div class="duo-sketch-graphic">${TWO_PHONES_V_SVG}</div>
               <div class="duo-sketch-meta">
                 <span class="duo-sketch-num">2</span>
-                <p class="duo-sketch-sub">Sur deux téléphones</p>
+                <p class="duo-sketch-sub">En même temps à deux</p>
               </div>
             </button>
+          </div>
+
+          <div class="duo-join-bar">
+            <span class="duo-join-bar__label">Déjà un code salon sur l'autre téléphone ?</span>
+            <form id="duo-join-form" class="duo-join-form">
+              <input id="duo-join-code-input" class="duo-code-input" type="text" maxlength="6" placeholder="CODE (ex. K7M2)" autocomplete="off" />
+              <button type="submit" class="btn btn-secondary btn-sm">Rejoindre →</button>
+            </form>
           </div>
         </div>
       `;
@@ -438,88 +933,73 @@ export function renderSwipeDuoView(container, ctx) {
           render();
         });
       });
-      container.querySelectorAll('[data-start-swipe]').forEach((tile) => {
-        tile.addEventListener('click', () => startSwipe(tile.dataset.startSwipe, session.deckSize));
+      container.querySelector('[data-start-swipe="same-screen"]')?.addEventListener('click', () => startSameScreen(session.deckSize));
+      container.querySelector('[data-start-swipe="live-duo"]')?.addEventListener('click', () => startLiveHost());
+      container.querySelector('#duo-join-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = container.querySelector('#duo-join-code-input')?.value;
+        joinLiveRoom(val);
+      });
+      return;
+    }
+
+    if (session.phase === 'live-wait') {
+      const { matches } = computeDuoMatches(session.deck, session.votes1, session.votes2);
+      container.innerHTML = `
+        <div class="view-enter">
+          <div class="duo-lobby-card">
+            <span class="eyebrow">
+              <span class="live-pulse-dot" aria-hidden="true"></span>
+              Salon ${escapeHtml(session.roomCode)} · En direct
+            </span>
+            <h1 class="section-heading">Tu as terminé tes ${session.deck.length} films !</h1>
+            <p class="lead-copy" style="font-size:0.88rem">
+              ${session.partnerJoined
+                ? `${escapeHtml(session.partnerName)} est à <strong>${session.partnerIndex} / ${session.deck.length}</strong>… Les résultats s'ouvriront automatiquement.`
+                : `Partagez le code <strong>${escapeHtml(session.roomCode)}</strong> à ${escapeHtml(session.partnerName)} pour comparer en direct.`}
+            </p>
+
+            ${matches.length > 0 ? `
+              <div class="inline-banner" style="width:100%;margin:4px 0">
+                <span>♥ Déjà <strong>${matches.length} Match${matches.length > 1 ? 's' : ''}</strong> en commun !</span>
+                <button type="button" id="duo-wait-show-now" class="btn btn-primary btn-sm">Voir maintenant</button>
+              </div>
+            ` : `
+              <button type="button" id="duo-wait-show-now" class="btn btn-ghost btn-sm">Afficher les résultats</button>
+            `}
+          </div>
+        </div>
+      `;
+      container.querySelector('#duo-wait-show-now')?.addEventListener('click', () => {
+        finishResultsAndLog();
+        session.phase = 'results';
+        render();
       });
       return;
     }
 
     if (session.phase === 'handoff') {
-      const payload = encodeDuoPayload({
-        p1Name: session.p1Name,
-        movieIds: session.deck.map((m) => m.id),
-        votes: session.votes1
-      });
-      const baseUrl = `${window.location.origin}${window.location.pathname}`;
-      const shareUrl = `${baseUrl}#duo=${payload}`;
       const yesCount = Object.values(session.votes1).filter((v) => v > 0).length;
-
       container.innerHTML = `
         <div class="view-enter">
           <div class="curtain-panel">
             <span class="eyebrow">Manche de ${escapeHtml(session.p1Name)} terminée · ${yesCount} oui</span>
-            <h1 class="section-heading">
-              ${session.playMode === 'two-phones'
-                ? `Envoyez ce lien à ${escapeHtml(session.p2Name)}`
-                : `Passez le téléphone à ${escapeHtml(session.p2Name)}`}
-            </h1>
+            <h1 class="section-heading">Passez le téléphone à ${escapeHtml(session.p2Name)}</h1>
             <p class="lead-copy" style="text-align:center">
-              ${session.playMode === 'two-phones'
-                ? `Les choix de ${escapeHtml(session.p1Name)} sont encodés dans ce lien secret.`
-                : `Les choix de ${escapeHtml(session.p1Name)} sont masqués. À ${escapeHtml(session.p2Name)} de glisser les mêmes films.`}
+              Les choix de ${escapeHtml(session.p1Name)} sont masqués. À ${escapeHtml(session.p2Name)} de glisser les mêmes films.
             </p>
-
-            ${session.playMode === 'two-phones' ? `
-              <div class="share-link-box">
-                <input id="duo-share-input" type="text" readonly value="${escapeHtml(shareUrl)}" aria-label="Lien Duo à partager" />
-                <button type="button" id="duo-copy-btn" class="btn btn-primary btn-sm">Copier</button>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px">
-                ${navigator.share ? `<button type="button" id="duo-native-share" class="btn btn-secondary">Partager</button>` : ''}
-                <button type="button" id="duo-continue-here" class="btn btn-ghost">Continuer sur cet écran →</button>
-              </div>
-            ` : `
-              <button type="button" id="duo-start-p2" class="btn btn-primary btn-lg" style="margin-top:8px">
-                C'est parti pour ${escapeHtml(session.p2Name)} →
-              </button>
-            `}
+            <button type="button" id="duo-start-p2" class="btn btn-primary btn-lg" style="margin-top:6px">
+              C'est parti pour ${escapeHtml(session.p2Name)} →
+            </button>
           </div>
         </div>
       `;
-
-      const startP2 = () => {
+      container.querySelector('#duo-start-p2')?.addEventListener('click', () => {
         session.phase = 'p2';
         session.index = 0;
         session.history = [];
         render();
-      };
-
-      const btnP2 = container.querySelector('#duo-start-p2') || container.querySelector('#duo-continue-here');
-      if (btnP2) btnP2.addEventListener('click', startP2);
-
-      const copyBtn = container.querySelector('#duo-copy-btn');
-      if (copyBtn) {
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(shareUrl);
-            showToast('Lien Duo copié.');
-          } catch {
-            const inp = container.querySelector('#duo-share-input');
-            if (inp) { inp.select(); document.execCommand('copy'); showToast('Lien copié.'); }
-          }
-        });
-      }
-
-      const nativeShare = container.querySelector('#duo-native-share');
-      if (nativeShare && navigator.share) {
-        nativeShare.addEventListener('click', () => {
-          navigator.share({
-            title: 'CinéDuo — Match Duo',
-            text: `${session.p1Name} a terminé ses choix cinéma. À ton tour.`,
-            url: shareUrl
-          }).catch(() => {});
-        });
-      }
+      });
       return;
     }
 
@@ -531,23 +1011,23 @@ export function renderSwipeDuoView(container, ctx) {
         <div class="view-enter">
           <div class="mood-header">
             <div>
-              <span class="eyebrow">${hasMatches ? `${matches.length} Match${matches.length > 1 ? 's' : ''} ce soir` : 'Vos meilleurs compromis'}</span>
+              <span class="eyebrow">${hasMatches ? `♥ ${matches.length} Match${matches.length > 1 ? 's' : ''} ce soir` : 'Vos meilleurs compromis'}</span>
               <h1 class="display-title" style="margin-top:8px">
                 ${hasMatches ? `Match entre ${escapeHtml(session.p1Name)} &amp; ${escapeHtml(session.p2Name)}` : 'Films les plus proches'}
               </h1>
             </div>
-            <button type="button" id="swipe-new-round" class="btn btn-secondary">Rejouer</button>
+            <button type="button" id="swipe-new-round" class="btn btn-secondary">Nouvelle partie</button>
           </div>
 
           <div class="podium-grid">
             ${(hasMatches ? matches.slice(0, 6) : compromises).map((item) => {
               const m = item.movie;
               const badge = item.score === 4
-                ? 'Double Coup de cœur'
+                ? '★★ Double Coup de cœur'
                 : item.score === 3
-                  ? 'Coup de cœur + Oui'
+                  ? '★ Coup de cœur + Oui'
                   : hasMatches
-                    ? 'Double Oui'
+                    ? '♥ Double Oui'
                     : (item.v1 > 0 ? `Aimé par ${session.p1Name}` : `Aimé par ${session.p2Name}`);
               const end = computeEndTime(m.duration).formatted;
               return `
@@ -570,20 +1050,26 @@ export function renderSwipeDuoView(container, ctx) {
       `;
 
       container.querySelector('#swipe-new-round').addEventListener('click', () => {
+        teardownLiveRoom();
         session.phase = 'setup';
         render();
       });
       container.querySelectorAll('[data-swipe-watch]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const m = session.deck.find((x) => x.id === btn.dataset.swipeWatch);
-          if (m) celebrateMovie(m, `Match validé par ${session.p1Name} & ${session.p2Name}.`);
+          if (m) {
+            if (session.playMode === 'live-duo') liveRoom?.publishState({ chosenMovieId: m.id });
+            celebrateMovie(m, `Match validé par ${session.p1Name} & ${session.p2Name}.`);
+          }
         });
       });
       return;
     }
 
+    // Active Swipe Arena (same-screen OR simultaneous live-swipe!)
+    const isLive = session.phase === 'live-swipe';
     const deck = currentDeck();
-    const activePlayer = session.phase === 'p1' ? session.p1Name : session.p2Name;
+    const activePlayer = isLive ? session.myName : (session.phase === 'p1' ? session.p1Name : session.p2Name);
     const visibleCards = deck.slice(session.index, session.index + 3);
     const remaining = deck.length - session.index;
 
@@ -591,11 +1077,22 @@ export function renderSwipeDuoView(container, ctx) {
       <div class="view-enter">
         <div class="swipe-header">
           <div>
-            <span class="eyebrow">Tour de ${escapeHtml(activePlayer)} · ${session.index + 1} / ${deck.length}</span>
-            <h1 class="section-heading" style="margin-top:6px">Glissez ou cliquez à l'instinct</h1>
+            <span class="eyebrow">${isLive ? `Salon ${escapeHtml(session.roomCode)} · En direct` : `Tour de ${escapeHtml(activePlayer)} · ${session.index + 1} / ${deck.length}`}</span>
           </div>
-          <button type="button" id="swipe-abort-btn" class="btn btn-ghost btn-sm">Changer de mode</button>
+          <div style="display:flex;gap:6px">
+            ${isLive ? `<button type="button" id="swipe-copy-code" class="btn btn-ghost btn-sm">Code ${escapeHtml(session.roomCode)}</button>` : ''}
+            <button type="button" id="swipe-abort-btn" class="btn btn-ghost btn-sm">Quitter</button>
+          </div>
         </div>
+
+        ${isLive ? `
+          <div id="duo-live-statusbar" class="duo-live-statusbar">
+            ${buildLiveStatusInnerHTML()}
+          </div>
+          <div id="duo-live-match-slot">
+            ${buildLiveMatchBannerHTML(session.liveMatchBanner)}
+          </div>
+        ` : ''}
 
         <div class="swipe-arena-wrap">
           <div id="swipe-reactive-aura" class="swipe-reactive-aura" aria-hidden="true"></div>
@@ -618,7 +1115,7 @@ export function renderSwipeDuoView(container, ctx) {
                     <button type="button" class="swipe-info-trigger" data-open-movie="${escapeHtml(movie.id)}">i · Synopsis &amp; Trailer</button>
                   ` : ''}
                   <div class="swipe-card-3d__info">
-                    <div class="chip-row" style="margin-bottom:8px">
+                    <div class="chip-row" style="margin-bottom:6px">
                       <span class="poster-score-pill">★ ${Number(movie.rating || 7.5).toFixed(1)}</span>
                       <span class="poster-endtime-pill">${formatDuration(movie.duration)} · Fin ${end}</span>
                     </div>
@@ -637,27 +1134,43 @@ export function renderSwipeDuoView(container, ctx) {
           <button type="button" id="swipe-super" class="swipe-circle-btn swipe-circle-btn--super" title="Coup de cœur (↑)" aria-label="Coup de cœur">★</button>
           <button type="button" id="swipe-yes" class="swipe-circle-btn swipe-circle-btn--yes" title="Oui (→)" aria-label="Oui">♥</button>
         </div>
-        <p class="duel-keyboard-hint">${remaining} film${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} · Cliquez sur <strong>i · Synopsis &amp; Trailer</strong> pour voir la bande-annonce ici.</p>
+        <p class="duel-keyboard-hint">${remaining} film${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''}</p>
       </div>
     `;
 
-    container.querySelector('#swipe-abort-btn').addEventListener('click', () => { session.phase = 'setup'; render(); });
+    container.querySelector('#swipe-abort-btn').addEventListener('click', () => {
+      teardownLiveRoom();
+      session.phase = 'setup';
+      render();
+    });
+    container.querySelector('#swipe-copy-code')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(getRoomShareUrl(session.roomCode));
+        showToast(`Lien du salon ${session.roomCode} copié !`);
+      } catch {
+        showToast(`Code du salon : ${session.roomCode}`);
+      }
+    });
     container.querySelector('#swipe-undo').addEventListener('click', undoSwipe);
     container.querySelector('#swipe-no').addEventListener('click', () => animateCardExit(0));
     container.querySelector('#swipe-yes').addEventListener('click', () => animateCardExit(1));
     container.querySelector('#swipe-super').addEventListener('click', () => animateCardExit(2));
 
+    if (isLive) bindLiveMatchBannerEvents();
     attachDragPhysics();
   }
 
-  if (incomingDuoPayload) {
-    hydrateIncomingDuo(incomingDuoPayload);
+  if (incomingRoomCode) {
+    joinLiveRoom(incomingRoomCode);
+  } else if (incomingDuoPayload) {
+    hydrateIncomingLegacyDuo(incomingDuoPayload);
   } else {
     render();
   }
 
   return () => {
     destroyed = true;
+    teardownLiveRoom();
     window.removeEventListener('keydown', onKeyDown);
     if (cleanupDrag) cleanupDrag();
   };

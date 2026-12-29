@@ -17,70 +17,110 @@ export const MOOD_META = {
     label: 'Comédie',
     emoji: '😂',
     sub: 'Rire pour de vrai, répliques cultes et bonne humeur',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 198, 178, 0.42), rgba(235, 182, 188, 0.18) 58%, transparent 82%)'
+    accent: '#f5b971',
+    border: 'rgba(245, 185, 113, 0.24)',
+    iconBg: 'rgba(245, 185, 113, 0.16)',
+    shadow: 'rgba(245, 185, 113, 0.30)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(245, 185, 113, 0.22), rgba(235, 140, 88, 0.06) 54%, transparent 80%)'
   },
   romance: {
     id: 'romance',
     label: 'Romance',
     emoji: '💕',
     sub: 'Histoires d’amour, alchimie réelle et charme',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(236, 176, 186, 0.48), rgba(230, 198, 194, 0.20) 58%, transparent 82%)'
+    accent: '#f47294',
+    border: 'rgba(244, 114, 148, 0.26)',
+    iconBg: 'rgba(244, 114, 148, 0.16)',
+    shadow: 'rgba(244, 114, 148, 0.32)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(244, 114, 148, 0.22), rgba(243, 179, 122, 0.07) 54%, transparent 80%)'
   },
   feelgood: {
     id: 'feelgood',
     label: 'Feel-Good',
     emoji: '🛋️',
     sub: 'Doux, chaleureux et réconfortant sous le plaid',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(178, 212, 196, 0.38), rgba(236, 212, 196, 0.20) 58%, transparent 82%)'
+    accent: '#e89b6c',
+    border: 'rgba(232, 155, 108, 0.25)',
+    iconBg: 'rgba(232, 155, 108, 0.16)',
+    shadow: 'rgba(232, 155, 108, 0.30)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(232, 155, 108, 0.22), rgba(245, 208, 169, 0.07) 54%, transparent 80%)'
   },
   thriller: {
     id: 'thriller',
     label: 'Thriller & Enquête',
     emoji: '🧩',
     sub: 'Suspense ciselé, mystères et retournements de cerveau',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(206, 176, 192, 0.42), rgba(186, 168, 178, 0.18) 58%, transparent 82%)'
+    accent: '#d49a6a',
+    border: 'rgba(212, 154, 106, 0.24)',
+    iconBg: 'rgba(212, 154, 106, 0.16)',
+    shadow: 'rgba(212, 154, 106, 0.28)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(212, 154, 106, 0.20), rgba(168, 118, 96, 0.07) 54%, transparent 80%)'
   },
   action: {
     id: 'action',
     label: 'Action & Aventure',
     emoji: '💥',
     sub: 'Rythme nerveux, braquages et grand spectacle',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(226, 164, 168, 0.44), rgba(224, 194, 174, 0.20) 58%, transparent 82%)'
+    accent: '#f07855',
+    border: 'rgba(240, 120, 85, 0.25)',
+    iconBg: 'rgba(240, 120, 85, 0.16)',
+    shadow: 'rgba(240, 120, 85, 0.30)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(240, 120, 85, 0.22), rgba(245, 175, 110, 0.06) 54%, transparent 80%)'
   },
   scifi: {
     id: 'scifi',
     label: 'SF & Fantastique',
     emoji: '🌌',
     sub: 'Espace, futur, boucles temporelles et grands mondes',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(182, 200, 214, 0.42), rgba(214, 184, 196, 0.18) 58%, transparent 82%)'
+    accent: '#9eb6e5',
+    border: 'rgba(158, 182, 229, 0.24)',
+    iconBg: 'rgba(158, 182, 229, 0.15)',
+    shadow: 'rgba(158, 182, 229, 0.28)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(158, 182, 229, 0.20), rgba(216, 167, 177, 0.07) 54%, transparent 80%)'
   },
   frisson: {
     id: 'frisson',
     label: 'Horreur & Frisson',
     emoji: '👻',
     sub: 'Tension nocturne, peur psychologique et adrénaline',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(196, 148, 160, 0.44), rgba(162, 134, 146, 0.20) 58%, transparent 82%)'
+    accent: '#e05a6d',
+    border: 'rgba(224, 90, 109, 0.26)',
+    iconBg: 'rgba(224, 90, 109, 0.16)',
+    shadow: 'rgba(224, 90, 109, 0.30)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(224, 90, 109, 0.22), rgba(130, 52, 68, 0.08) 54%, transparent 80%)'
   },
   drame: {
     id: 'drame',
     label: 'Drame & Émotion',
     emoji: '🥺',
     sub: 'Grandes histoires humaines, belles et inoubliables',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(226, 186, 194, 0.42), rgba(218, 198, 186, 0.20) 58%, transparent 82%)'
+    accent: '#e6b89c',
+    border: 'rgba(230, 184, 156, 0.25)',
+    iconBg: 'rgba(230, 184, 156, 0.16)',
+    shadow: 'rgba(230, 184, 156, 0.28)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(230, 184, 156, 0.22), rgba(212, 134, 126, 0.07) 54%, transparent 80%)'
   },
   animation: {
     id: 'animation',
     label: 'Animation',
     emoji: '✨',
     sub: 'Pixar, Studio Ghibli et chefs-d’œuvre animés',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(186, 214, 204, 0.42), rgba(232, 194, 200, 0.20) 58%, transparent 82%)'
+    accent: '#f7c588',
+    border: 'rgba(247, 197, 136, 0.26)',
+    iconBg: 'rgba(247, 197, 136, 0.16)',
+    shadow: 'rgba(247, 197, 136, 0.30)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(247, 197, 136, 0.22), rgba(244, 136, 148, 0.07) 54%, transparent 80%)'
   },
   biopic: {
     id: 'biopic',
     label: 'Histoire Vraie',
     emoji: '🌍',
     sub: 'Biopics captivants et destins inspirés de faits réels',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(222, 202, 182, 0.46), rgba(212, 178, 182, 0.20) 58%, transparent 82%)'
+    accent: '#d9b589',
+    border: 'rgba(217, 181, 137, 0.25)',
+    iconBg: 'rgba(217, 181, 137, 0.16)',
+    shadow: 'rgba(217, 181, 137, 0.28)',
+    aura: 'radial-gradient(circle at 12% 0%, rgba(217, 181, 137, 0.22), rgba(186, 136, 98, 0.07) 54%, transparent 80%)'
   }
 };
 

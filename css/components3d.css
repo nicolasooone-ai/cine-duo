@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CinéDuo — Hardware-Accelerated 3D Components & Architectural Bento Art
+   CinéDuo — Hardware-Accelerated 3D Components & Warm Bento Art (v8)
    RULE: Never put overflow:hidden, backdrop-filter, or opacity<1 on any
    `transform-style: preserve-3d` node.
    ========================================================================== */
@@ -44,8 +44,8 @@
   transition: border-color 0.25s, box-shadow 0.3s var(--ease-spring);
 }
 .poster-card:hover .poster-card__surface {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-lg);
+  border-color: var(--accent-soft-border);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
 }
 
 .poster-card__img {
@@ -64,10 +64,10 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(9, 9, 11, 0.28) 0%,
-    rgba(9, 9, 11, 0.02) 38%,
-    rgba(9, 9, 11, 0.48) 68%,
-    rgba(9, 9, 11, 0.94) 100%
+    rgba(12, 9, 8, 0.30) 0%,
+    rgba(12, 9, 8, 0.02) 38%,
+    rgba(12, 9, 8, 0.50) 68%,
+    rgba(12, 9, 8, 0.94) 100%
   );
   pointer-events: none;
 }
@@ -80,8 +80,8 @@
   opacity: var(--glare-opacity, 0);
   background: radial-gradient(
     circle at var(--glare-x, 50%) var(--glare-y, 50%),
-    rgba(255, 255, 255, 0.28) 0%,
-    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 244, 232, 0.28) 0%,
+    rgba(243, 179, 122, 0.12) 38%,
     transparent 68%
   );
   mix-blend-mode: overlay;
@@ -91,35 +91,35 @@
 
 .poster-card__top-badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 54px;
+  top: 9px;
+  left: 9px;
+  right: 50px;
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: none;
   transform: translateZ(22px);
 }
 
 .poster-score-pill {
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: var(--radius-xs);
-  background: rgba(9, 9, 11, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fafafa;
+  background: rgba(14, 11, 10, 0.84);
+  border: 1px solid rgba(255, 232, 212, 0.18);
+  color: #fbf6f0;
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .poster-endtime-pill {
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: var(--radius-xs);
-  background: rgba(9, 9, 11, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #e4e4e7;
-  font-size: 0.7rem;
+  background: rgba(14, 11, 10, 0.84);
+  border: 1px solid rgba(255, 232, 212, 0.16);
+  color: #f3d8bf;
+  font-size: 0.69rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -131,10 +131,10 @@
   transform: translate(-50%, -42%) translateZ(28px) scale(0.94);
   padding: 7px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(9, 9, 11, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fafafa;
-  font-size: 0.73rem;
+  background: rgba(14, 11, 10, 0.88);
+  border: 1px solid rgba(243, 179, 122, 0.42);
+  color: #fbf6f0;
+  font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
@@ -149,10 +149,10 @@
 
 .poster-card__bottom {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  color: #fafafa;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  color: #fbf6f0;
   pointer-events: none;
   transform: translateZ(24px);
 }
@@ -160,37 +160,41 @@
 .poster-card__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .poster-card__sub {
-  margin-top: 4px;
-  font-size: 0.72rem;
-  color: rgba(244, 244, 245, 0.78);
+  margin-top: 3px;
+  font-size: 0.7rem;
+  color: rgba(251, 246, 240, 0.78);
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
 /* Placed OUTSIDE .poster-card-3d-wrap in flat 2D space so clicks ALWAYS hit the heart cleanly */
 .poster-jar-btn {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 9px;
+  right: 9px;
   z-index: 40;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: rgba(9, 9, 11, 0.78);
+  background: rgba(14, 11, 10, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fafafa;
+  border: 1px solid rgba(255, 232, 212, 0.22);
+  color: #fbf6f0;
   display: grid;
   place-items: center;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
@@ -203,14 +207,14 @@
 }
 .poster-jar-btn:hover {
   transform: scale(1.08);
-  border-color: rgba(255, 255, 255, 0.38);
+  border-color: rgba(255, 232, 212, 0.42);
 }
 .poster-jar-btn:active {
   transform: scale(0.92);
 }
 .poster-jar-btn.is-in-jar {
   background: #f43f5e;
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.34);
   color: #ffffff;
   box-shadow: 0 8px 22px rgba(244, 63, 94, 0.42);
 }
@@ -218,7 +222,7 @@
 /* ---------- Bento 3D Mode Artwork Scenes ---------- */
 .bento-art {
   position: relative;
-  height: 132px;
+  height: 128px;
   border-radius: var(--radius-md);
   margin-bottom: 4px;
   display: flex;
@@ -230,7 +234,6 @@
   border: 1px solid var(--border-subtle);
 }
 
-/* Bento 1: Architectural Filter Sliders / Mood Cards */
 .bento-orbs {
   position: relative;
   width: 100%;
@@ -246,7 +249,7 @@
   border-radius: 12px;
   display: grid;
   place-items: center;
-  color: var(--text-primary);
+  color: var(--accent-amber);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-sm);
@@ -254,13 +257,12 @@
 }
 .bento-orb svg { width: 20px; height: 20px; }
 .bento-orb:nth-child(1) { transform: translateY(8px) rotate(-6deg); color: var(--text-secondary); }
-.bento-orb:nth-child(2) { transform: translateY(-8px) scale(1.1); border-color: var(--text-primary); }
+.bento-orb:nth-child(2) { transform: translateY(-8px) scale(1.1); border-color: var(--accent-soft-border); box-shadow: var(--shadow-glow); }
 .bento-orb:nth-child(3) { transform: translateY(10px) rotate(6deg); color: var(--text-secondary); }
 .bento-card:hover .bento-orb:nth-child(1) { transform: translateY(-2px) translateX(-4px) rotate(-10deg) scale(1.04); }
 .bento-card:hover .bento-orb:nth-child(2) { transform: translateY(-13px) scale(1.16); }
 .bento-card:hover .bento-orb:nth-child(3) { transform: translateY(0px) translateX(4px) rotate(10deg) scale(1.04); }
 
-/* Bento 2: Mini 3D Clashing Posters (Duel 1v1) */
 .bento-duel-stage {
   position: relative;
   display: flex;
@@ -270,8 +272,8 @@
   transform-style: preserve-3d;
 }
 .bento-mini-poster {
-  width: 64px;
-  height: 94px;
+  width: 62px;
+  height: 92px;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
@@ -302,19 +304,18 @@
 }
 .bento-card:hover .bento-vs-chip { transform: translateZ(34px) scale(1.12); }
 
-/* Bento 3: Fanned 3D Swipe Stack + MATCH */
 .bento-swipe-stage {
   position: relative;
   width: 150px;
-  height: 108px;
+  height: 106px;
   display: grid;
   place-items: center;
   transform-style: preserve-3d;
 }
 .bento-swipe-card {
   position: absolute;
-  width: 62px;
-  height: 92px;
+  width: 60px;
+  height: 90px;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
@@ -333,7 +334,7 @@
   bottom: 8px;
   padding: 3px 9px;
   border-radius: 6px;
-  background: rgba(9, 9, 11, 0.92);
+  background: rgba(14, 11, 10, 0.92);
   border: 1px solid var(--accent-rose);
   color: var(--accent-rose);
   font-size: 0.65rem;
@@ -342,7 +343,6 @@
   transform: translateZ(30px) rotate(-3deg);
 }
 
-/* Bento 4: Brushed Platinum/Graphite 3D Veto Coin & Mini Ring */
 .bento-veto-stage {
   display: flex;
   align-items: center;
@@ -350,30 +350,30 @@
   transform-style: preserve-3d;
 }
 .bento-coin-preview {
-  width: 60px;
-  height: 60px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 28% 24%, #ffffff 0%, #d4d4d8 48%, #71717a 100%);
-  border: 2px solid #f4f4f5;
-  color: #09090b;
+  background: radial-gradient(circle at 28% 24%, #fff3e4 0%, #f0b882 48%, #b36b3c 100%);
+  border: 2px solid #fbe3c8;
+  color: #1c1009;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   letter-spacing: 0.06em;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 2px 5px rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 2px 5px rgba(255, 255, 255, 0.72);
   transition: transform 0.65s var(--ease-spring);
 }
-.bento-coin-preview strong { font-size: 0.88rem; line-height: 1.05; }
+.bento-coin-preview strong { font-size: 0.86rem; line-height: 1.05; }
 .bento-card:hover .bento-coin-preview { transform: rotateY(360deg) scale(1.08); }
 .bento-jar-strip {
   display: flex;
 }
 .bento-jar-strip img {
-  width: 42px;
-  height: 62px;
+  width: 40px;
+  height: 60px;
   object-fit: cover;
   border-radius: 6px;
   border: 1px solid var(--border-strong);
@@ -407,7 +407,7 @@
 
 @keyframes destinyPulse {
   from { transform: perspective(900px) rotateY(-10deg) translateY(0px) scale(0.985); border-color: var(--border-subtle); }
-  to { transform: perspective(900px) rotateY(10deg) translateY(-8px) scale(1.025); border-color: var(--text-primary); }
+  to { transform: perspective(900px) rotateY(10deg) translateY(-8px) scale(1.025); border-color: var(--accent-amber); }
 }
 
 /* ---------- 3D Duel 1v1 Versus Arena ---------- */
@@ -415,25 +415,25 @@
   perspective: 1400px;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 18px;
+  gap: 14px;
   align-items: center;
   position: relative;
 }
 
 .duel-vs-badge {
-  width: 56px;
-  height: 56px;
-  margin: -6px auto;
-  border-radius: 14px;
+  width: 50px;
+  height: 50px;
+  margin: -8px auto;
+  border-radius: 13px;
   background: var(--accent-gradient);
   color: var(--text-on-accent);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   letter-spacing: 0.04em;
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
   transform: translateZ(44px);
   z-index: 4;
 }
@@ -448,14 +448,14 @@
 .duel-contender__panel {
   position: relative;
   overflow: hidden;
-  padding: 20px;
+  padding: 18px;
   border-radius: var(--radius-xl);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-md);
   display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: 16px;
+  grid-template-columns: 112px 1fr;
+  gap: 15px;
   align-items: center;
   transition: border-color 0.25s, box-shadow 0.25s;
 }
@@ -465,20 +465,20 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.12;
-  filter: blur(12px) saturate(110%);
+  opacity: 0.14;
+  filter: blur(12px) saturate(115%);
   transform: scale(1.1);
   pointer-events: none;
   z-index: 0;
 }
-[data-theme="light"] .duel-contender__bg { opacity: 0.07; }
+[data-theme="warm-light"] .duel-contender__bg { opacity: 0.08; }
 .duel-contender__panel > *:not(.duel-contender__bg) {
   position: relative;
   z-index: 1;
 }
 .duel-contender:hover .duel-contender__panel {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-lg);
+  border-color: var(--accent-soft-border);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
 }
 
 .duel-contender.is-winner {
@@ -486,8 +486,8 @@
   z-index: 5;
 }
 .duel-contender.is-winner .duel-contender__panel {
-  border-color: var(--text-primary);
-  box-shadow: var(--shadow-lg);
+  border-color: var(--accent-amber);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
 }
 .duel-contender.is-loser {
   transform: translateZ(-90px) rotateX(14deg) scale(0.9);
@@ -497,7 +497,7 @@
 .duel-contender__info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 .duel-contender__title {
@@ -505,13 +505,13 @@
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.025em;
-  font-size: clamp(1.18rem, 2.1vw, 1.52rem);
+  font-size: clamp(1.08rem, 2.1vw, 1.48rem);
   line-height: 1.15;
 }
 .duel-contender__pitch {
   margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
+  font-size: 0.83rem;
+  line-height: 1.48;
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -521,8 +521,26 @@
 .duel-contender__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+@media (max-width: 540px) {
+  .duel-contender__panel {
+    grid-template-columns: 92px 1fr;
+    padding: 13px;
+    gap: 12px;
+    border-radius: var(--radius-lg);
+  }
+  .duel-contender__pitch {
+    -webkit-line-clamp: 2;
+    font-size: 0.78rem;
+  }
+  .duel-contender__actions .btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
 }
 
 @media (min-width: 860px) {
@@ -543,25 +561,25 @@
     margin: 0 auto;
     width: 100%;
   }
-  .duel-vs-badge { margin: 0; }
+  .duel-vs-badge { margin: 0; width: 56px; height: 56px; }
 }
 
 /* ---------- 3D Swipe Duo Stack + Reactive Aura ---------- */
 .swipe-arena-wrap {
   position: relative;
-  padding: 12px 0;
+  padding: 6px 0;
 }
 .swipe-reactive-aura {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(420px, 90vw);
-  height: 420px;
+  width: min(400px, 90vw);
+  height: 400px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   filter: blur(78px);
-  opacity: var(--swipe-aura-opacity, 0.14);
-  background: var(--swipe-aura-color, radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%));
+  opacity: var(--swipe-aura-opacity, 0.16);
+  background: var(--swipe-aura-color, radial-gradient(circle, rgba(243, 179, 122, 0.22), transparent 70%));
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
@@ -569,8 +587,8 @@
 .swipe-arena-3d {
   perspective: 1300px;
   position: relative;
-  width: min(350px, 100%);
-  height: 496px;
+  width: min(344px, calc(100vw - 32px));
+  height: clamp(336px, 52dvh, 480px);
   margin: 0 auto;
 }
 
@@ -578,7 +596,7 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: translate3d(0, calc(var(--depth, 0) * 12px), calc(var(--depth, 0) * -36px)) scale(calc(1 - var(--depth, 0) * 0.045));
+  transform: translate3d(0, calc(var(--depth, 0) * 10px), calc(var(--depth, 0) * -32px)) scale(calc(1 - var(--depth, 0) * 0.045));
   transition: transform 0.36s var(--ease-spring), opacity 0.3s ease;
   user-select: none;
   -webkit-user-select: none;
@@ -606,27 +624,27 @@
 
 .swipe-card-3d__info {
   position: absolute;
-  left: 18px;
-  right: 18px;
-  bottom: 18px;
-  color: #fafafa;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  color: #fbf6f0;
   transform: translateZ(26px);
   pointer-events: none;
 }
 .swipe-card-3d__title {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: -0.025em;
-  font-size: 1.48rem;
+  font-size: clamp(1.22rem, 4.5vw, 1.48rem);
   line-height: 1.12;
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.88);
 }
 .swipe-card-3d__why {
-  margin: 8px 0 0;
-  font-size: 0.83rem;
-  line-height: 1.45;
-  color: rgba(244, 244, 245, 0.88);
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: rgba(251, 246, 240, 0.88);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -635,38 +653,38 @@
 
 .swipe-stamp {
   position: absolute;
-  top: 28px;
-  padding: 6px 14px;
+  top: 24px;
+  padding: 5px 12px;
   border-radius: var(--radius-xs);
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.95rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 2.5px solid currentColor;
-  background: rgba(9, 9, 11, 0.84);
+  background: rgba(14, 11, 10, 0.86);
   opacity: 0;
   pointer-events: none;
   transform: translateZ(42px) rotate(-10deg);
 }
-.swipe-stamp--yes { left: 20px; color: #10b981; }
-.swipe-stamp--no { right: 20px; color: #f43f5e; transform: translateZ(42px) rotate(10deg); }
+.swipe-stamp--yes { left: 16px; color: #10b981; }
+.swipe-stamp--no { right: 16px; color: #f43f5e; transform: translateZ(42px) rotate(10deg); }
 .swipe-stamp--super {
   left: 50%;
   top: 50%;
-  color: #fafafa;
+  color: #f3b37a;
   transform: translate(-50%, -50%) translateZ(46px) rotate(-3deg);
 }
 
 .swipe-info-trigger {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
   z-index: 6;
   padding: 6px 11px;
   border-radius: var(--radius-sm);
-  background: rgba(9, 9, 11, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fafafa;
+  background: rgba(14, 11, 10, 0.84);
+  border: 1px solid rgba(255, 232, 212, 0.26);
+  color: #fbf6f0;
   font-size: 0.74rem;
   font-weight: 600;
   transform: translateZ(36px);
@@ -675,7 +693,7 @@
 /* ---------- 3D Cylindrical Carousel (Bocal Wheel) ---------- */
 .jar-stage-3d {
   width: 100%;
-  height: 316px;
+  height: 296px;
   perspective: 1350px;
   display: grid;
   place-items: center;
@@ -728,8 +746,8 @@
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 .jar-ring-item.is-selected .jar-ring-card {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 36px rgba(255, 255, 255, 0.28);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 36px rgba(243, 179, 122, 0.42);
 }
 .jar-ring-card img {
   width: 100%;
@@ -743,19 +761,19 @@
   right: 0;
   bottom: 0;
   padding: 24px 8px 8px;
-  background: linear-gradient(transparent, rgba(9, 9, 11, 0.94));
-  color: #fafafa;
+  background: linear-gradient(transparent, rgba(14, 11, 10, 0.94));
+  color: #fbf6f0;
   font-size: 0.74rem;
   font-weight: 600;
   text-align: center;
   line-height: 1.2;
 }
 
-/* ---------- 3D Physical Veto Coin (Brushed Platinum & Graphite) ---------- */
+/* ---------- 3D Physical Veto Coin (Warm Brushed Champagne Gold) ---------- */
 .veto-coin-stage {
   perspective: 600px;
-  width: 66px;
-  height: 66px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
 }
 
@@ -788,19 +806,19 @@
   box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.55), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 .veto-coin__face--front {
-  background: radial-gradient(circle at 28% 24%, #ffffff 0%, #d4d4d8 48%, #71717a 100%);
-  color: #09090b;
-  border: 2px solid #f4f4f5;
+  background: radial-gradient(circle at 28% 24%, #fff3e4 0%, #f0b882 48%, #b36b3c 100%);
+  color: #1c1009;
+  border: 2px solid #fbe3c8;
   font-size: 0.62rem;
 }
-.veto-coin__face--front strong { font-size: 0.94rem; line-height: 1; }
+.veto-coin__face--front strong { font-size: 0.92rem; line-height: 1; }
 
 .veto-coin__face--back {
   transform: rotateY(180deg);
-  background: radial-gradient(circle at 30% 25%, #3f3f46 0%, #18181b 65%, #09090b 100%);
-  color: #a1a1aa;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.56rem;
+  background: radial-gradient(circle at 30% 25%, #3f3834 0%, #1d1816 65%, #0e0b0a 100%);
+  color: #a8968b;
+  border: 2px solid rgba(255, 232, 212, 0.16);
+  font-size: 0.54rem;
   text-align: center;
 }
 

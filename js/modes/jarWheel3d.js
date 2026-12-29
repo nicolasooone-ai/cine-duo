@@ -2,10 +2,10 @@
 // CinéDuo — Vue "Le Bocal" (Watchlist vide par défaut + Retrait facile + Roue 3D + Veto)
 // ============================================================================
 
-import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
-import { getInitialPosterUrl } from '../services/posterService.js?v=7';
-import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
+import { getInitialPosterUrl } from '../services/posterService.js?v=8';
+import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
 
 export function renderJarsView(container, ctx) {
   const { store, celebrateMovie, showToast } = ctx;
@@ -81,6 +81,13 @@ export function renderJarsView(container, ctx) {
       } else {
         spinning = false;
         selectedMovie = target;
+        store.incrementStat('jarSpins');
+        store.logActivity({
+          type: 'spin',
+          title: `Tirage du Bocal : « ${target.title} »`,
+          detail: isVetoReroll ? 'Tirage définitif après Jeton Veto' : 'Tiré au sort dans la roue 3D',
+          movie: target
+        });
         render();
       }
     }
@@ -92,6 +99,13 @@ export function renderJarsView(container, ctx) {
     if (spinning || !selectedMovie || !store.canUseVetoTonight()) return;
     excludedIds.add(selectedMovie.id);
     store.consumeVeto();
+    store.incrementStat('vetosUsed');
+    store.logActivity({
+      type: 'veto',
+      title: `Jeton Veto utilisé sur « ${selectedMovie.title} »`,
+      detail: 'Relance unique de la roue du Bocal',
+      movie: selectedMovie
+    });
     vetoFlipping = true;
     render();
     showToast(`Jeton Veto utilisé — « ${selectedMovie.title} » écarté pour ce soir.`);

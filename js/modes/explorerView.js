@@ -1,5 +1,5 @@
 // ============================================================================
-// CinéDuo — Vue Catalogue Infini Mondial (Infinite Scroll) + Carnet Ciné
+// CinéDuo — Vue Catalogue Infini Mondial (Tri Avancé + Infinite Scroll + Carnet)
 // ============================================================================
 
 import {
@@ -7,9 +7,68 @@ import {
   fetchInfinitePage,
   getInfiniteLoadedCount,
   searchUniversalMovies
-} from '../services/infiniteCatalog.js?v=7';
-import { getFilteredMovies } from '../services/state.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+} from '../services/infiniteCatalog.js?v=8';
+import { getFilteredMovies } from '../services/state.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
+
+export const CATALOG_SORTS = [
+  { id: 'popular', label: '🔥 Plus vus' },
+  { id: 'rating', label: '⭐ Mieux notés' },
+  { id: 'couple', label: '💕 Soirée à deux' },
+  { id: 'recent', label: '🆕 Plus récents' },
+  { id: 'short', label: '⚡ Plus courts' },
+  { id: 'gems', label: '💎 Pépites' },
+  { id: 'classic', label: '🎞️ Classiques' }
+];
+
+function computeCoupleScore(movie) {
+  const cats = Array.isArray(movie.categories) ? movie.categories : [];
+  let s = (Number(movie.rating) || 7.0) * 10;
+  if (cats.some((c) => c === 'romance' || c === 'comedie' || c === 'feelgood' || c === 'thriller')) s += 14;
+  if (movie.feelGood) s += 10;
+  const dur = Number(movie.duration) || 110;
+  if (dur >= 90 && dur <= 128) s += 8;
+  if (movie.isHorror) s -= 30;
+  return s;
+}
+
+function computeGemScore(movie) {
+  const r = Number(movie.rating) || 7.0;
+  const pop = typeof movie.popularityRank === 'number' ? movie.popularityRank : 500;
+  // Boost strongly rated films that aren't the obvious top-15 mainstream blockbusters
+  const discoveryBonus = pop > 25 ? Math.min(18, Math.log10(pop) * 7) : -12;
+  return r * 12 + discoveryBonus + (movie.feelGood ? 3 : 0);
+}
+
+export function sortCatalogMovies(movies, sortId = 'popular') {
+  const list = Array.isArray(movies) ? [...movies] : [];
+  const rankOf = (m, idx) => (typeof m.popularityRank === 'number' ? m.popularityRank : 800 + idx);
+
+  if (sortId === 'rating') {
+    return list.sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || (a.popularityRank ?? 999) - (b.popularityRank ?? 999));
+  }
+  if (sortId === 'couple') {
+    return list.sort((a, b) => computeCoupleScore(b) - computeCoupleScore(a) || (b.rating || 0) - (a.rating || 0));
+  }
+  if (sortId === 'recent') {
+    return list.sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || (Number(b.rating) || 0) - (Number(a.rating) || 0));
+  }
+  if (sortId === 'short') {
+    return list.sort((a, b) => (Number(a.duration) || 115) - (Number(b.duration) || 115) || (Number(b.rating) || 0) - (Number(a.rating) || 0));
+  }
+  if (sortId === 'gems') {
+    return list.sort((a, b) => computeGemScore(b) - computeGemScore(a));
+  }
+  if (sortId === 'classic') {
+    const scoreClassic = (m) => ((Number(m.year) || 2020) <= 2013 ? 100 : 0) + (Number(m.rating) || 7) * 10 - ((Number(m.year) || 2020) - 1950) * 0.15;
+    return list.sort((a, b) => scoreClassic(b) - scoreClassic(a));
+  }
+  // default: 'popular' (most viewed / popular)
+  return list
+    .map((m, i) => ({ m, r: rankOf(m, i) }))
+    .sort((a, b) => a.r - b.r || (Number(b.m.rating) || 0) - (Number(a.m.rating) || 0))
+    .map((x) => x.m);
+}
 
 export function renderExplorerView(container, ctx) {
   const { state, filteredMovies, store, showToast } = ctx;
@@ -19,6 +78,7 @@ export function renderExplorerView(container, ctx) {
     ? state.filters.categories[0]
     : null;
   let activeCategory = topCat && INFINITE_CATEGORIES.some((c) => c.id === topCat) ? topCat : 'popular';
+  let activeSort = 'popular';
   let query = '';
   let searchResults = null;
   let searching = false;
@@ -46,16 +106,23 @@ export function renderExplorerView(container, ctx) {
     return INFINITE_CATEGORIES.find((c) => c.id === activeCategory) || INFINITE_CATEGORIES[0];
   }
 
+  function getEffectiveFetchMode(cat) {
+    if (cat.mode === 'local') return 'local';
+    if (activeSort === 'rating') return 'imdbRating';
+    return cat.mode;
+  }
+
   async function loadNextInfinitePage() {
     const cat = getCategoryObj();
-    if (cat.mode === 'local' || stream.loading || !stream.hasMore) return;
+    const fetchMode = getEffectiveFetchMode(cat);
+    if (fetchMode === 'local' || stream.loading || !stream.hasMore) return;
     stream.loading = true;
     stream.error = false;
     updateLoaderFooter();
 
     try {
       const page = await fetchInfinitePage({
-        mode: cat.mode,
+        mode: fetchMode,
         genre: cat.genre,
         skip: stream.skip
       });
@@ -66,13 +133,49 @@ export function renderExplorerView(container, ctx) {
       stream.skip = page.nextSkip;
       stream.hasMore = page.hasMore;
       stream.loading = false;
-      appendItemsOrRender(fresh);
+      refreshCatalogGrid();
     } catch {
       if (destroyed) return;
       stream.loading = false;
       stream.error = true;
       updateLoaderFooter();
     }
+  }
+
+  function getCurrentDisplayList() {
+    const cat = getCategoryObj();
+    const isSearching = query.trim().length >= 2;
+    let base;
+    if (isSearching) {
+      base = Array.isArray(searchResults) ? searchResults : [];
+    } else if (cat.mode === 'local') {
+      base = filteredMovies;
+    } else {
+      base = getFilteredMovies(stream.items, store.getState(), new Date(), {
+        allowUnknownPlatforms: true,
+        ignoreCategoryFilter: activeCategory !== 'popular' && activeCategory !== 'top-rated'
+      }).movies;
+    }
+    return sortCatalogMovies(base, activeSort);
+  }
+
+  function refreshCatalogGrid() {
+    const grid = container.querySelector('#explorer-catalog-grid');
+    const countEl = container.querySelector('#explorer-grid-heading');
+    if (!grid) {
+      render();
+      return;
+    }
+    const sorted = getCurrentDisplayList();
+    grid.innerHTML = sorted.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('');
+    if (countEl) {
+      const sortLabel = CATALOG_SORTS.find((s) => s.id === activeSort)?.label || '';
+      const isSearching = query.trim().length >= 2;
+      countEl.textContent = isSearching
+        ? `${sorted.length} film${sorted.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}`
+        : `${getCategoryObj().label} · ${sorted.length} films · ${sortLabel}`;
+    }
+    updateLoaderFooter();
   }
 
   function updateLoaderFooter() {
@@ -114,27 +217,6 @@ export function renderExplorerView(container, ctx) {
     observer.observe(sentinel);
   }
 
-  function appendItemsOrRender(fresh) {
-    const grid = container.querySelector('#explorer-catalog-grid');
-    const countEl = container.querySelector('#explorer-grid-heading');
-    if (!grid || fresh.length === 0) {
-      render();
-      return;
-    }
-    const { movies: filteredFresh } = getFilteredMovies(fresh, store.getState(), new Date(), { allowUnknownPlatforms: true });
-    if (filteredFresh.length > 0) {
-      grid.insertAdjacentHTML(
-        'beforeend',
-        filteredFresh.map((m) => renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })).join('')
-      );
-    }
-    const totalShown = grid.children.length;
-    if (countEl) {
-      countEl.textContent = `${getCategoryObj().label} · ${totalShown} films chargés`;
-    }
-    updateLoaderFooter();
-  }
-
   async function runUniversalSearch(term) {
     const q = term.trim();
     if (q.length < 2) {
@@ -159,8 +241,7 @@ export function renderExplorerView(container, ctx) {
     }
   }
 
-  function switchCategory(catId) {
-    activeCategory = catId;
+  function resetStreamAndLoad() {
     stream.items = [];
     stream.skip = 0;
     stream.hasMore = true;
@@ -168,6 +249,28 @@ export function renderExplorerView(container, ctx) {
     stream.error = false;
     render();
     if (getCategoryObj().mode !== 'local') {
+      loadNextInfinitePage();
+    }
+  }
+
+  function switchCategory(catId) {
+    activeCategory = catId;
+    resetStreamAndLoad();
+  }
+
+  function switchSort(sortId) {
+    const prevMode = getEffectiveFetchMode(getCategoryObj());
+    activeSort = sortId;
+    const nextMode = getEffectiveFetchMode(getCategoryObj());
+
+    if (query.trim().length < 2 && prevMode !== nextMode && getCategoryObj().mode !== 'local') {
+      resetStreamAndLoad();
+      return;
+    }
+
+    render();
+    // If non-default sort on infinite stream has < 60 items, pull one extra page so sort pool is rich
+    if (query.trim().length < 2 && getCategoryObj().mode !== 'local' && stream.items.length < 60 && stream.hasMore && !stream.loading) {
       loadNextInfinitePage();
     }
   }
@@ -218,7 +321,7 @@ export function renderExplorerView(container, ctx) {
                           <button
                             type="button"
                             class="btn btn-ghost btn-sm"
-                            style="min-height:30px;padding:0 8px;color:${s <= (entry.stars || 5) ? 'var(--text-primary)' : 'var(--text-muted)'}"
+                            style="min-height:30px;padding:0 8px;color:${s <= (entry.stars || 5) ? 'var(--accent-amber)' : 'var(--text-muted)'}"
                             data-rate-movie="${escapeHtml(entry.movieId)}"
                             data-rate-stars="${s}"
                             aria-label="Noter ${s} sur 5"
@@ -253,24 +356,11 @@ export function renderExplorerView(container, ctx) {
 
     const cat = getCategoryObj();
     const isSearching = query.trim().length >= 2;
-    let displayList = [];
-    let headingText = '';
-
-    if (isSearching) {
-      displayList = Array.isArray(searchResults) ? searchResults : [];
-      headingText = searching
-        ? `Recherche pour « ${query} »…`
-        : `${displayList.length} film${displayList.length > 1 ? 's' : ''} trouvé${displayList.length > 1 ? 's' : ''} pour « ${query} »`;
-    } else if (cat.mode === 'local') {
-      displayList = filteredMovies;
-      headingText = `Sélection CinéDuo FR · ${displayList.length} films`;
-    } else {
-      displayList = getFilteredMovies(stream.items, store.getState(), new Date(), {
-        allowUnknownPlatforms: true,
-        ignoreCategoryFilter: activeCategory !== 'popular' && activeCategory !== 'top-rated'
-      }).movies;
-      headingText = `${cat.label} · ${displayList.length} films chargés`;
-    }
+    const displayList = getCurrentDisplayList();
+    const sortLabel = CATALOG_SORTS.find((s) => s.id === activeSort)?.label || '';
+    const headingText = isSearching
+      ? (searching ? `Recherche pour « ${query} »…` : `${displayList.length} film${displayList.length > 1 ? 's' : ''} pour « ${query} » · ${sortLabel}`)
+      : `${cat.label} · ${displayList.length} films · ${sortLabel}`;
 
     container.innerHTML = `
       <div class="view-enter">
@@ -278,7 +368,7 @@ export function renderExplorerView(container, ctx) {
           <div>
             <span class="eyebrow">Base mondiale 100 % française · ${getInfiniteLoadedCount()}+ films en mémoire</span>
             <h1 class="display-title" style="margin-top:8px">Catalogue <em>Infini</em></h1>
-            <p class="lead-copy">Tous les films recensés à portée de scroll ou de recherche, avec résumés en français et bandes-annonces intégrées.</p>
+            <p class="lead-copy">Tous les films recensés à trier selon vos envies, avec résumés en français et bandes-annonces intégrées.</p>
           </div>
           <div class="chip-row">
             <button type="button" class="filter-chip is-active" data-exp-tab="catalog">Catalogue</button>
@@ -289,11 +379,11 @@ export function renderExplorerView(container, ctx) {
         <form id="exp-search-form" class="search-bar">
           <div class="search-input-wrap">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="exp-search-input" class="search-input" type="search" value="${escapeHtml(query)}" placeholder="Rechercher n'importe quel film (ex. Titanic, Harry Potter, Oldboy, Shrek…)" autocomplete="off" />
+            <input id="exp-search-input" class="search-input" type="search" value="${escapeHtml(query)}" placeholder="Rechercher n'importe quel film (ex. Titanic, Harry Potter, Shrek…)" autocomplete="off" />
           </div>
           ${isSearching ? `<button type="button" id="exp-clear-search" class="btn btn-ghost">Effacer</button>` : ''}
           <button type="submit" class="btn btn-primary" ${searching ? 'disabled' : ''}>
-            ${searching ? 'Recherche…' : 'Chercher'}
+            ${searching ? '…' : 'Chercher'}
           </button>
         </form>
 
@@ -307,8 +397,20 @@ export function renderExplorerView(container, ctx) {
           </div>
         ` : ''}
 
+        <!-- Rich Catalogue Sort System -->
+        <div class="sort-toolbar" role="group" aria-label="Trier les films">
+          <span class="sort-toolbar__label">Trier par</span>
+          <div class="sort-pills-row">
+            ${CATALOG_SORTS.map((s) => `
+              <button type="button" class="sort-pill ${activeSort === s.id ? 'is-active' : ''}" data-cat-sort="${s.id}" aria-pressed="${activeSort === s.id}">
+                ${escapeHtml(s.label)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
         <section>
-          <h2 id="explorer-grid-heading" class="section-heading" style="font-size:1.22rem">${escapeHtml(headingText)}</h2>
+          <h2 id="explorer-grid-heading" class="section-heading" style="font-size:1.15rem">${escapeHtml(headingText)}</h2>
           ${searching && displayList.length === 0 ? `
             <div class="infinite-loader" style="padding:36px 0"><span class="spinner-dot"></span> Exploration de la base cinéma mondiale…</div>
           ` : displayList.length === 0 && !stream.loading ? `
@@ -344,27 +446,25 @@ export function renderExplorerView(container, ctx) {
       });
     }
 
-    const clearBtn = container.querySelector('#exp-clear-search');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
-        query = '';
-        searchResults = null;
-        searching = false;
-        render();
-      });
-    }
+    container.querySelector('#exp-clear-search')?.addEventListener('click', () => {
+      query = '';
+      searchResults = null;
+      searching = false;
+      render();
+    });
 
-    const form = container.querySelector('#exp-search-form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (debounceTimer) clearTimeout(debounceTimer);
-        runUniversalSearch(query);
-      });
-    }
+    container.querySelector('#exp-search-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      runUniversalSearch(query);
+    });
 
     container.querySelectorAll('[data-inf-cat]').forEach((btn) => {
       btn.addEventListener('click', () => switchCategory(btn.dataset.infCat));
+    });
+
+    container.querySelectorAll('[data-cat-sort]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSort(btn.dataset.catSort));
     });
   }
 

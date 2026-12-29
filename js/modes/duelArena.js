@@ -2,11 +2,11 @@
 // CinéDuo — Mode "Le Duel" (Face-à-face 8 films · Respect strict des Filtres)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
-import { getBackdropUrl } from '../services/posterService.js?v=7';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=7';
-import { getFilteredMovies } from '../services/state.js?v=7';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=8';
+import { getBackdropUrl } from '../services/posterService.js?v=8';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=8';
+import { getFilteredMovies } from '../services/state.js?v=8';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=8';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -129,6 +129,13 @@ export function renderDuelView(container, ctx) {
       animating = false;
       render();
       if (bracket.champion) {
+        store.incrementStat('duelsCompleted');
+        store.logActivity({
+          type: 'duel',
+          title: `« ${bracket.champion.title} » a remporté Le Duel`,
+          detail: `Tournoi 1v1 en ${bracket.totalDuels} manches`,
+          movie: bracket.champion
+        });
         celebrateMovie(bracket.champion, 'Vainqueur du Duel.');
       }
     }, 420);
