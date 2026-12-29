@@ -1,12 +1,12 @@
 // ============================================================================
-// CinéDuo — Reactive Persistent Store, Global Category Filters & Empty Bocaux
+// CinéDuo — Reactive Persistent Store, Dark Default, Global Category Filters
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js';
+import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=7';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
-const JARS_CLEARED_KEY = 'cineduo_jars_cleared_v6';
+const JARS_CLEARED_KEY = 'cineduo_jars_cleared_v7';
 
 function getTodayIso(now = new Date()) {
   const y = now.getFullYear();
@@ -25,6 +25,11 @@ function safeStorage() {
   };
 }
 
+function matchesJarItem(item, targetId) {
+  if (!item || !targetId) return false;
+  return item.movieId === targetId || (item.movieData && (item.movieData.id === targetId || item.movieData.imdbId === targetId));
+}
+
 // Empty by default per Cassandre & Nicolas request
 const DEFAULT_JAR_SEEDS = [];
 
@@ -33,7 +38,7 @@ function buildDefaultState() {
   const savedTheme = storage.getItem(THEME_KEY);
 
   return {
-    theme: savedTheme === 'dark' ? 'dark' : 'light',
+    theme: savedTheme === 'light' ? 'light' : 'dark',
     couple: {
       herName: 'Cassandre',
       hisName: 'Nicolas'
@@ -81,7 +86,7 @@ export function createStore() {
       }
     }
 
-    // One-time v6 migration: empty pre-seeded bocaux cleanly
+    // One-time v7 migration: clear legacy cached jars cleanly
     if (storage.getItem(JARS_CLEARED_KEY) !== '1') {
       state.jars = [];
       storage.setItem(JARS_CLEARED_KEY, '1');
@@ -91,6 +96,8 @@ export function createStore() {
     const savedTheme = storage.getItem(THEME_KEY);
     if (savedTheme === 'light' || savedTheme === 'dark') {
       state.theme = savedTheme;
+    } else {
+      state.theme = 'dark';
     }
   } catch {
     // Fallback cleanly to defaults
@@ -129,11 +136,12 @@ export function createStore() {
   }
 
   function findMovieById(id) {
+    if (!id) return null;
     const builtin = MOVIES.find((m) => m.id === id || m.imdbId === id);
     if (builtin) return builtin;
-    const fromJar = state.jars.find((j) => j.movieId === id && j.movieData);
+    const fromJar = state.jars.find((j) => matchesJarItem(j, id) && j.movieData);
     if (fromJar) return fromJar.movieData;
-    const fromWatched = state.watched.find((w) => w.movieId === id && w.movieData);
+    const fromWatched = state.watched.find((w) => (w.movieId === id || w.movieData?.imdbId === id) && w.movieData);
     if (fromWatched) return fromWatched.movieData;
     return null;
   }
@@ -146,12 +154,12 @@ export function createStore() {
     },
 
     setTheme(theme) {
-      const next = theme === 'dark' ? 'dark' : 'light';
+      const next = theme === 'light' ? 'light' : 'dark';
       state = { ...state, theme: next };
       if (typeof document !== 'undefined') {
         document.documentElement.dataset.theme = next;
         const meta = document.getElementById('meta-theme-color');
-        if (meta) meta.setAttribute('content', next === 'dark' ? '#151112' : '#f6efe9');
+        if (meta) meta.setAttribute('content', next === 'light' ? '#fafafa' : '#09090b');
       }
       notify();
     },
@@ -187,7 +195,6 @@ export function createStore() {
       const exists = current.includes(catId);
       const next = exists ? current.filter((c) => c !== catId) : [...current, catId];
       const patch = { categories: next };
-      // If user explicitly chooses Horreur & Frisson, turn off noHorror automatically
       if (!exists && catId === 'frisson') {
         patch.noHorror = false;
       }
@@ -222,20 +229,22 @@ export function createStore() {
     },
 
     isInJar(movieId) {
-      return state.jars.some((item) => item.movieId === movieId);
+      if (!movieId) return false;
+      return state.jars.some((item) => matchesJarItem(item, movieId));
     },
 
     getJarEntry(movieId) {
-      return state.jars.find((item) => item.movieId === movieId) || null;
+      if (!movieId) return null;
+      return state.jars.find((item) => matchesJarItem(item, movieId)) || null;
     },
 
     addToJar(movie, jar = 'must') {
       if (!movie || !movie.id) return false;
-      const existing = state.jars.find((j) => j.movieId === movie.id);
+      const existing = state.jars.find((j) => matchesJarItem(j, movie.id) || (movie.imdbId && matchesJarItem(j, movie.imdbId)));
       if (existing) {
         state = {
           ...state,
-          jars: state.jars.map((j) => (j.movieId === movie.id ? { ...j, jar } : j))
+          jars: state.jars.map((j) => (j === existing ? { ...j, jar } : j))
         };
       } else {
         const isBuiltin = MOVIES.some((m) => m.id === movie.id);
@@ -257,9 +266,10 @@ export function createStore() {
     },
 
     removeFromJar(movieId) {
+      if (!movieId) return;
       state = {
         ...state,
-        jars: state.jars.filter((j) => j.movieId !== movieId)
+        jars: state.jars.filter((j) => !matchesJarItem(j, movieId))
       };
       notify();
     },
@@ -283,7 +293,7 @@ export function createStore() {
     },
 
     isWatched(movieId) {
-      return state.watched.some((w) => w.movieId === movieId);
+      return state.watched.some((w) => w.movieId === movieId || w.movieData?.imdbId === movieId);
     },
 
     markWatched(movie, stars = 5) {

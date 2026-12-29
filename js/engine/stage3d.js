@@ -1,5 +1,6 @@
 // ============================================================================
-// CinéDuo — Organic Silk Ribbons & Pale Rose / Beige 3D Bokeh Stage (Awwwards)
+// CinéDuo — Architectural Monochrome Cinema Stage (Zero Polka Dots / Bokeh)
+// Subtle Zenith Projector Wash + Low-Opacity 3D Perspective Grid
 // ============================================================================
 
 export function initStage3D(canvas) {
@@ -8,7 +9,7 @@ export function initStage3D(canvas) {
   if (!ctx) return { setTheme() {}, destroy() {} };
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -16,21 +17,6 @@ export function initStage3D(canvas) {
   let paused = false;
 
   const cam = { x: 0, y: 0, tx: 0, ty: 0 };
-  const FOV = 560;
-  const DEPTH = 960;
-  const PARTICLE_COUNT = reducedMotion ? 22 : 68;
-
-  const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
-    x: (Math.random() - 0.5) * 1700,
-    y: (Math.random() - 0.5) * 1150,
-    z: Math.random() * DEPTH + 60,
-    vx: (Math.random() - 0.5) * 0.14,
-    vy: -0.06 - Math.random() * 0.18,
-    vz: -0.26 - Math.random() * 0.42,
-    radius: 1.8 + Math.random() * 4.8,
-    hueType: i % 4,
-    phase: Math.random() * Math.PI * 2
-  }));
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -39,156 +25,95 @@ export function initStage3D(canvas) {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (reducedMotion) render();
   }
 
   function onPointerMove(e) {
     if (reducedMotion || width === 0 || height === 0) return;
-    cam.tx = ((e.clientX / width) - 0.5) * 135;
-    cam.ty = ((e.clientY / height) - 0.5) * 85;
+    cam.tx = ((e.clientX / width) - 0.5) * 48;
+    cam.ty = ((e.clientY / height) - 0.5) * 24;
   }
 
   function onVisibility() {
     paused = document.hidden;
-    if (!paused && !rafId) {
+    if (!paused && !rafId && !reducedMotion) {
       rafId = requestAnimationFrame(render);
     }
   }
 
-  function drawSilkBloom(x, y, radius, stops) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    stops.forEach(([pos, color]) => g.addColorStop(pos, color));
+  function drawZenithLight(isLight) {
+    const cx = width * 0.5 - cam.x * 0.7;
+    const cy = -height * 0.14 - cam.y * 0.4;
+    const r = Math.max(width, height) * 0.85;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    if (isLight) {
+      g.addColorStop(0, 'rgba(9, 9, 11, 0.032)');
+      g.addColorStop(0.55, 'rgba(9, 9, 11, 0.01)');
+      g.addColorStop(1, 'rgba(250, 250, 250, 0)');
+    } else {
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.048)');
+      g.addColorStop(0.45, 'rgba(255, 255, 255, 0.016)');
+      g.addColorStop(1, 'rgba(9, 9, 11, 0)');
+    }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
   }
 
-  function drawSilkRibbons(t, isLight) {
-    // Delicate translucent floating silk curve ribbons (editorial Awwwards touch)
+  function drawPerspectiveGrid(isLight) {
+    const horizonY = height * 0.62 - cam.y * 0.45;
+    const vanishX = width * 0.5 - cam.x * 0.8;
+    const strokeRgb = isLight ? '9, 9, 11' : '255, 255, 255';
+    const baseAlpha = isLight ? 0.034 : 0.036;
+
     ctx.save();
-    for (let r = 0; r < 2; r++) {
+    ctx.lineWidth = 1;
+
+    // Horizontal perspective lines fading towards the horizon
+    const rows = 9;
+    for (let i = 1; i <= rows; i++) {
+      const t = Math.pow(i / rows, 2.25);
+      const y = horizonY + t * (height - horizonY + 40);
+      const alpha = baseAlpha * (0.15 + t * 0.85);
+      ctx.strokeStyle = `rgba(${strokeRgb}, ${alpha.toFixed(4)})`;
       ctx.beginPath();
-      const baseY = height * (r === 0 ? 0.30 : 0.72);
-      for (let x = -40; x <= width + 40; x += 48) {
-        const wave = Math.sin(x * 0.0028 + t * 0.00045 + r * 2.2) * 44
-          + Math.cos(x * 0.0014 - t * 0.0003 + r) * 26
-          - cam.y * 0.14;
-        if (x === -40) ctx.moveTo(x, baseY + wave);
-        else ctx.lineTo(x, baseY + wave);
-      }
-      ctx.strokeStyle = isLight
-        ? (r === 0 ? 'rgba(204, 134, 144, 0.14)' : 'rgba(196, 166, 144, 0.16)')
-        : (r === 0 ? 'rgba(230, 174, 181, 0.10)' : 'rgba(228, 204, 185, 0.09)');
-      ctx.lineWidth = r === 0 ? 1.4 : 1.1;
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
       ctx.stroke();
     }
+
+    // Radiating perspective verticals
+    const cols = 12;
+    const spread = width * 1.45;
+    for (let j = -cols; j <= cols; j++) {
+      const bottomX = vanishX + (j / cols) * spread;
+      const distFactor = Math.max(0.25, 1 - Math.abs(j) / (cols + 2));
+      const grad = ctx.createLinearGradient(vanishX, horizonY, bottomX, height);
+      grad.addColorStop(0, `rgba(${strokeRgb}, 0)`);
+      grad.addColorStop(0.35, `rgba(${strokeRgb}, ${(baseAlpha * 0.45 * distFactor).toFixed(4)})`);
+      grad.addColorStop(1, `rgba(${strokeRgb}, ${(baseAlpha * distFactor).toFixed(4)})`);
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(vanishX, horizonY);
+      ctx.lineTo(bottomX, height + 20);
+      ctx.stroke();
+    }
+
     ctx.restore();
   }
 
-  function drawAtmosphericWash(t) {
-    const isLight = theme === 'light';
-    const maxDim = Math.max(width, height);
-
-    // 1. Pale Petal Blush Cloud (top-right)
-    drawSilkBloom(
-      width * (0.80 + Math.sin(t * 0.00022) * 0.07) - cam.x * 0.32,
-      height * (0.16 + Math.cos(t * 0.00018) * 0.06) - cam.y * 0.32,
-      maxDim * 0.58,
-      isLight
-        ? [[0, 'rgba(236, 182, 189, 0.36)'], [0.48, 'rgba(234, 206, 194, 0.16)'], [1, 'rgba(246, 239, 233, 0)']]
-        : [[0, 'rgba(230, 174, 181, 0.16)'], [0.48, 'rgba(200, 134, 144, 0.07)'], [1, 'rgba(21, 17, 18, 0)']]
-    );
-
-    // 2. Warm Oat Beige & Rose Mist (center-left)
-    drawSilkBloom(
-      width * (0.16 + Math.cos(t * 0.00019) * 0.08) + cam.x * 0.24,
-      height * (0.48 + Math.sin(t * 0.00016) * 0.07) - cam.y * 0.18,
-      maxDim * 0.52,
-      isLight
-        ? [[0, 'rgba(232, 206, 186, 0.34)'], [0.52, 'rgba(238, 194, 202, 0.14)'], [1, 'rgba(246, 239, 233, 0)']]
-        : [[0, 'rgba(228, 204, 185, 0.12)'], [0.5, 'rgba(214, 152, 162, 0.06)'], [1, 'rgba(21, 17, 18, 0)']]
-    );
-
-    // 3. Soft Sage / Pearl Balance (bottom-right)
-    drawSilkBloom(
-      width * (0.74 + Math.sin(t * 0.00015) * 0.07) + cam.x * 0.2,
-      height * (0.86 + Math.cos(t * 0.00021) * 0.05) + cam.y * 0.22,
-      maxDim * 0.48,
-      isLight
-        ? [[0, 'rgba(226, 178, 188, 0.26)'], [0.55, 'rgba(204, 218, 210, 0.12)'], [1, 'rgba(246, 239, 233, 0)']]
-        : [[0, 'rgba(182, 146, 158, 0.12)'], [0.55, 'rgba(137, 196, 174, 0.05)'], [1, 'rgba(21, 17, 18, 0)']]
-    );
-  }
-
-  function render(t) {
+  function render() {
     if (paused) {
       rafId = null;
       return;
     }
 
     ctx.clearRect(0, 0, width, height);
-    cam.x += (cam.tx - cam.x) * 0.04;
-    cam.y += (cam.ty - cam.y) * 0.04;
+    cam.x += (cam.tx - cam.x) * 0.05;
+    cam.y += (cam.ty - cam.y) * 0.05;
 
     const isLight = theme === 'light';
-    drawAtmosphericWash(t);
-    drawSilkRibbons(t, isLight);
-
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-
-    const lightColors = [
-      [204, 134, 144], // dusty rose
-      [226, 178, 184], // pale petal
-      [198, 168, 146], // warm sand beige
-      [152, 182, 168]  // muted sage
-    ];
-    const darkColors = [
-      [234, 184, 190], // pale blush
-      [228, 204, 185], // champagne linen
-      [206, 144, 154], // rosewood mist
-      [176, 198, 188]  // soft celadon
-    ];
-    const palette = isLight ? lightColors : darkColors;
-
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      if (!reducedMotion) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.z += p.vz;
-        if (p.z < 40) {
-          p.z = DEPTH;
-          p.x = (Math.random() - 0.5) * 1700;
-          p.y = (Math.random() - 0.5) * 1150;
-        }
-        if (p.y < -650) p.y = 650;
-      }
-
-      const scale = FOV / (FOV + p.z);
-      const sx = cx + (p.x - cam.x) * scale;
-      const sy = cy + (p.y - cam.y) * scale;
-      if (sx < -50 || sx > width + 50 || sy < -50 || sy > height + 50) continue;
-
-      const size = Math.max(0.9, p.radius * scale * 1.5);
-      const depthAlpha = Math.min(1, Math.max(0, 1 - p.z / DEPTH));
-      const twinkle = 0.65 + 0.35 * Math.sin(t * 0.0017 + p.phase);
-      const alpha = depthAlpha * twinkle * (isLight ? 0.38 : 0.48);
-      const [r, g, b] = palette[p.hueType];
-
-      if (size > 2.1) {
-        const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, size * 3.8);
-        halo.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha * 0.68})`);
-        halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(sx, sy, size * 3.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, size, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawZenithLight(isLight);
+    drawPerspectiveGrid(isLight);
 
     if (!reducedMotion) {
       rafId = requestAnimationFrame(render);
@@ -201,12 +126,16 @@ export function initStage3D(canvas) {
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
-  rafId = requestAnimationFrame(render);
+  if (!reducedMotion) {
+    rafId = requestAnimationFrame(render);
+  } else {
+    render();
+  }
 
   return {
     setTheme(nextTheme) {
-      theme = nextTheme === 'dark' ? 'dark' : 'light';
-      if (reducedMotion) render(performance.now());
+      theme = nextTheme === 'light' ? 'light' : 'dark';
+      if (reducedMotion) render();
     },
     destroy() {
       if (rafId) cancelAnimationFrame(rafId);
@@ -229,17 +158,17 @@ export function fireCinemaConfetti(canvas) {
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const colors = ['#e6aeb5', '#c97b84', '#e8d2c0', '#f7ebe3', '#96bfa9', '#ffffff'];
-  const pieces = Array.from({ length: 90 }, () => {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
-    const speed = 5.2 + Math.random() * 10;
+  const colors = ['#fafafa', '#e4e4e7', '#a1a1aa', '#f43f5e', '#10b981'];
+  const pieces = Array.from({ length: 85 }, () => {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+    const speed = 5.4 + Math.random() * 9.5;
     return {
-      x: w * 0.5 + (Math.random() - 0.5) * 130,
+      x: w * 0.5 + (Math.random() - 0.5) * 120,
       y: h * 0.52,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - 2.2,
       w: 5 + Math.random() * 6,
-      h: 7 + Math.random() * 8,
+      h: 7 + Math.random() * 7,
       rot: Math.random() * Math.PI * 2,
       vrot: (Math.random() - 0.5) * 0.22,
       color: colors[Math.floor(Math.random() * colors.length)],

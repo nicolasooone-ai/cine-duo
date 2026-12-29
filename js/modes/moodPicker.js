@@ -2,82 +2,73 @@
 // CinéDuo — Mode "Sur-Mesure" (Catégorie stricte · Ton · Format + Destin 3D)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
-import { getFilteredMovies } from '../services/state.js';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
+import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=7';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=7';
+import { getFilteredMovies } from '../services/state.js?v=7';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
 
 export const TONE_OPTIONS = [
   {
     id: 'fun',
-    emoji: '🍿',
+    emoji: '01',
     title: 'Fun, fluide & cerveau posé',
-    sub: 'Divertissant tout de suite, rythmé et facile à suivre',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 198, 178, 0.40), rgba(235, 182, 188, 0.16) 58%, transparent 82%)'
+    sub: 'Divertissant tout de suite, rythmé et facile à suivre'
   },
   {
     id: 'malin',
-    emoji: '🧠',
+    emoji: '02',
     title: 'Malin, captivant & scotchant',
-    sub: 'Un scénario béton où personne ne regarde son téléphone',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(206, 176, 192, 0.42), rgba(182, 200, 214, 0.16) 58%, transparent 82%)'
+    sub: 'Un scénario béton où personne ne regarde son téléphone'
   },
   {
     id: 'doux',
-    emoji: '💫',
+    emoji: '03',
     title: 'Doux, esthétique & enveloppant',
-    sub: 'Belle image, bande-son canon et vraie atmosphère',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(238, 184, 196, 0.44), rgba(232, 206, 192, 0.18) 58%, transparent 82%)'
+    sub: 'Belle image, bande-son soignée et vraie atmosphère'
   },
   {
     id: 'intense',
-    emoji: '🔥',
+    emoji: '04',
     title: 'Intense & claque cinéma',
-    sub: 'Fort, marquant, on en reparle encore après le générique',
-    aura: 'radial-gradient(circle at 20% 18%, rgba(216, 152, 162, 0.44), rgba(186, 148, 156, 0.18) 58%, transparent 82%)'
+    sub: 'Fort et marquant, on en reparle encore après le générique'
   }
 ];
 
 export const FORMAT_OPTIONS = [
   {
     id: 'short-modern',
-    emoji: '⚡',
+    emoji: '1h40',
     title: 'Court & récent',
     sub: 'Moins d\'1h48 · sorties modernes (2017–2026)',
-    refDur: 98,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(178, 212, 196, 0.40), rgba(232, 206, 192, 0.18) 58%, transparent 82%)'
+    refDur: 98
   },
   {
     id: 'modern',
-    emoji: '🎬',
+    emoji: '2016+',
     title: 'Grand film moderne',
     sub: 'Les meilleures pépites récentes (2016–2026, toutes durées)',
-    refDur: 124,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(235, 182, 188, 0.42), rgba(226, 200, 186, 0.18) 58%, transparent 82%)'
+    refDur: 124
   },
   {
     id: 'classic',
-    emoji: '🏆',
-    title: 'Classique culte immanquable',
-    sub: 'Valeurs sûres légendaires d\'avant 2016 à voir ou revoir',
-    refDur: 118,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(222, 200, 180, 0.46), rgba(214, 178, 186, 0.18) 58%, transparent 82%)'
+    emoji: 'Culte',
+    title: 'Classique immanquable',
+    sub: 'Valeurs sûres d\'avant 2016 à voir ou revoir',
+    refDur: 118
   },
   {
     id: 'short-any',
-    emoji: '⏱️',
+    emoji: '<1h45',
     title: 'Format court avant tout',
     sub: 'Moins d\'1h45 peu importe l\'année, pour ne pas finir tard',
-    refDur: 96,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(182, 200, 214, 0.40), rgba(232, 204, 194, 0.18) 58%, transparent 82%)'
+    refDur: 96
   },
   {
     id: 'best',
-    emoji: '🎲',
-    title: 'Peu importe : les 3 meilleurs !',
+    emoji: 'Top 3',
+    title: 'Peu importe : les 3 meilleurs',
     sub: 'Aucune limite de date ou de durée, 100 % affinité',
-    refDur: 115,
-    aura: 'radial-gradient(circle at 20% 18%, rgba(236, 176, 186, 0.44), rgba(226, 204, 188, 0.18) 58%, transparent 82%)'
+    refDur: 115
   }
 ];
 
@@ -153,10 +144,9 @@ export function scoreMoviesForMood(movies, answers) {
 }
 
 export function renderMoodView(container, ctx) {
-  const { state, filteredMovies, store, celebrateMovie, resetFilters, initialMood, clearInitialMood } = ctx;
+  const { state, store, celebrateMovie, initialMood, clearInitialMood } = ctx;
   const herName = state.couple.herName;
 
-  // Also respect a single pre-selected global filter category if set!
   const topCat = Array.isArray(state.filters.categories) && state.filters.categories.length === 1
     ? state.filters.categories[0]
     : null;
@@ -236,44 +226,44 @@ export function renderMoodView(container, ctx) {
         {
           eyebrow: 'Sur-Mesure · Étape 1 / 3',
           title: `Quelle catégorie fait envie ${herName === 'Elle' ? 'ce soir' : `à ${herName} ce soir`} ?`,
-          sub: '10 catégories cinéma nettes et vérifiées — chaque film est exactement à sa place.'
+          sub: '10 catégories cinéma nettes et vérifiées.'
         },
         {
-          eyebrow: `Sur-Mesure · ${selectedMoodObj ? `${selectedMoodObj.emoji} ${selectedMoodObj.label}` : 'Étape 2 / 3'}`,
+          eyebrow: `Sur-Mesure · ${selectedMoodObj ? selectedMoodObj.label : 'Étape 2 / 3'}`,
           title: 'Quel état d\'esprit sur le canapé ?',
-          sub: 'Pour viser juste entre détente fluide et grande claque de cinéma.'
+          sub: 'Pour viser juste entre détente fluide et grande claque cinéma.'
         },
         {
           eyebrow: 'Sur-Mesure · Étape 3 / 3',
-          title: 'Plutôt quel format & quelle époque ?',
+          title: 'Quel format & quelle époque ?',
           sub: 'Dernier choix avant votre podium personnalisé.'
         }
       ][session.step];
 
       let gridHtml = '';
       if (session.step === 0) {
-        gridHtml = Object.values(MOOD_META).map((m) => `
-          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" style="--choice-aura:${m.aura}" data-pick-mood="${m.id}">
-            <span class="mood-choice-emoji">${m.emoji}</span>
+        gridHtml = Object.values(MOOD_META).map((m, idx) => `
+          <button type="button" class="mood-choice-card ${session.answers.mood === m.id ? 'is-selected' : ''}" data-pick-mood="${m.id}">
+            <span class="mood-choice-emoji" style="font-size:0.76rem;font-weight:700;color:var(--text-secondary)">${String(idx + 1).padStart(2, '0')}</span>
             <span class="mood-choice-title">${escapeHtml(m.label)}</span>
             <span class="mood-choice-sub">${escapeHtml(m.sub)}</span>
           </button>
         `).join('');
       } else if (session.step === 1) {
         gridHtml = TONE_OPTIONS.map((t) => `
-          <button type="button" class="mood-choice-card ${session.answers.tone === t.id ? 'is-selected' : ''}" style="--choice-aura:${t.aura}" data-pick-tone="${t.id}">
-            <span class="mood-choice-emoji">${t.emoji}</span>
+          <button type="button" class="mood-choice-card ${session.answers.tone === t.id ? 'is-selected' : ''}" data-pick-tone="${t.id}">
+            <span class="mood-choice-emoji" style="font-size:0.76rem;font-weight:700;color:var(--text-secondary)">${escapeHtml(t.emoji)}</span>
             <span class="mood-choice-title">${escapeHtml(t.title)}</span>
             <span class="mood-choice-sub">${escapeHtml(t.sub)}</span>
           </button>
         `).join('');
       } else {
         gridHtml = FORMAT_OPTIONS.map((f) => `
-          <button type="button" class="mood-choice-card ${session.answers.format === f.id ? 'is-selected' : ''}" style="--choice-aura:${f.aura}" data-pick-format="${f.id}">
-            <span class="mood-choice-emoji">${f.emoji}</span>
+          <button type="button" class="mood-choice-card ${session.answers.format === f.id ? 'is-selected' : ''}" data-pick-format="${f.id}">
+            <span class="mood-choice-emoji" style="font-size:0.72rem;font-weight:700;color:var(--text-secondary);width:auto;padding:0 10px">${escapeHtml(f.emoji)}</span>
             <span class="mood-choice-title">${escapeHtml(f.title)}</span>
             <span class="mood-choice-sub">${escapeHtml(f.sub)}</span>
-            <span class="mood-choice-meta">≈ Fin vers ${computeEndTime(f.refDur).formatted} si lancé maintenant</span>
+            <span class="mood-choice-meta">Fin estimée vers ${computeEndTime(f.refDur).formatted}</span>
           </button>
         `).join('');
       }
@@ -288,7 +278,7 @@ export function renderMoodView(container, ctx) {
             </div>
             <div style="display:flex;gap:8px;align-items:center">
               <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
-                <span class="chip-dot"></span>🌍 Catalogue Infini
+                <span class="chip-dot"></span>Catalogue Infini
               </button>
               ${session.step > 0 ? `<button type="button" id="mood-back-btn" class="btn btn-ghost btn-sm">← Retour</button>` : ''}
             </div>
@@ -307,7 +297,7 @@ export function renderMoodView(container, ctx) {
       return;
     }
 
-    const rankLabels = ['#1 Coup de cœur absolu', '#2 L\'alternative idéale', '#3 La pépite surprise'];
+    const rankLabels = ['#1 Coup de cœur', '#2 Alternative idéale', '#3 Pépite surprise'];
     const chosenMood = MOOD_META[session.answers.mood];
     const chosenTone = TONE_OPTIONS.find((t) => t.id === session.answers.tone);
 
@@ -315,16 +305,16 @@ export function renderMoodView(container, ctx) {
       <div class="view-enter">
         <div class="mood-header">
           <div>
-            <span class="eyebrow">${chosenMood ? `${chosenMood.emoji} ${escapeHtml(chosenMood.label)}` : '✦ Sur-Mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
+            <span class="eyebrow">${chosenMood ? escapeHtml(chosenMood.label) : 'Sur-Mesure'}${chosenTone ? ` · ${escapeHtml(chosenTone.title.split('&')[0].trim())}` : ''}</span>
             <h1 class="section-heading" style="margin-top:8px">Vos 3 meilleures options ce soir</h1>
-            <p class="lead-copy">Cliquez sur une affiche pour le synopsis et la bande-annonce directe, ou laissez le Destin trancher.</p>
+            <p class="lead-copy">Cliquez sur une affiche pour le synopsis et la bande-annonce, ou laissez le Destin trancher.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
-              <span class="chip-dot"></span>🌍 Catalogue Infini
+              <span class="chip-dot"></span>Catalogue Infini
             </button>
             <button type="button" id="mood-destiny-btn" class="btn btn-primary" ${session.orbiting ? 'disabled' : ''}>
-              ${session.orbiting ? 'Le destin hésite…' : 'Tranche pour nous ✦'}
+              ${session.orbiting ? 'Tirage en cours…' : 'Trancher pour nous'}
             </button>
             <button type="button" id="mood-reroll-btn" class="btn btn-secondary" ${session.loadingMore ? 'disabled' : ''}>
               ${session.loadingMore ? 'Chargement…' : '3 autres idées'}
@@ -341,8 +331,8 @@ export function renderMoodView(container, ctx) {
             return `
               <article class="podium-card-wrap ${isWin ? 'is-destiny-winner' : ''} ${isDim ? 'is-destiny-dim' : ''}">
                 <div class="podium-rank">
-                  <span class="podium-rank-label">${isWin ? '👑 Choisi par le Destin' : rankLabels[idx]}</span>
-                  <span class="match-score-pill">${pct}% match</span>
+                  <span class="podium-rank-label">${isWin ? 'Choisi par le Destin' : rankLabels[idx]}</span>
+                  <span class="match-score-pill">${pct}%</span>
                 </div>
                 ${renderPosterCardHTML(movie, { inJar: store.isInJar(movie.id) })}
                 <div class="chip-row">
@@ -352,7 +342,7 @@ export function renderMoodView(container, ctx) {
                 </div>
                 <p class="podium-why"><strong>Pourquoi ce soir :</strong> ${escapeHtml(movie.whyTonight)}</p>
                 <div class="podium-actions">
-                  <button type="button" class="btn btn-primary btn-sm" data-watch-now="${escapeHtml(movie.id)}">On regarde ça !</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-watch-now="${escapeHtml(movie.id)}">Regarder</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(movie.id)}">Synopsis &amp; Trailer</button>
                 </div>
               </article>
@@ -428,7 +418,7 @@ export function renderMoodView(container, ctx) {
           session.orbiting = false;
           session.destinyWinnerId = chosen ? chosen.movie.id : null;
           render();
-          if (chosen) celebrateMovie(chosen.movie, 'Le Destin a tranché pour vous !');
+          if (chosen) celebrateMovie(chosen.movie, 'Le Destin a tranché pour vous.');
         }, 1850);
       });
     }
@@ -436,7 +426,7 @@ export function renderMoodView(container, ctx) {
     container.querySelectorAll('[data-watch-now]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const found = session.podium.find((p) => p.movie.id === btn.dataset.watchNow);
-        if (found) celebrateMovie(found.movie, 'Bon film à tous les deux !');
+        if (found) celebrateMovie(found.movie, 'Bonne séance à tous les deux.');
       });
     });
   }

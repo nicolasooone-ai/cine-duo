@@ -1,12 +1,12 @@
 // ============================================================================
-// CinéDuo — Mode "Match Duo" (Sculptural Setup + Swipe 3D + Filtres Globaux)
+// CinéDuo — Mode "Match Duo" (Minimal Visual Phone Cards 1/2 + 3D Swipe Stack)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js';
-import { getInitialPosterUrl } from '../services/posterService.js';
-import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js';
-import { getFilteredMovies } from '../services/state.js';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
+import { getInitialPosterUrl } from '../services/posterService.js?v=7';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=7';
+import { getFilteredMovies } from '../services/state.js?v=7';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
 
 function utf8ToBase64Url(str) {
   const bytes = new TextEncoder().encode(str);
@@ -91,6 +91,43 @@ function shuffle(arr) {
   return c;
 }
 
+const ONE_PHONE_SVG = `
+<svg viewBox="0 0 180 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g class="phone-unit phone-unit--solo">
+    <rect x="52" y="10" width="76" height="148" rx="16" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2.6"/>
+    <rect x="60" y="20" width="60" height="128" rx="10" fill="currentColor" fill-opacity="0.10"/>
+    <rect x="78" y="25" width="24" height="4.5" rx="2.25" fill="currentColor" fill-opacity="0.55"/>
+    <rect x="70" y="48" width="40" height="56" rx="6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4"/>
+    <path d="M90 83l-1.15-1.05C84.75 78.25 82 75.78 82 72.75 82 70.3 83.92 68.4 86.35 68.4c1.38 0 2.7.64 3.65 1.66.95-1.02 2.27-1.66 3.65-1.66 2.43 0 4.35 1.9 4.35 4.35 0 3.03-2.75 5.5-6.85 9.2L90 83z" fill="#f43f5e"/>
+    <rect x="78" y="138" width="24" height="3.2" rx="1.6" fill="currentColor" fill-opacity="0.45"/>
+  </g>
+</svg>
+`;
+
+const TWO_PHONES_V_SVG = `
+<svg viewBox="0 0 220 170" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g class="phone-unit phone-unit--left">
+    <g transform="translate(66 88) rotate(-22)">
+      <rect x="-32" y="-62" width="64" height="124" rx="13" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2.6"/>
+      <rect x="-25" y="-53" width="50" height="106" rx="8" fill="currentColor" fill-opacity="0.10"/>
+      <rect x="-10" y="-48" width="20" height="3.8" rx="1.9" fill="currentColor" fill-opacity="0.55"/>
+      <rect x="-17" y="-28" width="34" height="46" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.3"/>
+      <rect x="-10" y="44" width="20" height="2.8" rx="1.4" fill="currentColor" fill-opacity="0.45"/>
+    </g>
+  </g>
+  <g class="phone-unit phone-unit--right">
+    <g transform="translate(154 88) rotate(22)">
+      <rect x="-32" y="-62" width="64" height="124" rx="13" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2.6"/>
+      <rect x="-25" y="-53" width="50" height="106" rx="8" fill="currentColor" fill-opacity="0.10"/>
+      <rect x="-10" y="-48" width="20" height="3.8" rx="1.9" fill="currentColor" fill-opacity="0.55"/>
+      <rect x="-17" y="-28" width="34" height="46" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.3"/>
+      <rect x="-10" y="44" width="20" height="2.8" rx="1.4" fill="currentColor" fill-opacity="0.45"/>
+    </g>
+  </g>
+  <circle cx="110" cy="40" r="4" fill="#f43f5e"/>
+</svg>
+`;
+
 export function renderSwipeDuoView(container, ctx) {
   const { state, filteredMovies, store, celebrateMovie, showToast, openFilters, incomingDuoPayload, clearIncomingDuo } = ctx;
   const { herName, hisName } = state.couple;
@@ -157,7 +194,7 @@ export function renderSwipeDuoView(container, ctx) {
 
     if (rawPool.length < 2) {
       session.phase = 'setup';
-      showToast('Pas assez de films avec ces filtres — élargissez vos filtres en haut.');
+      showToast('Pas assez de films avec ces filtres — ajustez les filtres en haut.');
       render();
       return;
     }
@@ -279,16 +316,16 @@ export function renderSwipeDuoView(container, ctx) {
       if (stampSuper) stampSuper.style.opacity = String(superAlpha);
       if (reactiveAura) {
         if (yesAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(114, 174, 148, 0.56), transparent 70%)');
-          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + yesAlpha * 0.55));
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(16, 185, 129, 0.45), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.18 + yesAlpha * 0.48));
         } else if (noAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(204, 118, 128, 0.56), transparent 70%)');
-          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.25 + noAlpha * 0.55));
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(244, 63, 94, 0.45), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.18 + noAlpha * 0.48));
         } else if (superAlpha > 0.1) {
-          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(235, 178, 188, 0.68), transparent 70%)');
-          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.28 + superAlpha * 0.6));
+          reactiveAura.style.setProperty('--swipe-aura-color', 'radial-gradient(circle, rgba(250, 250, 250, 0.36), transparent 70%)');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', String(0.2 + superAlpha * 0.45));
         } else {
-          reactiveAura.style.setProperty('--swipe-aura-opacity', '0.24');
+          reactiveAura.style.setProperty('--swipe-aura-opacity', '0.14');
         }
       }
     }
@@ -306,7 +343,7 @@ export function renderSwipeDuoView(container, ctx) {
         if (stampYes) stampYes.style.opacity = '0';
         if (stampNo) stampNo.style.opacity = '0';
         if (stampSuper) stampSuper.style.opacity = '0';
-        if (reactiveAura) reactiveAura.style.setProperty('--swipe-aura-opacity', '0.24');
+        if (reactiveAura) reactiveAura.style.setProperty('--swipe-aura-opacity', '0.14');
       }
     }
 
@@ -339,7 +376,7 @@ export function renderSwipeDuoView(container, ctx) {
       container.innerHTML = `
         <div class="view-enter">
           <div class="curtain-panel">
-            <div class="infinite-loader"><span class="spinner-dot"></span> Préparation de votre sélection cinéma…</div>
+            <div class="infinite-loader"><span class="spinner-dot"></span> Préparation de votre sélection…</div>
           </div>
         </div>
       `;
@@ -350,49 +387,42 @@ export function renderSwipeDuoView(container, ctx) {
       const activeCats = store.getState().filters.categories || [];
       container.innerHTML = `
         <div class="view-enter">
-          <div class="mood-header">
-            <div>
-              <span class="eyebrow">♥ Match Duo · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
-              <h1 class="display-title">Comment voulez-vous <em>jouer</em> ?</h1>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div class="duo-setup-header">
+            <h1 class="display-title" style="margin:0;font-size:clamp(1.65rem,3vw,2.2rem)">Match Duo</h1>
+            <div class="duo-setup-controls">
               <div class="swipe-size-switch" role="group" aria-label="Nombre de films">
                 <button type="button" class="swipe-size-btn ${session.deckSize === 8 ? 'is-active' : ''}" data-set-deck="8">8 films</button>
                 <button type="button" class="swipe-size-btn ${session.deckSize === 10 ? 'is-active' : ''}" data-set-deck="10">10 films</button>
               </div>
               <button type="button" id="swipe-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
-                <span class="chip-dot"></span>${session.useInfinite ? '🌍 Catalogue Infini' : '💎 Sélection FR'}
+                <span class="chip-dot"></span>${session.useInfinite ? 'Catalogue Infini' : 'Sélection FR'}
               </button>
             </div>
           </div>
 
           ${activeCats.length > 0 ? `
-            <div class="inline-banner">
-              <span>Catégories filtrées actives : <strong>${activeCats.map((c) => MOOD_META[c]?.label || c).join(', ')}</strong></span>
+            <div class="inline-banner" style="max-width:780px;margin:0 auto 20px">
+              <span>Catégories filtrées : <strong>${activeCats.map((c) => MOOD_META[c]?.label || c).join(', ')}</strong></span>
               <button type="button" id="swipe-open-filters" class="btn btn-ghost btn-sm">Modifier</button>
             </div>
           ` : ''}
 
-          <div class="swipe-choice-grid">
-            <div class="swipe-choice-tile" style="--tile-aura: var(--aura-rose)" data-start-swipe="same-screen" role="button" tabindex="0">
-              <div class="swipe-visual-icon" aria-hidden="true">
-                <div class="mini-phone mini-phone--solo"></div>
+          <div class="duo-sketch-grid">
+            <button type="button" class="duo-sketch-card" data-start-swipe="same-screen" aria-label="1 téléphone — Sur le même écran">
+              <div class="duo-sketch-graphic">${ONE_PHONE_SVG}</div>
+              <div class="duo-sketch-meta">
+                <span class="duo-sketch-num">1</span>
+                <p class="duo-sketch-sub">Sur le même téléphone</p>
               </div>
-              <h2 class="swipe-choice-title">Sur le même écran</h2>
-              <p class="swipe-choice-sub">Chacun son tour sur le canapé</p>
-              <span class="btn btn-primary" style="margin-top:6px">Commencer →</span>
-            </div>
+            </button>
 
-            <div class="swipe-choice-tile" style="--tile-aura: var(--aura-amber)" data-start-swipe="two-phones" role="button" tabindex="0">
-              <div class="swipe-visual-icon" aria-hidden="true">
-                <div class="mini-phone mini-phone--left"></div>
-                <span class="phone-pulse-dot"></span>
-                <div class="mini-phone mini-phone--right"></div>
+            <button type="button" class="duo-sketch-card" data-start-swipe="two-phones" aria-label="2 téléphones — Chacun son écran via lien Duo">
+              <div class="duo-sketch-graphic">${TWO_PHONES_V_SVG}</div>
+              <div class="duo-sketch-meta">
+                <span class="duo-sketch-num">2</span>
+                <p class="duo-sketch-sub">Sur deux téléphones</p>
               </div>
-              <h2 class="swipe-choice-title">Deux téléphones</h2>
-              <p class="swipe-choice-sub">Via un lien secret à partager</p>
-              <span class="btn btn-secondary" style="margin-top:6px">Créer le lien →</span>
-            </div>
+            </button>
           </div>
         </div>
       `;
@@ -410,12 +440,6 @@ export function renderSwipeDuoView(container, ctx) {
       });
       container.querySelectorAll('[data-start-swipe]').forEach((tile) => {
         tile.addEventListener('click', () => startSwipe(tile.dataset.startSwipe, session.deckSize));
-        tile.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            startSwipe(tile.dataset.startSwipe, session.deckSize);
-          }
-        });
       });
       return;
     }
@@ -433,16 +457,16 @@ export function renderSwipeDuoView(container, ctx) {
       container.innerHTML = `
         <div class="view-enter">
           <div class="curtain-panel">
-            <span class="eyebrow">✓ Manche de ${escapeHtml(session.p1Name)} terminée (${yesCount} oui)</span>
+            <span class="eyebrow">Manche de ${escapeHtml(session.p1Name)} terminée · ${yesCount} oui</span>
             <h1 class="section-heading">
               ${session.playMode === 'two-phones'
                 ? `Envoyez ce lien à ${escapeHtml(session.p2Name)}`
-                : `Passez l'écran à ${escapeHtml(session.p2Name)} !`}
+                : `Passez le téléphone à ${escapeHtml(session.p2Name)}`}
             </h1>
             <p class="lead-copy" style="text-align:center">
               ${session.playMode === 'two-phones'
                 ? `Les choix de ${escapeHtml(session.p1Name)} sont encodés dans ce lien secret.`
-                : `Les choix de ${escapeHtml(session.p1Name)} sont cachés. À ${escapeHtml(session.p2Name)} de glisser les mêmes films !`}
+                : `Les choix de ${escapeHtml(session.p1Name)} sont masqués. À ${escapeHtml(session.p2Name)} de glisser les mêmes films.`}
             </p>
 
             ${session.playMode === 'two-phones' ? `
@@ -478,10 +502,10 @@ export function renderSwipeDuoView(container, ctx) {
         copyBtn.addEventListener('click', async () => {
           try {
             await navigator.clipboard.writeText(shareUrl);
-            showToast('Lien Duo copié !');
+            showToast('Lien Duo copié.');
           } catch {
             const inp = container.querySelector('#duo-share-input');
-            if (inp) { inp.select(); document.execCommand('copy'); showToast('Lien copié !'); }
+            if (inp) { inp.select(); document.execCommand('copy'); showToast('Lien copié.'); }
           }
         });
       }
@@ -491,7 +515,7 @@ export function renderSwipeDuoView(container, ctx) {
         nativeShare.addEventListener('click', () => {
           navigator.share({
             title: 'CinéDuo — Match Duo',
-            text: `${session.p1Name} a terminé ses choix cinéma. À ton tour !`,
+            text: `${session.p1Name} a terminé ses choix cinéma. À ton tour.`,
             url: shareUrl
           }).catch(() => {});
         });
@@ -507,9 +531,9 @@ export function renderSwipeDuoView(container, ctx) {
         <div class="view-enter">
           <div class="mood-header">
             <div>
-              <span class="eyebrow">${hasMatches ? `♥ ${matches.length} Match${matches.length > 1 ? 's' : ''} ce soir !` : '✦ Vos meilleurs compromis'}</span>
+              <span class="eyebrow">${hasMatches ? `${matches.length} Match${matches.length > 1 ? 's' : ''} ce soir` : 'Vos meilleurs compromis'}</span>
               <h1 class="display-title" style="margin-top:8px">
-                ${hasMatches ? `C'est un <em>Match</em> entre ${escapeHtml(session.p1Name)} &amp; ${escapeHtml(session.p2Name)}` : 'Presque ! Voici les films les plus proches'}
+                ${hasMatches ? `Match entre ${escapeHtml(session.p1Name)} &amp; ${escapeHtml(session.p2Name)}` : 'Films les plus proches'}
               </h1>
             </div>
             <button type="button" id="swipe-new-round" class="btn btn-secondary">Rejouer</button>
@@ -519,11 +543,11 @@ export function renderSwipeDuoView(container, ctx) {
             ${(hasMatches ? matches.slice(0, 6) : compromises).map((item) => {
               const m = item.movie;
               const badge = item.score === 4
-                ? '★★ Double Coup de cœur !'
+                ? 'Double Coup de cœur'
                 : item.score === 3
-                  ? '★ Coup de cœur + Oui'
+                  ? 'Coup de cœur + Oui'
                   : hasMatches
-                    ? '♥ Double Oui'
+                    ? 'Double Oui'
                     : (item.v1 > 0 ? `Aimé par ${session.p1Name}` : `Aimé par ${session.p2Name}`);
               const end = computeEndTime(m.duration).formatted;
               return `
@@ -535,7 +559,7 @@ export function renderSwipeDuoView(container, ctx) {
                   ${renderPosterCardHTML(m, { inJar: store.isInJar(m.id) })}
                   <p class="podium-why">${escapeHtml(m.whyTonight)}</p>
                   <div class="podium-actions">
-                    <button type="button" class="btn btn-primary btn-sm" data-swipe-watch="${escapeHtml(m.id)}">On lance celui-là !</button>
+                    <button type="button" class="btn btn-primary btn-sm" data-swipe-watch="${escapeHtml(m.id)}">Regarder</button>
                     <button type="button" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(m.id)}">Synopsis &amp; Trailer</button>
                   </div>
                 </article>
@@ -552,7 +576,7 @@ export function renderSwipeDuoView(container, ctx) {
       container.querySelectorAll('[data-swipe-watch]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const m = session.deck.find((x) => x.id === btn.dataset.swipeWatch);
-          if (m) celebrateMovie(m, `Match validé par ${session.p1Name} & ${session.p2Name} !`);
+          if (m) celebrateMovie(m, `Match validé par ${session.p1Name} & ${session.p2Name}.`);
         });
       });
       return;
@@ -588,9 +612,9 @@ export function renderSwipeDuoView(container, ctx) {
                     <div class="poster-card__scrim"></div>
                   </div>
                   ${isTop ? `
-                    <span class="swipe-stamp swipe-stamp--yes">OUI ♥</span>
-                    <span class="swipe-stamp swipe-stamp--no">PASSER ✕</span>
-                    <span class="swipe-stamp swipe-stamp--super">COUP DE CŒUR ★</span>
+                    <span class="swipe-stamp swipe-stamp--yes">OUI</span>
+                    <span class="swipe-stamp swipe-stamp--no">PASSER</span>
+                    <span class="swipe-stamp swipe-stamp--super">COUP DE CŒUR</span>
                     <button type="button" class="swipe-info-trigger" data-open-movie="${escapeHtml(movie.id)}">i · Synopsis &amp; Trailer</button>
                   ` : ''}
                   <div class="swipe-card-3d__info">
@@ -611,9 +635,9 @@ export function renderSwipeDuoView(container, ctx) {
           <button type="button" id="swipe-undo" class="swipe-circle-btn swipe-circle-btn--sm" ${session.history.length === 0 ? 'disabled' : ''} title="Revenir en arrière" aria-label="Annuler">↺</button>
           <button type="button" id="swipe-no" class="swipe-circle-btn swipe-circle-btn--no" title="Passer (←)" aria-label="Passer">✕</button>
           <button type="button" id="swipe-super" class="swipe-circle-btn swipe-circle-btn--super" title="Coup de cœur (↑)" aria-label="Coup de cœur">★</button>
-          <button type="button" id="swipe-yes" class="swipe-circle-btn swipe-circle-btn--yes" title="Oui ! (→)" aria-label="Oui">♥</button>
+          <button type="button" id="swipe-yes" class="swipe-circle-btn swipe-circle-btn--yes" title="Oui (→)" aria-label="Oui">♥</button>
         </div>
-        <p class="duel-keyboard-hint">${remaining} film${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} · Cliquez sur <strong>i · Synopsis &amp; Trailer</strong> pour regarder la bande-annonce directement ici.</p>
+        <p class="duel-keyboard-hint">${remaining} film${remaining > 1 ? 's' : ''} restant${remaining > 1 ? 's' : ''} · Cliquez sur <strong>i · Synopsis &amp; Trailer</strong> pour voir la bande-annonce ici.</p>
       </div>
     `;
 

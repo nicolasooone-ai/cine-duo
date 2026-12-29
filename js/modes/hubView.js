@@ -1,11 +1,11 @@
 // ============================================================================
-// CinéDuo — Vue Accueil Cinéma (Apple TV+ Spotlight Hero + Bento 3D + Rails)
+// CinéDuo — Vue Accueil Cinéma (Apple TV+ Billboard + Architectural Bento + Rails)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=7';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=7';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=7';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=7';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -29,7 +29,7 @@ function pickSpotlightMovies(pool) {
 }
 
 export function renderHubView(container, ctx) {
-  const { state, filteredMovies, store, navigate, openMovieModal, celebrateMovie, openFilters } = ctx;
+  const { state, filteredMovies, store, openMovieModal, celebrateMovie, openFilters } = ctx;
   const { herName, hisName } = state.couple;
   const allCurated = store.getAllKnownMovies();
   const pool = filteredMovies.length >= 12 ? filteredMovies : allCurated;
@@ -42,7 +42,6 @@ export function renderHubView(container, ctx) {
   const jarCount = state.jars.length;
   const watchedCount = state.watched.length;
 
-  // Mini posters for Bento 3D scenes
   const duelA = allCurated.find((m) => m.id === 'knives-out') || pool[0];
   const duelB = allCurated.find((m) => m.id === 'inception') || pool[1];
   const swipeA = allCurated.find((m) => m.id === 'amelie-poulain') || pool[2];
@@ -51,7 +50,6 @@ export function renderHubView(container, ctx) {
   const jarSample = store.getJarMovies('all').slice(0, 3);
   const jarCovers = jarSample.length >= 3 ? jarSample : pool.slice(5, 8);
 
-  // Build 3 distinct cinema rails respecting global filters (including top categories!)
   const seed = new Date().getDate() + new Date().getHours();
   const hasTopCatFilter = Array.isArray(state.filters.categories) && state.filters.categories.length > 0;
   const coupleRail = (hasTopCatFilter ? [...filteredMovies] : [...pool].filter((m) => (m.categories || []).some((c) => c === 'romance' || c === 'feelgood' || c === 'thriller')))
@@ -73,8 +71,8 @@ export function renderHubView(container, ctx) {
       <section class="cinema-rail-section" aria-label="${escapeHtml(title)}">
         <div class="cinema-rail__head">
           <div>
-            <h2 class="section-heading" style="font-size:clamp(1.28rem,2.4vw,1.75rem)">${title}</h2>
-            <p class="lead-copy" style="font-size:0.9rem">${escapeHtml(subtitle)}</p>
+            <h2 class="section-heading" style="font-size:clamp(1.22rem,2.2vw,1.6rem)">${title}</h2>
+            <p class="lead-copy" style="font-size:0.88rem">${escapeHtml(subtitle)}</p>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             ${extraCta}
@@ -136,7 +134,7 @@ export function renderHubView(container, ctx) {
 
   container.innerHTML = `
     <div class="view-enter">
-      <!-- Apple TV+ Widescreen Panoramic Spotlight Hero -->
+      <!-- Apple TV+ Widescreen Panoramic Billboard -->
       <section class="cinema-hero-wrap" aria-label="Séance du soir en vedette">
         <div class="cinema-hero__ambilight" aria-hidden="true">
           <img id="hero-ambilight-img" src="${escapeHtml(initialBg)}" data-backdrop-img="1" alt="" />
@@ -147,33 +145,33 @@ export function renderHubView(container, ctx) {
 
           <div class="cinema-hero__inner">
             <div class="cinema-hero__copy">
-              <span class="eyebrow">♥ Séance du soir · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
-              <h1 class="display-title">Qu'est-ce qui ferait fondre <em>${escapeHtml(greetingTarget)}</em> ?</h1>
+              <span class="eyebrow">Séance du soir · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
+              <h1 class="display-title">Qu'est-ce qui ferait plaisir <em>${escapeHtml(greetingTarget)}</em> ?</h1>
               <p class="lead-copy">
-                Zéro scroll de 45 minutes. Choisissez votre ambiance ou votre jeu ci-dessous — accès au catalogue mondial infini, vraies affiches HD et heure de fin calculée en direct.
+                Choisissez votre format ci-dessous — catalogue mondial infini en français, bandes-annonces intégrées et heure de fin calculée en direct.
               </p>
 
               <div class="hub-hero__actions">
                 <button type="button" class="btn btn-primary btn-lg" data-route="mood">
-                  Trouver notre film ✦
+                  Trouver un film
                 </button>
                 <button type="button" id="hub-instant-pick" class="btn btn-secondary btn-lg">
-                  Surprise magique 🎲
+                  Surprise
                 </button>
                 <button type="button" id="hub-open-filters" class="btn btn-ghost">
-                  Catégories &amp; filtres
+                  Filtres
                 </button>
               </div>
 
               <div class="cinema-hero__spotlight-bar">
                 <div class="cinema-hero__spotlight-meta">
-                  <span class="cinema-hero__spotlight-label">🎞️ À l'affiche en ce moment</span>
+                  <span class="cinema-hero__spotlight-label">À l'affiche</span>
                   <span id="hero-spot-title" class="cinema-hero__spotlight-title">${escapeHtml(initialSpot.title)}</span>
                   <span id="hero-spot-sub" class="cinema-hero__spotlight-sub">★ ${Number(initialSpot.rating).toFixed(1)} · ${initialSpot.year} · ${formatDuration(initialSpot.duration)} · Fin à ${initialEnd}</span>
                 </div>
                 <div style="display:flex;gap:8px">
                   <button type="button" id="hero-spot-detail" class="btn btn-ghost btn-sm" data-open-movie="${escapeHtml(initialSpot.id)}">Trailer</button>
-                  <button type="button" id="hero-spot-watch" class="btn btn-primary btn-sm" data-spot-watch="${escapeHtml(initialSpot.id)}">Regarder ▶</button>
+                  <button type="button" id="hero-spot-watch" class="btn btn-primary btn-sm" data-spot-watch="${escapeHtml(initialSpot.id)}">Regarder</button>
                 </div>
               </div>
 
@@ -184,7 +182,7 @@ export function renderHubView(container, ctx) {
                 </div>
                 <div class="hub-stat">
                   <strong>${jarCount}</strong>
-                  <span>dans vos bocaux</span>
+                  <span>dans le bocal</span>
                 </div>
                 <div class="hub-stat">
                   <strong>${store.canUseVetoTonight() ? '1 / 1' : '0 / 1'}</strong>
@@ -213,25 +211,10 @@ export function renderHubView(container, ctx) {
         </div>
       </section>
 
-      <!-- Editorial Awwwards Marquee Ribbon -->
-      <div class="cinema-marquee" aria-hidden="true">
-        <div class="cinema-marquee__track">
-          ${Array.from({ length: 2 }).map(() => `
-            <span class="cinema-marquee__item">Soirée ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}<span class="cinema-marquee__sep">✦</span></span>
-            <span class="cinema-marquee__item">Sur-Mesure en 3 étapes<span class="cinema-marquee__sep">✦</span></span>
-            <span class="cinema-marquee__item">Le Duel face-à-face<span class="cinema-marquee__sep">✦</span></span>
-            <span class="cinema-marquee__item">Match Duo à deux<span class="cinema-marquee__sep">✦</span></span>
-            <span class="cinema-marquee__item">Bandes-annonces directes<span class="cinema-marquee__sep">✦</span></span>
-            <span class="cinema-marquee__item">Catalogue Infini en français<span class="cinema-marquee__sep">✦</span></span>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Quick Category Shortcuts (jumps directly to Step 2 of Sur-Mesure!) -->
+      <!-- Clean Category Shortcuts -->
       <div class="quick-mood-bar" aria-label="Accès rapide par catégorie">
         ${Object.values(MOOD_META).map((m) => `
           <button type="button" class="quick-mood-pill" data-quick-mood="${m.id}">
-            <span>${m.emoji}</span>
             <span>${escapeHtml(m.label)}</span>
           </button>
         `).join('')}
@@ -241,8 +224,8 @@ export function renderHubView(container, ctx) {
       <section aria-label="Choisir votre expérience du soir">
         <div class="hub-section__head">
           <div>
-            <h2 class="section-heading">Quatre expériences pour choisir ce soir</h2>
-            <p class="lead-copy">Changez d'approche selon votre envie du moment.</p>
+            <h2 class="section-heading">Quatre façons de choisir ce soir</h2>
+            <p class="lead-copy">Changez de méthode selon votre envie du moment.</p>
           </div>
         </div>
 
@@ -251,17 +234,23 @@ export function renderHubView(container, ctx) {
             <div class="bento-card__surface" style="--card-aura: var(--aura-amber)">
               <div class="bento-art">
                 <div class="bento-orbs" aria-hidden="true">
-                  <span class="bento-orb">🛋️</span>
-                  <span class="bento-orb">💕</span>
-                  <span class="bento-orb">🧩</span>
+                  <span class="bento-orb">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                  </span>
+                  <span class="bento-orb">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </span>
+                  <span class="bento-orb">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                  </span>
                 </div>
               </div>
               <div class="bento-card__head">
                 <h3 class="mode-card__title">Sur-Mesure</h3>
                 <span class="mode-card__tag">3 étapes</span>
               </div>
-              <p class="mode-card__desc">Catégorie, ambiance et époque → 3 pépites choisies pour vous + le Destin pour trancher.</p>
-              <span class="mode-card__cta">Créer notre sélection →</span>
+              <p class="mode-card__desc">Catégorie, ambiance et format → 3 films ciblés et le Destin pour trancher.</p>
+              <span class="mode-card__cta">Lancer →</span>
             </div>
           </button>
 
@@ -278,8 +267,8 @@ export function renderHubView(container, ctx) {
                 <h3 class="mode-card__title">Le Duel</h3>
                 <span class="mode-card__tag">Face-à-face</span>
               </div>
-              <p class="mode-card__desc">8 films filtrés selon vos choix, opposés deux par deux à l'instinct jusqu'au grand gagnant.</p>
-              <span class="mode-card__cta">Entrer dans l'arène →</span>
+              <p class="mode-card__desc">8 films filtrés opposés deux par deux jusqu'au vainqueur final.</p>
+              <span class="mode-card__cta">Lancer →</span>
             </div>
           </button>
 
@@ -290,15 +279,15 @@ export function renderHubView(container, ctx) {
                   <div class="bento-swipe-card bento-swipe-card--1"><img src="${escapeHtml(getInitialPosterUrl(swipeA))}" data-poster-id="${escapeHtml(swipeA.id)}" alt="" /></div>
                   <div class="bento-swipe-card bento-swipe-card--2"><img src="${escapeHtml(getInitialPosterUrl(swipeB))}" data-poster-id="${escapeHtml(swipeB.id)}" alt="" /></div>
                   <div class="bento-swipe-card bento-swipe-card--3"><img src="${escapeHtml(getInitialPosterUrl(swipeC))}" data-poster-id="${escapeHtml(swipeC.id)}" alt="" /></div>
-                  <span class="bento-match-stamp">MATCH ♥</span>
+                  <span class="bento-match-stamp">MATCH</span>
                 </div>
               </div>
               <div class="bento-card__head">
                 <h3 class="mode-card__title">Match Duo</h3>
                 <span class="mode-card__tag">À deux</span>
               </div>
-              <p class="mode-card__desc">Chacun glisse les mêmes films (ici ou sur deux téléphones) pour révéler vos envies communes.</p>
-              <span class="mode-card__cta">Jouer à deux →</span>
+              <p class="mode-card__desc">Sur 1 ou 2 téléphones, chacun vote de son côté pour révéler vos matchs.</p>
+              <span class="mode-card__cta">Lancer →</span>
             </div>
           </button>
 
@@ -314,53 +303,53 @@ export function renderHubView(container, ctx) {
               </div>
               <div class="bento-card__head">
                 <h3 class="mode-card__title">Le Bocal</h3>
-                <span class="mode-card__tag">Tirage &amp; Veto</span>
+                <span class="mode-card__tag">Roue &amp; Veto</span>
               </div>
-              <p class="mode-card__desc">Vos propres films mis de côté, tirés au sort dans un carrousel 3D avec un jeton Veto unique.</p>
-              <span class="mode-card__cta">Ouvrir le bocal →</span>
+              <p class="mode-card__desc">Vos envies mises de côté, tirées au sort avec un jeton Veto unique.</p>
+              <span class="mode-card__cta">Ouvrir →</span>
             </div>
           </button>
         </div>
       </section>
 
-      <!-- 3 Lush Horizontal Cinema Rails -->
+      <!-- Clean Horizontal Cinema Rails -->
       ${renderRail(
         'rail-couple',
-        `✨ Pépites parfaites pour ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}`,
-        'Romance, cosy sous le plaid et enquêtes malignes avec heure de fin en direct.',
+        `Sélection pour ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}`,
+        'Romance, feel-good et enquêtes avec heure de fin en direct.',
         coupleRail
       )}
 
       ${renderRail(
         'rail-short',
-        '⚡ Courts &amp; efficaces (&lt; 1h45)',
-        'Idéal quand il est déjà tard et que personne ne veut s\'endormir avant le générique.',
+        'Format court (&lt; 1h45)',
+        'Efficaces et rythmés pour ne pas finir trop tard.',
         shortRail
       )}
 
       ${renderRail(
         'rail-world',
-        '🌍 Tendances Mondiales du Catalogue Infini',
-        'Chargé en direct depuis la base cinéma mondiale — cliquez sur Explorer pour défiler à l\'infini.',
+        'Tendances du Catalogue Infini',
+        'Base mondiale enrichie en français — défilez sans limite dans le Catalogue.',
         worldRail,
-        `<button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Tout explorer (∞) →</button>`
+        `<button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Tout explorer →</button>`
       )}
 
       ${state.watched.length > 0 ? `
         <section class="hub-section" aria-label="Vos dernières séances">
           <div class="hub-section__head">
             <div>
-              <h2 class="section-heading">Votre Carnet Ciné</h2>
-              <p class="lead-copy">Les derniers films vus ensemble.</p>
+              <h2 class="section-heading">Carnet Ciné</h2>
+              <p class="lead-copy">Vos derniers films vus ensemble.</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Ouvrir le carnet (${state.watched.length})</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-route="explorer">Ouvrir (${state.watched.length})</button>
           </div>
           <div class="chip-row">
             ${state.watched.slice(0, 6).map((w) => {
               const m = store.findMovieById(w.movieId);
               return `
                 <button type="button" class="filter-chip is-active" ${m ? `data-open-movie="${escapeHtml(m.id)}"` : ''}>
-                  <span>♥ ${escapeHtml(w.title)}</span>
+                  <span>${escapeHtml(w.title)}</span>
                   <span style="opacity:0.75">${'★'.repeat(w.stars || 5)}</span>
                 </button>
               `;
@@ -371,7 +360,6 @@ export function renderHubView(container, ctx) {
     </div>
   `;
 
-  // Bind spotlight thumbs & auto-rotation
   function resetSpotInterval() {
     if (spotTimer) clearInterval(spotTimer);
     spotTimer = setInterval(() => {
@@ -393,7 +381,7 @@ export function renderHubView(container, ctx) {
   if (spotWatchBtn) {
     spotWatchBtn.addEventListener('click', () => {
       const m = spotlights[spotIndex];
-      if (m) celebrateMovie(m, 'Le film à l\'affiche est lancé pour ce soir !');
+      if (m) celebrateMovie(m, 'Le film à l\'affiche est lancé pour ce soir.');
     });
   }
 
@@ -409,7 +397,6 @@ export function renderHubView(container, ctx) {
   const filterBtn = container.querySelector('#hub-open-filters');
   if (filterBtn) filterBtn.addEventListener('click', () => openFilters());
 
-  // Horizontal rail arrows
   container.querySelectorAll('[data-rail-scroll]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const track = container.querySelector(`#${btn.dataset.railScroll}`);
@@ -419,7 +406,6 @@ export function renderHubView(container, ctx) {
     });
   });
 
-  // Live refresh the Worldwide Trending rail once background bootstrap populates infiniteCatalog
   function onCatalogGrown() {
     const worldTrack = container.querySelector('#rail-world');
     if (!worldTrack) return;

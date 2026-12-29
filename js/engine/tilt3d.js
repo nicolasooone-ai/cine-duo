@@ -1,9 +1,10 @@
 // ============================================================================
-// CinéDuo — Delegated 3D Holographic Card Tilt & Collector Poster Card Renderer
+// CinéDuo — Delegated 3D Card Tilt & Collector Poster Card Renderer
+// Isolated 3D perspective wrap so flat 2D heart button is NEVER occluded
 // ============================================================================
 
-import { computeEndTime, formatDuration } from '../data/movies.js';
-import { getInitialPosterUrl } from '../services/posterService.js';
+import { computeEndTime, formatDuration } from '../data/movies.js?v=7';
+import { getInitialPosterUrl } from '../services/posterService.js?v=7';
 
 export function escapeHtml(str) {
   return String(str ?? '')
@@ -12,6 +13,10 @@ export function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function renderHeartIconSVG(filled) {
+  return `<svg viewBox="0 0 24 24" width="17" height="17" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
 }
 
 export function initTilt3D() {
@@ -32,6 +37,14 @@ export function initTilt3D() {
   }
 
   document.addEventListener('pointermove', (e) => {
+    if (e.target && e.target.closest && e.target.closest('[data-toggle-jar]')) {
+      if (activeEl) {
+        resetCard(activeEl);
+        activeEl = null;
+      }
+      return;
+    }
+
     const card = e.target && e.target.closest ? e.target.closest('[data-tilt3d]') : null;
     if (activeEl && activeEl !== card) {
       resetCard(activeEl);
@@ -44,14 +57,14 @@ export function initTilt3D() {
 
     const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    const maxTilt = Number(card.dataset.tiltMax) || 10;
+    const maxTilt = Number(card.dataset.tiltMax) || 9;
     const rx = ((0.5 - py) * 2 * maxTilt).toFixed(2);
     const ry = ((px - 0.5) * 2 * maxTilt).toFixed(2);
 
     card.classList.add('is-tilting');
     card.style.setProperty('--rx', `${rx}deg`);
     card.style.setProperty('--ry', `${ry}deg`);
-    card.style.setProperty('--scale', '1.03');
+    card.style.setProperty('--scale', '1.025');
     card.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
     card.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
     card.style.setProperty('--glare-opacity', '1');
@@ -66,7 +79,9 @@ export function initTilt3D() {
 }
 
 /**
- * Collector 3D holographic movie poster card HTML (keeps `preserve-3d` parent strictly clean).
+ * Collector 3D movie poster card HTML.
+ * `.poster-card` lives inside isolated `.poster-card-3d-wrap` (with perspective),
+ * while `.poster-jar-btn` sits AFTER it in flat 2D stacking space (z-index: 40).
  */
 export function renderPosterCardHTML(movie, options = {}) {
   const {
@@ -84,46 +99,47 @@ export function renderPosterCardHTML(movie, options = {}) {
 
   return `
     <div class="poster-card-stage">
+      <div class="poster-card-3d-wrap">
+        <div class="poster-card" data-tilt3d ${actionAttr} role="button" tabindex="0" aria-label="Voir la fiche de ${escapeHtml(movie.title)}">
+          <div class="poster-card__surface img-skeleton">
+            <img
+              class="poster-card__img"
+              src="${escapeHtml(poster)}"
+              data-poster-id="${escapeHtml(movie.id)}"
+              alt="Affiche de ${escapeHtml(movie.title)}"
+              loading="lazy"
+            />
+            <div class="poster-card__scrim"></div>
+          </div>
+          <div class="poster-card__glare"></div>
+          <div class="poster-card__top-badge">
+            <span class="poster-score-pill">★ ${Number(movie.rating || 7.5).toFixed(1)}</span>
+            ${showEndTime && !showJarBtn ? `<span class="poster-endtime-pill" data-endtime-dur="${movie.duration}">Fin ${endTime}</span>` : ''}
+          </div>
+          ${clickableDetail && !compact ? `
+            <div class="poster-hover-pill" aria-hidden="true">▶ Synopsis &amp; Trailer</div>
+          ` : ''}
+          <div class="poster-card__bottom">
+            <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>
+            <div class="poster-card__sub">
+              <span>${movie.year || ''}</span>
+              <span>·</span>
+              <span>${dur}</span>
+              ${showEndTime && !compact ? `<span>·</span><span data-endtime-dur="${movie.duration}">Fin ${endTime}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
       ${showJarBtn ? `
         <button
           type="button"
           class="poster-jar-btn ${inJar ? 'is-in-jar' : ''}"
           data-toggle-jar="${escapeHtml(movie.id)}"
+          aria-pressed="${inJar ? 'true' : 'false'}"
           aria-label="${inJar ? 'Retirer du bocal' : 'Ajouter au bocal'}"
-          title="${inJar ? 'Cliquer pour retirer du bocal' : 'Ajouter au bocal'}"
-        >
-          ${inJar ? '♥' : '♡'}
-        </button>
+          title="${inJar ? 'Retirer du bocal' : 'Ajouter au bocal'}"
+        >${renderHeartIconSVG(inJar)}</button>
       ` : ''}
-      <div class="poster-card" data-tilt3d ${actionAttr} role="button" tabindex="0" aria-label="Voir la fiche de ${escapeHtml(movie.title)}">
-        <div class="poster-card__surface img-skeleton">
-          <img
-            class="poster-card__img"
-            src="${escapeHtml(poster)}"
-            data-poster-id="${escapeHtml(movie.id)}"
-            alt="Affiche de ${escapeHtml(movie.title)}"
-            loading="lazy"
-          />
-          <div class="poster-card__scrim"></div>
-        </div>
-        <div class="poster-card__glare"></div>
-        <div class="poster-card__top-badge">
-          <span class="poster-score-pill">★ ${Number(movie.rating || 7.5).toFixed(1)}</span>
-          ${showEndTime && !showJarBtn ? `<span class="poster-endtime-pill" data-endtime-dur="${movie.duration}">Fin ${endTime}</span>` : ''}
-        </div>
-        ${clickableDetail && !compact ? `
-          <div class="poster-hover-pill" aria-hidden="true">▶ Synopsis &amp; Trailer</div>
-        ` : ''}
-        <div class="poster-card__bottom">
-          <h3 class="poster-card__title" data-movie-title-id="${escapeHtml(movie.id)}">${escapeHtml(movie.title)}</h3>
-          <div class="poster-card__sub">
-            <span>${movie.year || ''}</span>
-            <span>·</span>
-            <span>${dur}</span>
-            ${showEndTime && !compact ? `<span>·</span><span data-endtime-dur="${movie.duration}">Fin ${endTime}</span>` : ''}
-          </div>
-        </div>
-      </div>
     </div>
   `;
 }

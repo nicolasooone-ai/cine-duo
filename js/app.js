@@ -1,20 +1,20 @@
 // ============================================================================
-// CinéDuo — Main Application Orchestrator (Awwwards Motion + Embedded Trailers)
+// CinéDuo — Main Application Orchestrator (v7 Architectural Dark + Heart Fix)
 // ============================================================================
 
-import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js';
-import { store, getFilteredMovies, countActiveFilters } from './services/state.js';
-import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js';
-import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js';
-import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js';
-import { initTilt3D, escapeHtml } from './engine/tilt3d.js';
-import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js';
-import { renderHubView } from './modes/hubView.js';
-import { renderMoodView } from './modes/moodPicker.js';
-import { renderDuelView } from './modes/duelArena.js';
-import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js';
-import { renderJarsView } from './modes/jarWheel3d.js';
-import { renderExplorerView } from './modes/explorerView.js';
+import { MOOD_META, PLATFORMS, computeEndTime, formatDuration, formatClock } from './data/movies.js?v=7';
+import { store, getFilteredMovies, countActiveFilters } from './services/state.js?v=7';
+import { getInitialPosterUrl, getBackdropUrl, getCachedMedia, initPosterFallbackHandler } from './services/posterService.js?v=7';
+import { bootstrapInfiniteCatalog, enrichMovieFullDetails, getMovieByAnyId, loadFreshInfinitePool } from './services/infiniteCatalog.js?v=7';
+import { initStage3D, fireCinemaConfetti } from './engine/stage3d.js?v=7';
+import { initTilt3D, escapeHtml, renderHeartIconSVG } from './engine/tilt3d.js?v=7';
+import { initAwwwardsMotion, withViewTransition } from './engine/awwwardsMotion.js?v=7';
+import { renderHubView } from './modes/hubView.js?v=7';
+import { renderMoodView } from './modes/moodPicker.js?v=7';
+import { renderDuelView } from './modes/duelArena.js?v=7';
+import { renderSwipeDuoView, decodeDuoPayload } from './modes/swipeDuo.js?v=7';
+import { renderJarsView } from './modes/jarWheel3d.js?v=7';
+import { renderExplorerView } from './modes/explorerView.js?v=7';
 
 const END_TIME_MODES = [
   { id: 'any', label: 'Peu importe' },
@@ -72,6 +72,30 @@ function resolveMovie(movieId) {
 initPosterFallbackHandler(resolveMovie);
 bootstrapInfiniteCatalog();
 
+function syncHeartButtonState(btn, inJar) {
+  btn.classList.toggle('is-in-jar', inJar);
+  btn.setAttribute('aria-pressed', inJar ? 'true' : 'false');
+  btn.setAttribute('aria-label', inJar ? 'Retirer du bocal' : 'Ajouter au bocal');
+  btn.setAttribute('title', inJar ? 'Retirer du bocal' : 'Ajouter au bocal');
+  btn.innerHTML = renderHeartIconSVG(inJar);
+}
+
+function syncAllHeartButtonsForMovie(movieId, inJar) {
+  document.querySelectorAll('[data-toggle-jar]').forEach((btn) => {
+    if (btn.dataset.toggleJar === movieId) {
+      syncHeartButtonState(btn, inJar);
+    }
+  });
+}
+
+function syncAllVisibleHeartButtons() {
+  document.querySelectorAll('[data-toggle-jar]').forEach((btn) => {
+    const id = btn.dataset.toggleJar;
+    if (!id) return;
+    syncHeartButtonState(btn, store.isInJar(id));
+  });
+}
+
 function showToast(message) {
   if (!toastContainer) return;
   const el = document.createElement('div');
@@ -83,7 +107,7 @@ function showToast(message) {
     el.style.transform = 'translateY(8px)';
     el.style.transition = 'opacity 0.25s, transform 0.25s';
     setTimeout(() => el.remove(), 260);
-  }, 2900);
+  }, 2600);
 }
 
 function updateLiveClockAndEndTimes() {
@@ -121,7 +145,7 @@ function syncHeaderAndFilters() {
     filtersCountBadge.textContent = String(countActiveFilters(state));
   }
 
-  // Global Category Chips (applied across Le Duel, Match Duo, Sur-Mesure, Accueil, Catalogue!)
+  // Global Category Chips (applied across Le Duel, Match Duo, Sur-Mesure, Accueil, Catalogue)
   if (categoryChipsEl) {
     const activeCats = state.filters.categories || [];
     const allCatsActive = activeCats.length === 0;
@@ -129,7 +153,7 @@ function syncHeaderAndFilters() {
       `<button type="button" class="filter-chip ${allCatsActive ? 'is-active' : ''}" data-cat="ALL"><span class="chip-dot"></span>Toutes</button>`,
       ...Object.values(MOOD_META).map((c) => {
         const active = activeCats.includes(c.id);
-        return `<button type="button" class="filter-chip ${active ? 'is-active' : ''}" data-cat="${escapeHtml(c.id)}">${c.emoji} ${escapeHtml(c.label)}</button>`;
+        return `<button type="button" class="filter-chip ${active ? 'is-active' : ''}" data-cat="${escapeHtml(c.id)}"><span class="chip-dot"></span>${escapeHtml(c.label)}</button>`;
       })
     ].join('');
   }
@@ -166,7 +190,7 @@ function syncHeaderAndFilters() {
   });
 
   if (filteredCountLabel) {
-    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} de la sélection FR + base mondiale filtrée`;
+    filteredCountLabel.textContent = `${filtered.length} film${filtered.length > 1 ? 's' : ''} en sélection FR + base mondiale`;
   }
 
   return filtered;
@@ -242,7 +266,7 @@ function renderRoute(route, opts = {}) {
   }
 }
 
-// ---------- Movie Detail & DIRECT Embedded Trailer Modal (Zero External Link Needed!) ----------
+// ---------- Movie Detail & DIRECT Embedded Trailer Modal ----------
 function buildEmbeddedTrailerHTML(movie, poster, isLoading = false) {
   const media = getCachedMedia(movie);
   const mp4Url = movie.previewUrl || media?.previewUrl;
@@ -269,7 +293,7 @@ function buildEmbeddedTrailerHTML(movie, poster, isLoading = false) {
     `;
   }
   if (isLoading) {
-    return `<div class="trailer-box"><div class="trailer-loading-pill"><span class="spinner-dot"></span> Chargement de la bande-annonce intégrée…</div></div>`;
+    return `<div class="trailer-box"><div class="trailer-loading-pill"><span class="spinner-dot"></span> Chargement de la bande-annonce…</div></div>`;
   }
   return '';
 }
@@ -281,7 +305,7 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
   const inJar = store.isInJar(movie.id);
   const watched = store.isWatched(movie.id);
   const justWatchUrl = `https://www.justwatch.com/fr/recherche?q=${encodeURIComponent(movie.title)}`;
-  const [c1, c2] = Array.isArray(movie.palette) && movie.palette.length >= 2 ? movie.palette : ['#c47a83', '#2a1d20'];
+  const [c1, c2] = Array.isArray(movie.palette) && movie.palette.length >= 2 ? movie.palette : ['#27272a', '#09090b'];
 
   movieModalBody.innerHTML = `
     <div class="modal-backdrop-banner" style="--banner-bg: linear-gradient(135deg, ${escapeHtml(c1)} 0%, ${escapeHtml(c2)} 100%)">
@@ -292,11 +316,13 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
       <div class="modal-movie-layout">
         <div class="modal-movie-poster-col">
           <div class="poster-card-stage">
-            <div class="poster-card" data-tilt3d data-tilt-max="8">
-              <div class="poster-card__surface img-skeleton">
-                <img class="poster-card__img" src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="Affiche de ${escapeHtml(movie.title)}" />
+            <div class="poster-card-3d-wrap">
+              <div class="poster-card" data-tilt3d data-tilt-max="8">
+                <div class="poster-card__surface img-skeleton">
+                  <img class="poster-card__img" src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="Affiche de ${escapeHtml(movie.title)}" />
+                </div>
+                <div class="poster-card__glare"></div>
               </div>
-              <div class="poster-card__glare"></div>
             </div>
           </div>
         </div>
@@ -310,12 +336,12 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
             <span class="meta-pill meta-pill--accent" data-endtime-dur="${movie.duration}">Si vous lancez maintenant : fin à ${end}</span>
             <span class="meta-pill">★ ${Number(movie.rating || 7.4).toFixed(1)} / 10</span>
             <span class="meta-pill">${movie.year || ''} · ${formatDuration(movie.duration)}</span>
-            ${movie.feelGood ? `<span class="meta-pill">☀ Feel-Good</span>` : ''}
+            ${movie.feelGood ? `<span class="meta-pill">Feel-Good</span>` : ''}
           </div>
 
           <div class="chip-row" style="margin-bottom:12px">
             ${(movie.platforms || []).map((p) => `<span class="platform-pill" data-platform="${escapeHtml(p)}">${escapeHtml(p)}</span>`).join('')}
-            <a href="${escapeHtml(justWatchUrl)}" target="_blank" rel="noopener noreferrer" class="platform-pill">Où regarder en FR ↗</a>
+            <a href="${escapeHtml(justWatchUrl)}" target="_blank" rel="noopener noreferrer" class="platform-pill">Où regarder ↗</a>
           </div>
 
           <div class="modal-why-box" style="margin-top:10px">
@@ -336,12 +362,12 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
           </div>
 
           <div class="modal-actions-row">
-            <button type="button" id="modal-launch-tonight" class="btn btn-primary">On lance ce film ce soir ! 🍿</button>
+            <button type="button" id="modal-launch-tonight" class="btn btn-primary">Regarder ce soir</button>
             <button type="button" id="modal-toggle-jar" class="btn btn-secondary">
-              ${inJar ? '✕ Retirer du bocal' : '♡ Ajouter au bocal'}
+              ${inJar ? 'Retirer du bocal' : 'Ajouter au bocal'}
             </button>
             <button type="button" id="modal-toggle-watched" class="btn btn-ghost">
-              ${watched ? '✓ Déjà vu (retirer)' : 'Marquer comme déjà vu'}
+              ${watched ? 'Déjà vu (retirer)' : 'Marquer comme vu'}
             </button>
           </div>
         </div>
@@ -351,7 +377,7 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
 
   movieModalBody.querySelector('#modal-launch-tonight').addEventListener('click', () => {
     closeMovieModal();
-    celebrateMovie(movie, 'C\'est officiel pour ce soir !');
+    celebrateMovie(movie, 'C\'est officiel pour ce soir.');
   });
 
   movieModalBody.querySelector('#modal-toggle-jar').addEventListener('click', () => {
@@ -360,10 +386,10 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
       showToast(`« ${movie.title} » retiré du bocal.`);
     } else {
       store.addToJar(movie, 'must');
-      showToast(`« ${movie.title} » ajouté au bocal !`);
+      showToast(`« ${movie.title} » ajouté au bocal.`);
     }
     const btn = movieModalBody.querySelector('#modal-toggle-jar');
-    if (btn) btn.textContent = store.isInJar(movie.id) ? '✕ Retirer du bocal' : '♡ Ajouter au bocal';
+    if (btn) btn.textContent = store.isInJar(movie.id) ? 'Retirer du bocal' : 'Ajouter au bocal';
   });
 
   movieModalBody.querySelector('#modal-toggle-watched').addEventListener('click', () => {
@@ -372,10 +398,10 @@ function renderMovieModalContent(movie, isLoadingDetails = false) {
       showToast(`« ${movie.title} » remis en jeu.`);
     } else {
       store.markWatched(movie, 5);
-      showToast(`« ${movie.title} » ajouté à votre Carnet Ciné !`);
+      showToast(`« ${movie.title} » ajouté à votre Carnet Ciné.`);
     }
     const btn = movieModalBody.querySelector('#modal-toggle-watched');
-    if (btn) btn.textContent = store.isWatched(movie.id) ? '✓ Déjà vu (retirer)' : 'Marquer comme déjà vu';
+    if (btn) btn.textContent = store.isWatched(movie.id) ? 'Déjà vu (retirer)' : 'Marquer comme vu';
   });
 }
 
@@ -404,14 +430,13 @@ function openMovieModal(movie) {
 
 function closeMovieModal() {
   openModalMovieId = null;
-  // Clear iframe/video src so trailer stops playing immediately on close
   movieModalBody.innerHTML = '';
   movieModal.hidden = true;
   if (celebrationModal.hidden) document.body.style.overflow = '';
 }
 
 // ---------- Celebration Overlay ----------
-function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
+function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux.') {
   if (!movie) return;
   const { herName, hisName } = store.getState().couple;
   const end = computeEndTime(movie.duration).formatted;
@@ -419,11 +444,11 @@ function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
   const alreadyWatched = store.isWatched(movie.id);
 
   celebrationBody.innerHTML = `
-    <span class="eyebrow">🍿 Séance confirmée · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
-    <h2 class="display-title" style="font-size:clamp(1.7rem,4vw,2.5rem);margin:10px 0 6px">${escapeHtml(movie.title)}</h2>
+    <span class="eyebrow">Séance confirmée · ${escapeHtml(herName)} &amp; ${escapeHtml(hisName)}</span>
+    <h2 class="display-title" style="font-size:clamp(1.65rem,3.8vw,2.35rem);margin:10px 0 6px">${escapeHtml(movie.title)}</h2>
     <p style="margin:0 0 18px;color:var(--text-secondary)">${escapeHtml(subtitle)}</p>
 
-    <div style="width:170px;margin:0 auto 18px;border-radius:16px;overflow:hidden;border:2px solid var(--accent-soft-border);box-shadow:var(--shadow-glow)">
+    <div style="width:168px;margin:0 auto 18px;border-radius:14px;overflow:hidden;border:1px solid var(--border-strong);box-shadow:var(--shadow-lg)">
       <img src="${escapeHtml(poster)}" data-poster-id="${escapeHtml(movie.id)}" alt="${escapeHtml(movie.title)}" style="width:100%;display:block;aspect-ratio:2/3;object-fit:cover" />
     </div>
 
@@ -433,13 +458,13 @@ function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
       ${(movie.platforms || []).map((p) => `<span class="platform-pill" data-platform="${escapeHtml(p)}">${escapeHtml(p)}</span>`).join('')}
     </div>
 
-    <p style="font-size:0.9rem;color:var(--text-secondary);margin:0 auto 20px;max-width:44ch">${escapeHtml(movie.whyTonight)}</p>
+    <p style="font-size:0.88rem;color:var(--text-secondary);margin:0 auto 20px;max-width:44ch">${escapeHtml(movie.whyTonight)}</p>
 
     <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
       <button type="button" id="celeb-mark-watched" class="btn btn-primary">
-        ${alreadyWatched ? '✓ Déjà dans votre Carnet Ciné' : 'Enregistrer dans notre Carnet Ciné ♥'}
+        ${alreadyWatched ? 'Déjà dans votre Carnet Ciné' : 'Ajouter au Carnet Ciné'}
       </button>
-      <button type="button" id="celeb-open-trailer" class="btn btn-secondary">Voir la bande-annonce ▶</button>
+      <button type="button" id="celeb-open-trailer" class="btn btn-secondary">Bande-annonce</button>
       <button type="button" id="celeb-done-btn" class="btn btn-ghost">Fermer</button>
     </div>
   `;
@@ -452,9 +477,9 @@ function celebrateMovie(movie, subtitle = 'Bonne séance à tous les deux !') {
   if (watchBtn) {
     watchBtn.addEventListener('click', () => {
       store.markWatched(movie, 5);
-      watchBtn.textContent = '✓ Enregistré dans votre Carnet Ciné !';
+      watchBtn.textContent = 'Enregistré dans le Carnet Ciné';
       watchBtn.disabled = true;
-      showToast(`« ${movie.title} » ajouté à votre Carnet Ciné !`);
+      showToast(`« ${movie.title} » ajouté au Carnet Ciné.`);
     });
   }
   celebrationBody.querySelector('#celeb-open-trailer')?.addEventListener('click', () => {
@@ -516,7 +541,7 @@ themeToggleBtn.addEventListener('click', () => {
     store.toggleTheme();
   });
   const next = store.getState().theme;
-  showToast(next === 'light' ? 'Thème Pétale & Lin activé ☀' : 'Thème Velours Rosé activé 🌙');
+  showToast(next === 'light' ? 'Thème clair activé.' : 'Thème sombre activé.');
 });
 
 // Couple popover
@@ -539,32 +564,50 @@ document.getElementById('couple-cancel-btn').addEventListener('click', () => set
 document.getElementById('couple-save-btn').addEventListener('click', () => {
   store.setCouple(herNameInput.value, hisNameInput.value);
   setCouplePopover(false);
-  showToast(`Bienvenue ${store.getState().couple.herName} & ${store.getState().couple.hisName} !`);
+  showToast(`Bienvenue ${store.getState().couple.herName} & ${store.getState().couple.hisName}.`);
 });
 
-// Global delegated clicks (heart jar button FIRST with preventDefault & stopPropagation!)
+// ---------- CAPTURE-PHASE HEART / JAR INTERCEPTOR (Guarantees heart NEVER opens modal) ----------
+document.addEventListener('pointerdown', (e) => {
+  if (e.target && e.target.closest && e.target.closest('[data-toggle-jar]')) {
+    e.stopPropagation();
+  }
+}, true);
+
+document.addEventListener('click', (e) => {
+  const jarBtn = e.target && e.target.closest ? e.target.closest('[data-toggle-jar]') : null;
+  if (!jarBtn) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+
+  const id = jarBtn.dataset.toggleJar;
+  if (!id) return;
+
+  // Check removal FIRST (never depend on resolveMovie to remove an already-liked film!)
+  if (store.isInJar(id)) {
+    const movie = resolveMovie(id);
+    store.removeFromJar(id);
+    syncAllHeartButtonsForMovie(id, false);
+    showToast(movie ? `« ${movie.title} » retiré du bocal.` : 'Film retiré du bocal.');
+  } else {
+    const movie = resolveMovie(id);
+    if (!movie) return;
+    store.addToJar(movie, 'must');
+    syncAllHeartButtonsForMovie(id, true);
+    showToast(`« ${movie.title} » ajouté au bocal.`);
+  }
+}, true);
+
+// ---------- Bubble-phase Global Delegated Clicks ----------
 document.addEventListener('click', (e) => {
   if (!couplePopover.hidden && !e.target.closest('.couple-pill-wrap')) {
     setCouplePopover(false);
   }
 
-  const jarBtn = e.target.closest('[data-toggle-jar]');
-  if (jarBtn) {
-    e.preventDefault();
-    e.stopPropagation();
-    const movie = resolveMovie(jarBtn.dataset.toggleJar);
-    if (!movie) return;
-    if (store.isInJar(movie.id)) {
-      store.removeFromJar(movie.id);
-      jarBtn.classList.remove('is-in-jar');
-      jarBtn.textContent = '♡';
-      showToast(`« ${movie.title} » retiré du bocal.`);
-    } else {
-      store.addToJar(movie, 'must');
-      jarBtn.classList.add('is-in-jar');
-      jarBtn.textContent = '♥';
-      showToast(`« ${movie.title} » ajouté au bocal !`);
-    }
+  // Never open a movie card if click came from any heart, remove, select, link, or other button
+  if (e.target && e.target.closest && e.target.closest('[data-toggle-jar], [data-remove-jar]')) {
     return;
   }
 
@@ -578,6 +621,10 @@ document.addEventListener('click', (e) => {
   const routeBtn = e.target.closest('[data-route]');
   if (routeBtn) {
     renderRoute(routeBtn.dataset.route, { scrollTop: true, transition: true });
+    return;
+  }
+
+  if (e.target.closest('button:not([data-open-movie]), select, a')) {
     return;
   }
 
@@ -606,7 +653,7 @@ movieModal.addEventListener('click', (e) => { if (e.target === movieModal) close
 document.getElementById('celebration-close').addEventListener('click', closeCelebration);
 celebrationModal.addEventListener('click', (e) => { if (e.target === celebrationModal) closeCelebration(); });
 
-// Reactive re-rendering when global filters, couple names, or bocal contents change!
+// Reactive re-rendering when global filters, couple names, or bocal contents change
 let lastFilterSignature = JSON.stringify(store.getState().filters);
 let lastCoupleSignature = JSON.stringify(store.getState().couple);
 let lastJarsSignature = JSON.stringify(store.getState().jars.map((j) => `${j.movieId}:${j.jar}`));
@@ -625,12 +672,14 @@ store.subscribe((nextState) => {
   lastCoupleSignature = nextCoupleSig;
   lastJarsSignature = nextJarsSig;
 
-  if (jarsChanged && currentRoute === 'jars') {
-    renderRoute('jars');
-    return;
+  if (jarsChanged) {
+    syncAllVisibleHeartButtons();
+    if (currentRoute === 'jars') {
+      renderRoute('jars');
+      return;
+    }
   }
 
-  // Apply global top filter changes across ALL modes (including Le Duel & Match Duo!)
   if (filtersChanged || coupleChanged) {
     renderRoute(currentRoute);
   }
@@ -642,7 +691,7 @@ function checkDuoHash() {
     const decoded = decodeDuoPayload(hash.slice(5));
     if (decoded) {
       incomingDuoPayload = decoded;
-      showToast(`Lien Match Duo de ${decoded.p1Name} chargé ! À ton tour.`);
+      showToast(`Lien Match Duo de ${decoded.p1Name} chargé.`);
       renderRoute('swipe', { scrollTop: true });
       return true;
     }

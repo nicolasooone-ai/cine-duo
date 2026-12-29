@@ -3,8 +3,8 @@
 // Cinemeta IMDb + Wikidata SPARQL FR + Wikipédia France Batch Extracts + Embedded Trailers
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js';
-import { getMetahubPosterUrl } from './posterService.js';
+import { MOVIES } from '../data/movies.js?v=7';
+import { getMetahubPosterUrl } from './posterService.js?v=7';
 
 const CINEMETA_BASE = 'https://v3-cinemeta.strem.io';
 const WIKIDATA_SPARQL = 'https://query.wikidata.org/sparql';
@@ -12,19 +12,19 @@ const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
 const FR_WIKI_API = 'https://fr.wikipedia.org/w/api.php';
 
 export const INFINITE_CATEGORIES = [
-  { id: 'popular', label: '🔥 Populaires', mode: 'top', genre: '' },
-  { id: 'top-rated', label: '⭐ Top IMDb', mode: 'imdbRating', genre: '' },
-  { id: 'comedie', label: '😂 Comédie', mode: 'top', genre: 'Comedy' },
-  { id: 'romance', label: '💕 Romance', mode: 'top', genre: 'Romance' },
-  { id: 'feelgood', label: '🛋️ Feel-Good', mode: 'top', genre: 'Family' },
-  { id: 'thriller', label: '🧩 Thriller & Enquête', mode: 'top', genre: 'Mystery' },
-  { id: 'action', label: '💥 Action & Aventure', mode: 'top', genre: 'Action' },
-  { id: 'scifi', label: '🌌 SF & Fantastique', mode: 'top', genre: 'Sci-Fi' },
-  { id: 'frisson', label: '👻 Horreur & Frisson', mode: 'top', genre: 'Horror' },
-  { id: 'animation', label: '✨ Animation', mode: 'top', genre: 'Animation' },
-  { id: 'drame', label: '🥺 Drame & Émotion', mode: 'top', genre: 'Drama' },
-  { id: 'biopic', label: '🌍 Histoire Vraie', mode: 'top', genre: 'Biography' },
-  { id: 'curated', label: '💎 Sélection CinéDuo (102)', mode: 'local', genre: '' }
+  { id: 'popular', label: 'Populaires', mode: 'top', genre: '' },
+  { id: 'top-rated', label: 'Top IMDb', mode: 'imdbRating', genre: '' },
+  { id: 'comedie', label: 'Comédie', mode: 'top', genre: 'Comedy' },
+  { id: 'romance', label: 'Romance', mode: 'top', genre: 'Romance' },
+  { id: 'feelgood', label: 'Feel-Good', mode: 'top', genre: 'Family' },
+  { id: 'thriller', label: 'Thriller & Enquête', mode: 'top', genre: 'Mystery' },
+  { id: 'action', label: 'Action & Aventure', mode: 'top', genre: 'Action' },
+  { id: 'scifi', label: 'SF & Fantastique', mode: 'top', genre: 'Sci-Fi' },
+  { id: 'frisson', label: 'Horreur & Frisson', mode: 'top', genre: 'Horror' },
+  { id: 'animation', label: 'Animation', mode: 'top', genre: 'Animation' },
+  { id: 'drame', label: 'Drame & Émotion', mode: 'top', genre: 'Drama' },
+  { id: 'biopic', label: 'Histoire Vraie', mode: 'top', genre: 'Biography' },
+  { id: 'curated', label: 'Sélection CinéDuo (102)', mode: 'local', genre: '' }
 ];
 
 const CAT_TO_CINEMETA_GENRES = {
