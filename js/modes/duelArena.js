@@ -2,12 +2,12 @@
 // CinéDuo — Mode "Le Duel" (Face-à-face 8 films · Respect strict des Filtres)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=10';
-import { getBackdropUrl } from '../services/posterService.js?v=10';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
-import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
+import { getBackdropUrl } from '../services/posterService.js?v=11';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 function shuffle(arr) {
   const copy = [...arr];

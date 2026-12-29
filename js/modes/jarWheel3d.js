@@ -2,11 +2,11 @@
 // CinéDuo — Vue "Le Bocal" (Watchlist vide par défaut + Retrait facile + Roue 3D + Veto)
 // ============================================================================
 
-import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=10';
-import { getInitialPosterUrl } from '../services/posterService.js?v=10';
-import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=10';
-import { pickOneWithRandomness } from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+import { JAR_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
+import { getInitialPosterUrl } from '../services/posterService.js?v=11';
+import { searchUniversalMovies } from '../services/infiniteCatalog.js?v=11';
+import { pickOneWithRandomness } from '../services/recommendationEngine.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 export function renderJarsView(container, ctx) {
   const { store, celebrateMovie, showToast } = ctx;

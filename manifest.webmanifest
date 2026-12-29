@@ -1,0 +1,53 @@
+{
+  "name": "CinéDuo — Cassandre & Nicolas",
+  "short_name": "CinéDuo",
+  "description": "Choisissez votre film du soir à deux : Zapping Bandes-Annonces, Film Mystère, Match Duo en direct, Le Duel, Sur-Mesure et Carnet Ciné.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0e0b0a",
+  "theme_color": "#0e0b0a",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Zapping Bandes-Annonces",
+      "short_name": "Zapping",
+      "url": "./?route=zapping",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Film Mystère",
+      "short_name": "Mystère",
+      "url": "./?route=mystery",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Match Duo en direct",
+      "short_name": "Match Duo",
+      "url": "./?route=swipe",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

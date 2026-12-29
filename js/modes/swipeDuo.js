@@ -2,13 +2,13 @@
 // CinéDuo — Mode "Match Duo" (1 Téléphone + 2 Téléphones En Direct Simultané)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=10';
-import { getInitialPosterUrl } from '../services/posterService.js?v=10';
-import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
-import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=10';
-import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
+import { getInitialPosterUrl } from '../services/posterService.js?v=11';
+import { fetchMovieById, getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { buildTasteProfile, selectDeckWithRandomness } from '../services/recommendationEngine.js?v=11';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 function utf8ToBase64Url(str) {
   const bytes = new TextEncoder().encode(str);

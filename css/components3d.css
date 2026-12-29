@@ -490,6 +490,69 @@
 .bento-card:hover .bento-zap-side--l { transform: translateX(0px) rotateY(10deg) rotateZ(-11deg) translateZ(-6px); opacity: 0.94; }
 .bento-card:hover .bento-zap-side--r { transform: translateX(0px) rotateY(-10deg) rotateZ(11deg) translateZ(-6px); opacity: 0.94; }
 
+/* Bento Film Mystère 3D Stage (strictly no overflow/backdrop/opacity on preserve-3d node) */
+.bento-mystery-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 140px;
+  height: 100px;
+  transform-style: preserve-3d;
+}
+.bento-mystery-card {
+  position: absolute;
+  width: 52px;
+  height: 76px;
+  border-radius: 9px;
+  background: linear-gradient(155deg, rgba(243, 179, 122, 0.24), rgba(20, 14, 12, 0.92));
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.42s var(--ease-spring);
+}
+.bento-mystery-card--l { transform: translateX(-28px) rotateZ(-13deg) translateZ(-12px); }
+.bento-mystery-card--r { transform: translateX(28px) rotateZ(13deg) translateZ(-12px); }
+.bento-mystery-envelope {
+  position: relative;
+  width: 72px;
+  height: 94px;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #2a1e18 0%, #140f0d 100%);
+  border: 1.5px solid var(--accent-soft-border);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transform: translateZ(18px);
+  transition: transform 0.42s var(--ease-spring);
+}
+.bento-mystery-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: var(--text-on-accent);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: transform 0.45s var(--ease-bounce);
+}
+.bento-mystery-tag {
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent-amber);
+}
+.bento-card:hover .bento-mystery-envelope { transform: translateZ(28px) translateY(-4px) scale(1.06); }
+.bento-card:hover .bento-mystery-seal { transform: rotateY(360deg) scale(1.1); }
+.bento-card:hover .bento-mystery-card--l { transform: translateX(-38px) rotateZ(-19deg) translateZ(-8px); }
+.bento-card:hover .bento-mystery-card--r { transform: translateX(38px) rotateZ(19deg) translateZ(-8px); }
+
 /* ---------- 3D Mood Flip Step Transition ---------- */
 .mood-stage-3d {
   perspective: 1400px;

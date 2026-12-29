@@ -2,7 +2,7 @@
 // CinéDuo — Reactive Persistent Store, 10 Themes, Global Randomness & Activity
 // ============================================================================
 
-import { MOVIES, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=10';
+import { MOVIES, formatDuration, getMinutesUntilTarget, matchMovieCategory } from '../data/movies.js?v=11';
 
 const STATE_KEY = 'cineduo_state_v1';
 const THEME_KEY = 'cineduo_theme';
@@ -80,8 +80,18 @@ const DEFAULT_STATS = {
   moodPicks: 0,
   jarSpins: 0,
   vetosUsed: 0,
-  trailersZapped: 0
+  trailersZapped: 0,
+  mysteriesSolved: 0,
+  ticketsShared: 0
 };
+
+function normalizeCustomEndTime(raw) {
+  const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return '23:15';
+  const hh = Math.max(0, Math.min(23, Number(m[1]) || 0));
+  const mm = Math.max(0, Math.min(59, Number(m[2]) || 0));
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
 
 function buildDefaultState() {
   const storage = safeStorage();
@@ -98,6 +108,7 @@ function buildDefaultState() {
       categories: [],
       platforms: [],
       maxEndMode: 'any',
+      customEndTime: '23:15',
       noHorror: true,
       feelGoodOnly: false,
       highRatedOnly: false,
@@ -106,6 +117,7 @@ function buildDefaultState() {
     jars: [],
     watched: [],
     vetoUsedDate: null,
+    unlockedAchievements: {},
     stats: { ...DEFAULT_STATS },
     activityLog: []
   };
@@ -129,10 +141,14 @@ export function createStore() {
             ...state.filters,
             ...(parsed.filters || {}),
             randomness: clampRandomness(parsed.filters?.randomness),
+            customEndTime: normalizeCustomEndTime(parsed.filters?.customEndTime),
             categories: Array.isArray(parsed.filters?.categories) ? parsed.filters.categories : []
           },
           jars: Array.isArray(parsed.jars) ? parsed.jars : [],
           watched: Array.isArray(parsed.watched) ? parsed.watched : [],
+          unlockedAchievements: parsed.unlockedAchievements && typeof parsed.unlockedAchievements === 'object'
+            ? { ...parsed.unlockedAchievements }
+            : {},
           stats: { ...DEFAULT_STATS, ...(parsed.stats || {}) },
           activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog.slice(0, 80) : []
         };
@@ -266,6 +282,9 @@ export function createStore() {
       if ('randomness' in partial) {
         nextFilters.randomness = clampRandomness(Number(partial.randomness));
       }
+      if ('customEndTime' in partial) {
+        nextFilters.customEndTime = normalizeCustomEndTime(partial.customEndTime);
+      }
       state = {
         ...state,
         filters: nextFilters
@@ -307,6 +326,7 @@ export function createStore() {
           categories: [],
           platforms: [],
           maxEndMode: 'any',
+          customEndTime: '23:15',
           noHorror: true,
           feelGoodOnly: false,
           highRatedOnly: false,
@@ -415,18 +435,33 @@ export function createStore() {
       return state.watched.some((w) => w.movieId === movieId || w.movieData?.imdbId === movieId);
     },
 
-    markWatched(movie, stars = 5) {
+    getWatchedEntry(movieId) {
+      if (!movieId) return null;
+      return state.watched.find((w) => w.movieId === movieId || w.movieData?.imdbId === movieId) || null;
+    },
+
+    markWatched(movie, stars = 5, extra = {}) {
       if (!movie || !movie.id) return;
       const isBuiltin = MOVIES.some((m) => m.id === movie.id);
+      const prev = state.watched.find((w) => w.movieId === movie.id) || null;
       const others = state.watched.filter((w) => w.movieId !== movie.id);
+      const clampedBase = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
+      const herStars = Math.max(1, Math.min(5, Math.round(Number(extra.herStars ?? prev?.herStars ?? clampedBase) || 5)));
+      const hisStars = Math.max(1, Math.min(5, Math.round(Number(extra.hisStars ?? prev?.hisStars ?? clampedBase) || 5)));
+      const avgStars = Math.max(1, Math.min(5, Math.round((herStars + hisStars) / 2)));
+      const memoryNote = String(extra.memoryNote ?? prev?.memoryNote ?? '').trim().slice(0, 140);
+
       state = {
         ...state,
         watched: [
           {
             movieId: movie.id,
             title: movie.title,
-            watchedAt: Date.now(),
-            stars,
+            watchedAt: prev?.watchedAt || Date.now(),
+            stars: avgStars,
+            herStars,
+            hisStars,
+            memoryNote,
             movieData: isBuiltin ? null : movie
           },
           ...others
@@ -435,16 +470,46 @@ export function createStore() {
       pushActivityInternal({
         type: 'watched',
         title: `« ${movie.title} » enregistré dans le Carnet Ciné`,
-        detail: `${'★'.repeat(stars)} · Vu ensemble`,
+        detail: `${'★'.repeat(avgStars)} · Vu ensemble`,
         movie
       });
       notify();
     },
 
     setWatchedStars(movieId, stars) {
+      const clamped = Math.max(1, Math.min(5, Math.round(Number(stars) || 5)));
       state = {
         ...state,
-        watched: state.watched.map((w) => (w.movieId === movieId ? { ...w, stars } : w))
+        watched: state.watched.map((w) => (
+          w.movieId === movieId
+            ? { ...w, stars: clamped, herStars: clamped, hisStars: clamped }
+            : w
+        ))
+      };
+      notify();
+    },
+
+    updateWatchedDetails(movieId, patch = {}) {
+      if (!movieId) return;
+      const existing = state.watched.find((w) => w.movieId === movieId || w.movieData?.imdbId === movieId);
+      if (!existing) {
+        if (patch.markIfMissing && patch.movie) {
+          this.markWatched(patch.movie, patch.stars || 5, patch);
+        }
+        return;
+      }
+      const nextHer = Math.max(1, Math.min(5, Math.round(Number(patch.herStars ?? existing.herStars ?? existing.stars ?? 5) || 5)));
+      const nextHis = Math.max(1, Math.min(5, Math.round(Number(patch.hisStars ?? existing.hisStars ?? existing.stars ?? 5) || 5)));
+      const nextAvg = Math.max(1, Math.min(5, Math.round((nextHer + nextHis) / 2)));
+      const nextNote = String(patch.memoryNote ?? existing.memoryNote ?? '').trim().slice(0, 140);
+
+      state = {
+        ...state,
+        watched: state.watched.map((w) => (
+          w === existing
+            ? { ...w, herStars: nextHer, hisStars: nextHis, stars: nextAvg, memoryNote: nextNote }
+            : w
+        ))
       };
       notify();
     },
@@ -462,13 +527,49 @@ export function createStore() {
     },
 
     consumeVeto(now = new Date()) {
-      state = { ...state, vetoUsedDate: getTodayIso(now) };
+      state = {
+        ...state,
+        vetoUsedDate: getTodayIso(now),
+        stats: {
+          ...DEFAULT_STATS,
+          ...state.stats,
+          vetosUsed: (Number(state.stats?.vetosUsed) || 0) + 1
+        }
+      };
       notify();
     },
 
     resetVeto() {
       state = { ...state, vetoUsedDate: null };
       notify();
+    },
+
+    recordUnlockedAchievements(entries = [], silent = false) {
+      if (!Array.isArray(entries) || entries.length === 0) return false;
+      const existing = state.unlockedAchievements || {};
+      const fresh = entries.filter((e) => e && e.id && !existing[e.id]);
+      if (fresh.length === 0) return false;
+
+      const now = Date.now();
+      const nextMap = { ...existing };
+      fresh.forEach((e) => {
+        nextMap[e.id] = now;
+      });
+      state = {
+        ...state,
+        unlockedAchievements: nextMap
+      };
+      if (!silent) {
+        fresh.forEach((e) => {
+          pushActivityInternal({
+            type: 'achievement',
+            title: `Succès débloqué : ${e.title}`,
+            detail: 'Nouveau trophée cinéma à deux'
+          });
+        });
+      }
+      notify();
+      return true;
     },
 
     getAllKnownMovies,
@@ -506,6 +607,17 @@ export function getFilteredMovies(allMovies, state, now = new Date(), options = 
       note = "Minuit approche — on sélectionne automatiquement des films courts (< 1h45) pour finir vite.";
     } else {
       maxDuration = remaining;
+    }
+  } else if (f.maxEndMode === 'custom') {
+    const [hh, mm] = normalizeCustomEndTime(f.customEndTime).split(':').map((n) => Number(n) || 0);
+    const labelTime = `${String(hh).padStart(2, '0')}h${String(mm).padStart(2, '0')}`;
+    const remaining = getMinutesUntilTarget(hh, mm, now);
+    if (remaining < 70) {
+      maxDuration = 100;
+      note = `L'heure choisie (${labelTime}) est très proche — on privilégie les films courts (≤ 1h40).`;
+    } else {
+      maxDuration = remaining;
+      note = `⏱️ Pile à l'heure : durée max ${formatDuration(remaining)} pour finir avant ${labelTime}.`;
     }
   }
 

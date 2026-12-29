@@ -4,27 +4,57 @@
 // Connecté aux Filtres du haut, au Carnet Ciné & à la Jauge d'Aléatoire (0–100%)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=10';
+import { MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=11';
 import {
   getInitialPosterUrl,
   getBackdropUrl,
   getYouTubeTrailerUrl,
   resolveTrailerMedia
-} from '../services/posterService.js?v=10';
+} from '../services/posterService.js?v=11';
 import {
   getAllInfiniteMovies,
+  getMovieByAnyId,
+  fetchMovieById,
   enrichMovieFullDetails,
   loadFreshInfinitePool
-} from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
+} from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
 import {
   buildTasteProfile,
   selectDeckWithRandomness,
   scoreMovieAffinity
-} from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderHeartIconSVG } from '../engine/tilt3d.js?v=10';
+} from '../services/recommendationEngine.js?v=11';
+import { createLiveDuoRoom, generateRoomCode, normalizeRoomCode } from '../services/liveDuoSync.js?v=11';
+import { escapeHtml, renderHeartIconSVG } from '../engine/tilt3d.js?v=11';
 
 const KEN_BURNS_DURATION_MS = 9000;
+
+const TWO_PHONES_MINI_SVG = `
+<svg class="zap-duo-icon" viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <g transform="translate(8 12) rotate(-18)">
+    <rect x="-4.5" y="-8.5" width="9" height="17" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.12"/>
+    <line x1="-1.5" y1="5.5" x2="1.5" y2="5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(20 12) rotate(18)">
+    <rect x="-4.5" y="-8.5" width="9" height="17" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity="0.12"/>
+    <line x1="-1.5" y1="5.5" x2="1.5" y2="5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+</svg>
+`;
+
+async function generateZapQrSvg(url) {
+  try {
+    const mod = await import('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm');
+    const qrcode = mod.default || mod;
+    if (typeof qrcode !== 'function') return '';
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    return qr.createSvgTag({ scalable: true, margin: 0 });
+  } catch {
+    return '';
+  }
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,9 +112,12 @@ export function renderZappingView(container, ctx) {
     celebrateMovie,
     showToast,
     openFilters,
-    registerTransientMovies
+    registerTransientMovies,
+    incomingZapRoomCode,
+    clearIncomingZapRoomCode
   } = ctx;
 
+  const { herName, hisName } = state.couple;
   const randomness = typeof state.filters.randomness === 'number'
     ? state.filters.randomness
     : DEFAULT_RANDOMNESS;
@@ -106,6 +139,26 @@ export function renderZappingView(container, ctx) {
   let lastWheelTs = 0;
   let tapTimer = null;
   let lastTapTs = 0;
+
+  // 2-Phone Live Zapping Duo Room State (same code principle as Match Duo)
+  let liveRoom = null;
+  const duo = {
+    panelOpen: false,
+    active: false,
+    role: 'host',
+    roomCode: '',
+    qrSvg: '',
+    myName: herName,
+    partnerName: hisName,
+    partnerJoined: false,
+    partnerIndex: 0,
+    partnerVotes: {},
+    myVotes: {},
+    matches: [],
+    announcedMatches: new Set(),
+    liveMatchBanner: null,
+    waitingDeck: false
+  };
 
   let activeVideo = null;
   let activeIframe = null;
@@ -131,6 +184,390 @@ export function renderZappingView(container, ctx) {
   }
 
   initFeed(null);
+
+  function getZapShareUrl(code) {
+    return `${window.location.origin}${window.location.pathname}#zaproom=${encodeURIComponent(code)}`;
+  }
+
+  function teardownZapDuoRoom() {
+    if (liveRoom) {
+      liveRoom.destroy();
+      liveRoom = null;
+    }
+    duo.active = false;
+    duo.roomCode = '';
+    duo.qrSvg = '';
+    duo.partnerJoined = false;
+    duo.partnerIndex = 0;
+    duo.partnerVotes = {};
+    duo.myVotes = {};
+    duo.matches = [];
+    duo.announcedMatches.clear();
+    duo.liveMatchBanner = null;
+    duo.waitingDeck = false;
+  }
+
+  function syncDuoTopButtonAndBar() {
+    const btn = container.querySelector('#zap-duo-btn');
+    if (btn) {
+      btn.classList.toggle('is-active', duo.active);
+      btn.innerHTML = duo.active
+        ? `<span class="live-pulse-dot" aria-hidden="true"></span>${TWO_PHONES_MINI_SVG}<span class="zap-duo-code-chip">${escapeHtml(duo.roomCode)}</span>`
+        : `${TWO_PHONES_MINI_SVG}<span class="hide-sm">Duo</span>`;
+    }
+
+    const bar = container.querySelector('#zap-partner-bar');
+    if (bar) {
+      if (!duo.active) {
+        bar.hidden = true;
+        bar.innerHTML = '';
+      } else {
+        const partnerLikes = Object.values(duo.partnerVotes || {}).filter((v) => v > 0).length;
+        bar.hidden = false;
+        bar.innerHTML = `
+          <span class="zap-partner-pill">
+            <span class="live-pulse-dot" aria-hidden="true"></span>
+            ${duo.partnerJoined
+              ? `${escapeHtml(duo.partnerName)} · Reel #${duo.partnerIndex + 1} · ${partnerLikes} ♥`
+              : `Salon <strong>${escapeHtml(duo.roomCode)}</strong> · En attente de ${escapeHtml(duo.partnerName)}…`}
+          </span>
+          <div style="display:flex;align-items:center;gap:6px">
+            ${duo.matches.length > 0 ? `<span class="zap-badge zap-badge--affinity">💕 ${duo.matches.length} Match${duo.matches.length > 1 ? 's' : ''}</span>` : ''}
+            <button type="button" id="zap-partner-open-panel" class="btn btn-ghost btn-sm" style="min-height:28px;padding:0 9px;font-size:0.74rem">Code ${escapeHtml(duo.roomCode)}</button>
+          </div>
+        `;
+        bar.querySelector('#zap-partner-open-panel')?.addEventListener('click', () => {
+          duo.panelOpen = true;
+          pauseActiveMedia(true);
+          renderDuoPanel();
+        });
+      }
+    }
+
+    renderLiveMatchSlot();
+  }
+
+  function renderLiveMatchSlot() {
+    const slot = container.querySelector('#zap-live-match-slot');
+    if (!slot) return;
+    if (!duo.liveMatchBanner) {
+      slot.hidden = true;
+      slot.innerHTML = '';
+      return;
+    }
+    const m = duo.liveMatchBanner;
+    slot.hidden = false;
+    slot.innerHTML = `
+      <div class="duo-live-match-toast zap-live-match-banner">
+        <img src="${escapeHtml(getInitialPosterUrl(m))}" data-poster-id="${escapeHtml(m.id)}" alt="" />
+        <div class="duo-live-match-toast__info">
+          <span class="duo-live-match-toast__tag">💕 MATCH ZAPPING EN DIRECT !</span>
+          <span class="duo-live-match-toast__title">${escapeHtml(m.title)}</span>
+        </div>
+        <button type="button" id="zap-match-launch-btn" class="btn btn-primary btn-sm">🎬 Lancer !</button>
+        <button type="button" id="zap-match-dismiss-btn" class="btn btn-ghost btn-sm" aria-label="Continuer à zapper">✕</button>
+      </div>
+    `;
+    slot.querySelector('#zap-match-launch-btn')?.addEventListener('click', () => {
+      pauseActiveMedia(true);
+      if (isFullscreen) setFullscreen(false);
+      liveRoom?.publishState({ chosenMovieId: m.id, index: currentIndex, votes: duo.myVotes });
+      celebrateMovie(m, `Match Zapping en direct entre ${duo.myName} & ${duo.partnerName} !`);
+    });
+    slot.querySelector('#zap-match-dismiss-btn')?.addEventListener('click', () => {
+      duo.liveMatchBanner = null;
+      renderLiveMatchSlot();
+    });
+  }
+
+  function checkZapDuoMatches() {
+    if (!duo.active) return;
+    for (const movie of feed) {
+      if (duo.announcedMatches.has(movie.id)) continue;
+      if ((duo.myVotes[movie.id] || 0) > 0 && (duo.partnerVotes[movie.id] || 0) > 0) {
+        duo.announcedMatches.add(movie.id);
+        duo.matches.unshift(movie);
+        duo.liveMatchBanner = movie;
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          try { navigator.vibrate([35, 45, 50]); } catch { /* noop */ }
+        }
+        store.incrementStat('matchesFound', 1);
+        store.logActivity({
+          type: 'match',
+          title: `Match Zapping en direct : « ${movie.title} »`,
+          detail: `${duo.myName} & ${duo.partnerName}`,
+          movie
+        });
+        showToast(`💕 Match Zapping sur « ${movie.title} » !`);
+        syncDuoTopButtonAndBar();
+        if (duo.panelOpen) renderDuoPanel();
+        break;
+      }
+    }
+  }
+
+  function publishZapDuoVote(movie, liked) {
+    if (!duo.active || !liveRoom || !movie) return;
+    duo.myVotes[movie.id] = liked ? 1 : 0;
+    liveRoom.publishState({
+      index: currentIndex,
+      votes: duo.myVotes,
+      deckIds: duo.role === 'host' ? feed.slice(0, 25).map((m) => m.id) : undefined
+    });
+    checkZapDuoMatches();
+  }
+
+  async function hydrateGuestZapDeck(deckIds) {
+    if (!Array.isArray(deckIds) || deckIds.length === 0) return;
+    const resolved = await Promise.all(
+      deckIds.map(async (id) => store.findMovieById(id) || getMovieByAnyId(id) || await fetchMovieById(id))
+    );
+    if (unmounted) return;
+    const valid = resolved.filter(Boolean);
+    if (valid.length >= 2) {
+      feed = valid;
+      seenIds = new Set(valid.map((m) => m.id));
+      currentIndex = 0;
+      registerTransientMovies(valid);
+      duo.waitingDeck = false;
+      duo.panelOpen = false;
+      renderDuoPanel();
+      renderSlideContent(null);
+      showToast(`Connecté au Zapping de ${duo.partnerName} (${valid.length} bandes-annonces) !`);
+    }
+  }
+
+  function connectZapDuoRoom(role, rawCode) {
+    const cleanCode = normalizeRoomCode(rawCode) || generateRoomCode(4);
+    teardownZapDuoRoom();
+
+    duo.active = true;
+    duo.role = role;
+    duo.roomCode = cleanCode;
+    duo.myName = role === 'host' ? herName : hisName;
+    duo.partnerName = role === 'host' ? hisName : herName;
+    duo.waitingDeck = role === 'guest';
+
+    // Seed myVotes with any already-in-jar movies from current feed
+    feed.forEach((m) => {
+      if (store.isInJar(m.id)) duo.myVotes[m.id] = 1;
+    });
+
+    const initialDeckIds = role === 'host' ? feed.slice(0, 25).map((m) => m.id) : [];
+
+    liveRoom = createLiveDuoRoom({
+      roomCode: `ZP${cleanCode}`,
+      role,
+      playerName: duo.myName,
+      initialDeckIds,
+      onPartnerUpdate: (pState) => {
+        if (unmounted || !pState) return;
+        const firstJoin = !duo.partnerJoined;
+        duo.partnerJoined = true;
+        if (pState.playerName) duo.partnerName = pState.playerName;
+        duo.partnerIndex = Number(pState.index) || 0;
+        duo.partnerVotes = pState.votes || {};
+
+        if (firstJoin) {
+          showToast(`🟢 ${duo.partnerName} a rejoint le Zapping Duo !`);
+        }
+
+        if (pState.chosenMovieId) {
+          const chosen = feed.find((m) => m.id === pState.chosenMovieId) || store.findMovieById(pState.chosenMovieId);
+          if (chosen) {
+            pauseActiveMedia(true);
+            if (isFullscreen) setFullscreen(false);
+            celebrateMovie(chosen, `Choisi en direct par ${duo.myName} & ${duo.partnerName} !`);
+          }
+        }
+
+        if (duo.role === 'guest' && duo.waitingDeck && Array.isArray(pState.deckIds) && pState.deckIds.length >= 2) {
+          hydrateGuestZapDeck(pState.deckIds);
+          return;
+        }
+
+        checkZapDuoMatches();
+        syncDuoTopButtonAndBar();
+        if (duo.panelOpen) renderDuoPanel();
+      },
+      onConnectionChange: () => {
+        if (!unmounted) syncDuoTopButtonAndBar();
+      }
+    });
+
+    if (role === 'host') {
+      generateZapQrSvg(getZapShareUrl(cleanCode)).then((svg) => {
+        if (unmounted || duo.roomCode !== cleanCode) return;
+        duo.qrSvg = svg;
+        if (duo.panelOpen) renderDuoPanel();
+      });
+    }
+
+    syncDuoTopButtonAndBar();
+    renderDuoPanel();
+  }
+
+  function renderDuoPanel() {
+    const panel = container.querySelector('#zap-duo-panel');
+    if (!panel) return;
+    panel.hidden = !duo.panelOpen;
+    if (!duo.panelOpen) {
+      panel.innerHTML = '';
+      return;
+    }
+
+    const shareUrl = duo.roomCode ? getZapShareUrl(duo.roomCode) : '';
+
+    panel.innerHTML = `
+      <div class="zap-duo-dialog" role="dialog" aria-label="Zapping à 2 téléphones">
+        <div class="zap-duo-dialog__head">
+          <div style="display:flex;align-items:center;gap:8px">
+            ${TWO_PHONES_MINI_SVG}
+            <strong>Zapping à 2 téléphones</strong>
+          </div>
+          <button type="button" id="zap-duo-close" class="btn btn-ghost btn-sm" aria-label="Fermer">✕</button>
+        </div>
+
+        ${!duo.active ? `
+          <p class="lead-copy" style="font-size:0.84rem">
+            Zappez les mêmes bandes-annonces en direct chacun sur son téléphone. Un ♥ en commun déclenche immédiatement un <strong>Match</strong> !
+          </p>
+
+          <button type="button" id="zap-duo-create" class="btn btn-primary" style="width:100%">
+            Créer un salon &amp; obtenir un code
+          </button>
+
+          <div class="zap-duo-divider"><span>ou rejoindre avec le code de l’autre</span></div>
+
+          <form id="zap-duo-join-form" class="duo-join-form" style="max-width:none;width:100%">
+            <input id="zap-duo-code-input" class="duo-code-input" type="text" maxlength="6" placeholder="CODE (ex. K7M4)" autocomplete="off" />
+            <button type="submit" class="btn btn-secondary">Rejoindre</button>
+          </form>
+        ` : `
+          <div class="zap-duo-active-body">
+            <div class="duo-room-code-box" style="width:100%">
+              <span class="duo-room-code-label">Code du salon Zapping</span>
+              <span class="duo-room-code">${escapeHtml(duo.roomCode)}</span>
+            </div>
+
+            ${duo.role === 'host' && duo.qrSvg ? `
+              <div class="duo-qr-box" style="width:132px;height:132px">${duo.qrSvg}</div>
+            ` : ''}
+
+            <div class="chip-row" style="justify-content:center">
+              <button type="button" class="filter-chip ${duo.myName === herName ? 'is-active' : ''}" data-zap-who="${escapeHtml(herName)}">Je suis ${escapeHtml(herName)}</button>
+              <button type="button" class="filter-chip ${duo.myName === hisName ? 'is-active' : ''}" data-zap-who="${escapeHtml(hisName)}">Je suis ${escapeHtml(hisName)}</button>
+            </div>
+
+            <p style="margin:0;font-size:0.82rem;color:var(--text-secondary);text-align:center">
+              ${duo.partnerJoined
+                ? `🟢 Connecté avec <strong>${escapeHtml(duo.partnerName)}</strong> (Reel #${duo.partnerIndex + 1}). Vous pouvez reprendre le Zapping !`
+                : `Donnez le code <strong>${escapeHtml(duo.roomCode)}</strong> à ${escapeHtml(duo.partnerName)} ou partagez le lien direct.`}
+            </p>
+
+            ${shareUrl ? `
+              <div class="share-link-box">
+                <input type="text" readonly value="${escapeHtml(shareUrl)}" id="zap-duo-share-url" />
+                <button type="button" id="zap-duo-copy-btn" class="btn btn-secondary btn-sm">Copier</button>
+              </div>
+            ` : ''}
+
+            ${duo.matches.length > 0 ? `
+              <div class="zap-duo-matches-list">
+                <span class="filter-group__label" style="margin:0">💕 Vos Matchs de cette session (${duo.matches.length})</span>
+                ${duo.matches.map((m) => `
+                  <div class="zap-duo-match-row">
+                    <span>${escapeHtml(m.title)}</span>
+                    <button type="button" class="btn btn-primary btn-sm" data-zap-pick-match="${escapeHtml(m.id)}">Choisir</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div style="display:flex;gap:8px;width:100%">
+              <button type="button" id="zap-duo-resume" class="btn btn-primary" style="flex:1">Reprendre le Zapping</button>
+              <button type="button" id="zap-duo-leave" class="btn btn-ghost">Quitter</button>
+            </div>
+          </div>
+        `}
+      </div>
+    `;
+
+    panel.querySelector('#zap-duo-close')?.addEventListener('click', () => {
+      duo.panelOpen = false;
+      renderDuoPanel();
+    });
+
+    panel.querySelector('#zap-duo-create')?.addEventListener('click', () => {
+      connectZapDuoRoom('host', generateRoomCode(4));
+      showToast(`Salon Zapping ${duo.roomCode} créé !`);
+    });
+
+    panel.querySelector('#zap-duo-join-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = panel.querySelector('#zap-duo-code-input')?.value || '';
+      const code = normalizeRoomCode(raw);
+      if (code.length < 4) {
+        showToast('Entrez le code à 4 lettres affiché sur l’autre téléphone.');
+        return;
+      }
+      connectZapDuoRoom('guest', code);
+      showToast(`Connexion au salon Zapping ${code}…`);
+    });
+
+    panel.querySelectorAll('[data-zap-who]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        duo.myName = btn.dataset.zapWho;
+        duo.partnerName = duo.myName === herName ? hisName : herName;
+        liveRoom?.publishState({ playerName: duo.myName });
+        syncDuoTopButtonAndBar();
+        renderDuoPanel();
+      });
+    });
+
+    panel.querySelector('#zap-duo-copy-btn')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Lien du salon Zapping copié !');
+      } catch {
+        const inp = panel.querySelector('#zap-duo-share-url');
+        inp?.select();
+        showToast('Sélectionnez et copiez le lien ci-dessus.');
+      }
+    });
+
+    panel.querySelector('#zap-duo-resume')?.addEventListener('click', () => {
+      duo.panelOpen = false;
+      renderDuoPanel();
+      resumeActiveMedia(true);
+    });
+
+    panel.querySelector('#zap-duo-leave')?.addEventListener('click', () => {
+      teardownZapDuoRoom();
+      duo.panelOpen = false;
+      syncDuoTopButtonAndBar();
+      renderDuoPanel();
+      showToast('Salon Zapping à 2 fermé.');
+    });
+
+    panel.querySelectorAll('[data-zap-pick-match]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = duo.matches.find((x) => x.id === btn.dataset.zapPickMatch);
+        if (!m) return;
+        duo.panelOpen = false;
+        renderDuoPanel();
+        liveRoom?.publishState({ chosenMovieId: m.id, index: currentIndex, votes: duo.myVotes });
+        celebrateMovie(m, `Match Zapping choisi par ${duo.myName} & ${duo.partnerName} !`);
+      });
+    });
+
+    panel.onclick = (e) => {
+      if (e.target === panel) {
+        duo.panelOpen = false;
+        renderDuoPanel();
+      }
+    };
+  }
 
   function destroyActiveMedia() {
     if (kenBurnsRaf) {
@@ -531,6 +968,7 @@ export function renderZappingView(container, ctx) {
           store.addToJar(movie, 'must');
           showToast(`« ${movie.title} » ajouté au Bocal ♥`);
         }
+        publishZapDuoVote(movie, true);
         syncJarUI(movie);
         triggerHeartBurst();
         return;
@@ -616,6 +1054,10 @@ export function renderZappingView(container, ctx) {
     if (!countedIds.has(movie.id)) {
       countedIds.add(movie.id);
       store.incrementStat('trailersZapped', 1);
+    }
+
+    if (duo.active && liveRoom) {
+      liveRoom.publishState({ index: currentIndex, votes: duo.myVotes });
     }
 
     const profile = getProfile();
@@ -774,11 +1216,18 @@ export function renderZappingView(container, ctx) {
             <button type="button" id="zap-shuffle-btn" class="btn btn-ghost btn-sm" title="Nouvelle playlist de bandes-annonces">
               🔀 Mélanger
             </button>
+            <button type="button" id="zap-duo-btn" class="btn btn-secondary btn-sm zap-duo-btn" title="Zapping à 2 téléphones (avec code)">
+              ${TWO_PHONES_MINI_SVG}<span class="hide-sm">Duo</span>
+            </button>
             <button type="button" id="zap-fullscreen-btn" class="btn btn-primary btn-sm">
               ${isFullscreen ? '✕ Réduire' : '⛶ Plein écran'}
             </button>
           </div>
         </div>
+
+        <div id="zap-partner-bar" class="zap-partner-bar" hidden></div>
+        <div id="zap-live-match-slot" hidden></div>
+        <div id="zap-duo-panel" class="zap-duo-panel" hidden></div>
 
         <div class="zap-cat-strip" role="tablist" aria-label="Ambiance rapide du Zapping">
           <button type="button" class="zap-cat-pill ${quickCat === null ? 'is-active' : ''}" data-zap-cat="ALL">✨ Pour nous</button>
@@ -874,8 +1323,17 @@ export function renderZappingView(container, ctx) {
 
     container.querySelector('#zap-shuffle-btn')?.addEventListener('click', () => {
       initFeed(quickCat);
+      if (duo.active && duo.role === 'host' && liveRoom) {
+        liveRoom.publishState({ deckIds: feed.slice(0, 25).map((m) => m.id), index: 0 });
+      }
       renderSlideContent('next');
       showToast('Nouvelle salve de bandes-annonces chargée.');
+    });
+
+    container.querySelector('#zap-duo-btn')?.addEventListener('click', () => {
+      duo.panelOpen = !duo.panelOpen;
+      if (duo.panelOpen) pauseActiveMedia(true);
+      renderDuoPanel();
     });
 
     container.querySelector('#zap-fullscreen-btn')?.addEventListener('click', () => {
@@ -920,9 +1378,11 @@ export function renderZappingView(container, ctx) {
       if (!movie) return;
       if (store.isInJar(movie.id)) {
         store.removeFromJar(movie.id);
+        publishZapDuoVote(movie, false);
         showToast(`« ${movie.title} » retiré du Bocal.`);
       } else {
         store.addToJar(movie, 'must');
+        publishZapDuoVote(movie, true);
         triggerHeartBurst();
         showToast(`« ${movie.title} » ajouté au Bocal ♥`);
       }
@@ -1125,8 +1585,20 @@ export function renderZappingView(container, ctx) {
 
   renderShell();
 
+  if (incomingZapRoomCode) {
+    const joinCode = normalizeRoomCode(incomingZapRoomCode);
+    if (clearIncomingZapRoomCode) clearIncomingZapRoomCode();
+    if (joinCode.length >= 4) {
+      duo.panelOpen = true;
+      connectZapDuoRoom('guest', joinCode);
+    }
+  } else {
+    syncDuoTopButtonAndBar();
+  }
+
   return () => {
     unmounted = true;
+    teardownZapDuoRoom();
     destroyActiveMedia();
     if (slideAnimTimer) clearTimeout(slideAnimTimer);
     if (modalObserver) modalObserver.disconnect();

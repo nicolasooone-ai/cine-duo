@@ -2,12 +2,12 @@
 // CinéDuo — Mode "Sur-Mesure" (Cartes Chaleureuses + Affiches Miniatures + Destin 3D)
 // ============================================================================
 
-import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=10';
-import { getInitialPosterUrl } from '../services/posterService.js?v=10';
-import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
-import { buildTasteProfile, scoreMovieAffinity } from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+import { MOVIES, MOOD_META, computeEndTime, formatDuration, matchMovieCategory } from '../data/movies.js?v=11';
+import { getInitialPosterUrl } from '../services/posterService.js?v=11';
+import { getAllInfiniteMovies, loadFreshInfinitePool } from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { buildTasteProfile, scoreMovieAffinity } from '../services/recommendationEngine.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 export const TONE_OPTIONS = [
   {
@@ -363,7 +363,8 @@ export function renderMoodView(container, ctx) {
               <span class="step-dot ${session.step === 1 ? 'is-active' : session.step > 1 ? 'is-done' : ''}"></span>
               <span class="step-dot ${session.step === 2 ? 'is-active' : ''}"></span>
             </div>
-            <div style="display:flex;gap:8px;align-items:center">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" data-route="mystery">🕵️ Film Mystère</button>
               <button type="button" id="mood-toggle-infinite" class="filter-chip ${session.useInfinite ? 'is-active' : ''}">
                 <span class="chip-dot"></span>Catalogue Infini
               </button>

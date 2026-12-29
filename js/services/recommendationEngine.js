@@ -2,7 +2,7 @@
 // CinéDuo — Moteur d'Affinité Carnet Ciné & Jauge d'Aléatoire Globale (0%–100%)
 // ============================================================================
 
-import { MOVIES, MOOD_META } from '../data/movies.js?v=10';
+import { MOVIES, MOOD_META } from '../data/movies.js?v=11';
 
 function clamp(min, max, val) {
   return Math.max(min, Math.min(max, val));

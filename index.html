@@ -4,8 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0e0b0a" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CinéDuo" />
+  <link rel="manifest" href="./manifest.webmanifest?v=11" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=11" />
   <title>CinéDuo — Soirée Cinéma · Cassandre &amp; Nicolas</title>
-  <meta name="description" content="Choisissez votre film du soir à deux : Zapping Bandes-Annonces façon Reels, recommandations Carnet Ciné, jauge d'aléatoire globale, Sur-Mesure, Le Duel, Match Duo en direct, Le Bocal et Catalogue Infini." />
+  <meta name="description" content="Choisissez votre film du soir à deux : Zapping Bandes-Annonces à 1 ou 2 téléphones, Film Mystère, Tickets Souvenirs, Succès de couple, heure de fin Pile à l'heure, Match Duo, Le Duel et Catalogue Infini." />
   <script>
     (function () {
       try {
@@ -40,9 +47,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/tokens.css?v=10" />
-  <link rel="stylesheet" href="./css/layout.css?v=10" />
-  <link rel="stylesheet" href="./css/components3d.css?v=10" />
+  <link rel="stylesheet" href="./css/tokens.css?v=11" />
+  <link rel="stylesheet" href="./css/layout.css?v=11" />
+  <link rel="stylesheet" href="./css/components3d.css?v=11" />
 </head>
 <body>
   <canvas id="stage-3d" aria-hidden="true"></canvas>
@@ -161,6 +168,20 @@
           <div class="filter-group">
             <div class="filter-group__label">Heure de fin &amp; durée</div>
             <div id="endtime-chips" class="chip-row"></div>
+            <div id="custom-endtime-bar" class="custom-endtime-bar" hidden>
+              <span class="custom-endtime-label">On éteint au plus tard à :</span>
+              <div class="custom-endtime-controls">
+                <button type="button" id="custom-endtime-minus" class="btn btn-ghost btn-sm" aria-label="Retirer 15 minutes">-15m</button>
+                <input type="time" id="custom-endtime-input" class="custom-endtime-input" step="300" value="23:15" aria-label="Heure exacte de coucher" />
+                <button type="button" id="custom-endtime-plus" class="btn btn-ghost btn-sm" aria-label="Ajouter 15 minutes">+15m</button>
+              </div>
+              <div class="chip-row">
+                <button type="button" class="filter-chip" data-endtime-preset="22:30">22h30</button>
+                <button type="button" class="filter-chip" data-endtime-preset="23:00">23h00</button>
+                <button type="button" class="filter-chip" data-endtime-preset="23:45">23h45</button>
+                <button type="button" class="filter-chip" data-endtime-preset="00:30">00h30</button>
+              </div>
+            </div>
             <p id="endtime-note" class="filter-note" hidden></p>
           </div>
 
@@ -258,8 +279,18 @@
     </div>
   </div>
 
+  <!-- Shareable Cinema Ticket Souvenir Modal -->
+  <div id="ticket-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
+    <div class="modal-shell modal-shell--ticket">
+      <button type="button" id="ticket-modal-close" class="modal-close" aria-label="Fermer le ticket souvenir">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="ticket-modal-body" class="ticket-modal-body"></div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=10"></script>
+  <script type="module" src="./js/app.js?v=11"></script>
 </body>
 </html>

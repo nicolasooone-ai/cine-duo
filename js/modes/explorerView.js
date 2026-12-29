@@ -2,18 +2,18 @@
 // CinéDuo — Vue Catalogue Infini (Tri "Pour nous" + 7 Tris + Carnet Ciné Express)
 // ============================================================================
 
-import { MOVIES } from '../data/movies.js?v=10';
-import { getInitialPosterUrl } from '../services/posterService.js?v=10';
+import { MOVIES } from '../data/movies.js?v=11';
+import { getInitialPosterUrl } from '../services/posterService.js?v=11';
 import {
   INFINITE_CATEGORIES,
   fetchInfinitePage,
   getAllInfiniteMovies,
   getInfiniteLoadedCount,
   searchUniversalMovies
-} from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
-import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+} from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
+import { buildTasteProfile, rankWithRandomness } from '../services/recommendationEngine.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 export const CATALOG_SORTS = [
   { id: 'for-us', label: '🎯 Pour nous' },
@@ -375,15 +375,28 @@ export function renderExplorerView(container, ctx) {
               ${watched.map((entry) => {
                 const m = store.findMovieById(entry.movieId);
                 const dateStr = new Date(entry.watchedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+                const herS = Number(entry.herStars ?? entry.stars ?? 5);
+                const hisS = Number(entry.hisStars ?? entry.stars ?? 5);
+                const hasDualNote = entry.herStars != null || entry.hisStars != null;
                 return `
                   <article class="podium-card-wrap">
                     <div class="podium-rank">
                       <span class="podium-rank-label">Vu le ${escapeHtml(dateStr)}</span>
-                      <button type="button" class="btn btn-ghost btn-sm" data-unwatch="${escapeHtml(entry.movieId)}">Retirer</button>
+                      <div style="display:flex;gap:6px">
+                        ${m ? `<button type="button" class="btn btn-secondary btn-sm" data-share-ticket="${escapeHtml(entry.movieId)}">🎟️ Partager</button>` : ''}
+                        <button type="button" class="btn btn-ghost btn-sm" data-unwatch="${escapeHtml(entry.movieId)}">Retirer</button>
+                      </div>
                     </div>
                     ${m ? renderPosterCardHTML(m, { inJar: store.isInJar(m.id), showEndTime: false }) : `<h3>${escapeHtml(entry.title)}</h3>`}
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px">
-                      <span style="font-size:0.82rem;color:var(--text-secondary)">Votre note :</span>
+                    ${hasDualNote ? `
+                      <div class="diary-dual-notes">
+                        <span>${escapeHtml(curState.couple.herName)} : <strong>${'★'.repeat(herS)}</strong></span>
+                        <span>${escapeHtml(curState.couple.hisName)} : <strong>${'★'.repeat(hisS)}</strong></span>
+                      </div>
+                    ` : ''}
+                    ${entry.memoryNote ? `<p class="diary-memory-quote">« ${escapeHtml(entry.memoryNote)} »</p>` : ''}
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px">
+                      <span style="font-size:0.82rem;color:var(--text-secondary)">Note globale :</span>
                       <div style="display:flex;gap:4px">
                         ${[1, 2, 3, 4, 5].map((s) => `
                           <button
@@ -408,6 +421,12 @@ export function renderExplorerView(container, ctx) {
       `;
 
       bindCommon();
+      container.querySelectorAll('[data-share-ticket]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = store.findMovieById(btn.dataset.shareTicket);
+          if (m && ctx.openShareTicket) ctx.openShareTicket(m);
+        });
+      });
       container.querySelectorAll('[data-unwatch]').forEach((btn) => {
         btn.addEventListener('click', () => {
           store.unmarkWatched(btn.dataset.unwatch);

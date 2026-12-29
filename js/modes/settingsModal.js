@@ -2,9 +2,11 @@
 // CinéDuo — Panneau Paramètres (10 Thèmes Visuels + Prénoms + Suivi d'Activité)
 // ============================================================================
 
-import { formatDuration } from '../data/movies.js?v=10';
-import { escapeHtml } from '../engine/tilt3d.js?v=10';
-import { withViewTransition } from '../engine/awwwardsMotion.js?v=10';
+import { formatDuration } from '../data/movies.js?v=11';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=11';
+import { evaluateAchievements } from '../services/achievementsService.js?v=11';
+import { escapeHtml } from '../engine/tilt3d.js?v=11';
+import { withViewTransition } from '../engine/awwwardsMotion.js?v=11';
 
 export const THEME_OPTIONS = [
   {
@@ -115,6 +117,9 @@ const ACTIVITY_ICONS = {
   duel: '🏆',
   mood: '✨',
   zapping: '🎞️',
+  mystery: '🕵️',
+  achievement: '🏆',
+  ticket: '🎟️',
   jar: '♥',
   spin: '🎲',
   veto: '🪙',
@@ -168,7 +173,16 @@ function buildEffectiveActivityLog(state) {
 }
 
 export function renderSettingsModal(container, ctx) {
-  const { store, resolveMovie, openMovieModal, closeSettingsModal, showToast } = ctx;
+  const {
+    store,
+    resolveMovie,
+    openMovieModal,
+    closeSettingsModal,
+    showToast,
+    canInstallPwa = false,
+    isPwaStandalone = false,
+    installPwa = null
+  } = ctx;
 
   let activeTab = ctx.initialTab || 'appearance';
   let activityFilter = 'all';
@@ -211,11 +225,13 @@ export function renderSettingsModal(container, ctx) {
 
     const darkThemes = THEME_OPTIONS.filter((t) => t.group === 'dark');
     const lightThemes = THEME_OPTIONS.filter((t) => t.group === 'light');
+    const ach = evaluateAchievements(state, getAllInfiniteMovies());
+    const achPct = Math.round((ach.unlockedCount / Math.max(1, ach.totalCount)) * 100);
 
     const fullLog = buildEffectiveActivityLog(state);
     const filteredLog = fullLog.filter((item) => {
-      if (activityFilter === 'films') return item.type === 'tonight' || item.type === 'watched';
-      if (activityFilter === 'games') return item.type === 'match' || item.type === 'duel' || item.type === 'mood' || item.type === 'zapping';
+      if (activityFilter === 'films') return item.type === 'tonight' || item.type === 'watched' || item.type === 'ticket';
+      if (activityFilter === 'games') return item.type === 'match' || item.type === 'duel' || item.type === 'mood' || item.type === 'zapping' || item.type === 'mystery' || item.type === 'achievement';
       if (activityFilter === 'jar') return item.type === 'jar' || item.type === 'spin' || item.type === 'veto';
       return true;
     });
@@ -223,19 +239,36 @@ export function renderSettingsModal(container, ctx) {
     container.innerHTML = `
       <div class="settings-head">
         <span class="eyebrow">Paramètres · ${escapeHtml(state.couple.herName)} &amp; ${escapeHtml(state.couple.hisName)}</span>
-        <h2 id="settings-modal-title" class="section-heading" style="margin-top:8px">Thèmes &amp; Suivi de vos séances</h2>
+        <h2 id="settings-modal-title" class="section-heading" style="margin-top:8px">Thèmes, Succès &amp; Suivi</h2>
       </div>
 
       <div class="settings-tabs" role="tablist" aria-label="Sections des paramètres">
         <button type="button" role="tab" aria-selected="${activeTab === 'appearance'}" class="settings-tab-btn ${activeTab === 'appearance' ? 'is-active' : ''}" data-settings-tab="appearance">
-          Thèmes (${THEME_OPTIONS.length}) &amp; Duo
+          Thèmes (${THEME_OPTIONS.length})
+        </button>
+        <button type="button" role="tab" aria-selected="${activeTab === 'achievements'}" class="settings-tab-btn ${activeTab === 'achievements' ? 'is-active' : ''}" data-settings-tab="achievements">
+          🏆 Succès (${ach.unlockedCount}/${ach.totalCount})
         </button>
         <button type="button" role="tab" aria-selected="${activeTab === 'activity'}" class="settings-tab-btn ${activeTab === 'activity' ? 'is-active' : ''}" data-settings-tab="activity">
-          Suivi &amp; Historique (${fullLog.length})
+          Suivi (${fullLog.length})
         </button>
       </div>
 
       ${activeTab === 'appearance' ? `
+        <section class="settings-section">
+          <h3 class="settings-section__title">Application sur votre téléphone (PWA)</h3>
+          <div class="inline-banner" style="margin:0">
+            ${isPwaStandalone ? `
+              <span>✓ Application CinéDuo installée en mode plein écran !</span>
+            ` : canInstallPwa ? `
+              <span>📱 Installez CinéDuo sur l’écran d’accueil (sans barre navigateur, accès hors-ligne).</span>
+              <button type="button" id="settings-install-pwa" class="btn btn-primary btn-sm">📲 Installer l’app</button>
+            ` : `
+              <span>📱 Sur iPhone : touchez <strong>Partager ⍐</strong> puis <strong>« Sur l’écran d’accueil »</strong> · Sur Android/PC : menu navigateur → <strong>Installer l’application</strong>.</span>
+            `}
+          </div>
+        </section>
+
         <section class="settings-section">
           <h3 class="settings-section__title">Ambiances Sombres Cinéma (${darkThemes.length})</h3>
           <div class="theme-picker-grid">
@@ -272,6 +305,48 @@ export function renderSettingsModal(container, ctx) {
             ${!store.canUseVetoTonight() ? `<button type="button" id="settings-reset-veto" class="btn btn-ghost btn-sm">Recharger</button>` : ''}
           </div>
         </section>
+      ` : activeTab === 'achievements' ? `
+        <section class="settings-section">
+          <div class="achievements-rank-card">
+            <div class="achievements-rank-card__head">
+              <div>
+                <span class="eyebrow">${ach.coupleRank.badge} Rang du Couple</span>
+                <h3 class="section-heading" style="margin-top:6px;font-size:1.2rem">${escapeHtml(ach.coupleRank.title)}</h3>
+              </div>
+              <strong class="achievements-rank-score tabular">${ach.unlockedCount} / ${ach.totalCount}</strong>
+            </div>
+            <div class="achievements-progress-track">
+              <div class="achievements-progress-fill" style="width:${achPct}%"></div>
+            </div>
+            <p style="margin:0;font-size:0.78rem;color:var(--text-secondary)">
+              ${achPct}% de vos trophées cinéma débloqués ensemble — chaque séance, Match, Mystère ou Ticket fait avancer la collection !
+            </p>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-section__title">Vos 16 Succès Cinéma</h3>
+          <div class="achievements-grid">
+            ${ach.items.map((item) => {
+              const pct = Math.min(100, Math.round((item.progress / Math.max(1, item.target)) * 100));
+              return `
+                <article class="achievement-card ${item.unlocked ? 'is-unlocked' : ''}">
+                  <span class="achievement-card__icon" aria-hidden="true">${item.icon}</span>
+                  <div class="achievement-card__body">
+                    <div class="achievement-card__top">
+                      <span class="achievement-card__title">${escapeHtml(item.title)}</span>
+                      <span class="achievement-card__pill tabular">${item.unlocked ? '✓ Débloqué' : `${item.progress}/${item.target}`}</span>
+                    </div>
+                    <p class="achievement-card__desc">${escapeHtml(item.desc)}</p>
+                    <div class="achievement-card__bar">
+                      <div class="achievement-card__bar-fill" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
       ` : `
         <section class="settings-section">
           <h3 class="settings-section__title">Votre bilan cinéma à deux</h3>
@@ -293,12 +368,20 @@ export function renderSettingsModal(container, ctx) {
               <span>Duels terminés</span>
             </div>
             <div class="activity-stat-box">
-              <strong>${stats.moodPicks || 0}</strong>
-              <span>Sélections Sur-Mesure</span>
-            </div>
-            <div class="activity-stat-box">
               <strong>${stats.trailersZapped || 0}</strong>
               <span>Trailers zappés</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.mysteriesSolved || 0}</strong>
+              <span>Films Mystères</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${stats.ticketsShared || 0}</strong>
+              <span>Tickets partagés</span>
+            </div>
+            <div class="activity-stat-box">
+              <strong>${ach.unlockedCount}/${ach.totalCount}</strong>
+              <span>Succès débloqués</span>
             </div>
             <div class="activity-stat-box">
               <strong>${state.jars.length}</strong>
@@ -372,6 +455,13 @@ export function renderSettingsModal(container, ctx) {
         showToast(`Thème « ${label} » appliqué.`);
         render();
       });
+    });
+
+    container.querySelector('#settings-install-pwa')?.addEventListener('click', async () => {
+      if (typeof installPwa === 'function') {
+        const ok = await installPwa();
+        if (ok) closeSettingsModal();
+      }
     });
 
     container.querySelector('#settings-couple-form')?.addEventListener('submit', (e) => {

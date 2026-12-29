@@ -2425,9 +2425,12 @@ export function computeEndTime(durationMinutes, now = new Date()) {
 export function getMinutesUntilTarget(targetHour, targetMinute = 0, now = new Date()) {
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   let targetMinutes = targetHour * 60 + targetMinute;
-  // Treat 00:00 (midnight) as 24:00 when current time is between 12:00 and 23:59
-  if (targetHour === 0 && currentMinutes >= 12 * 60) {
-    targetMinutes = 24 * 60 + targetMinute;
+  // Handle late-night bedtime targets (e.g. 00:00–05:59 chosen in the afternoon/evening)
+  if (targetMinutes <= currentMinutes) {
+    const wrapped = targetMinutes + 24 * 60 - currentMinutes;
+    if (wrapped <= 10 * 60) {
+      targetMinutes += 24 * 60;
+    }
   }
   return targetMinutes - currentMinutes;
 }

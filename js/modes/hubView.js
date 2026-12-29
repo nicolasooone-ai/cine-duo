@@ -2,16 +2,17 @@
 // CinéDuo — Vue Accueil Cinéma (Sélection Carnet Ciné + Jauge Aléatoire + Bento)
 // ============================================================================
 
-import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=10';
-import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=10';
-import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=10';
-import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=10';
+import { MOOD_META, computeEndTime, formatDuration } from '../data/movies.js?v=11';
+import { getBackdropUrl, getInitialPosterUrl } from '../services/posterService.js?v=11';
+import { getAllInfiniteMovies } from '../services/infiniteCatalog.js?v=11';
+import { getFilteredMovies, DEFAULT_RANDOMNESS } from '../services/state.js?v=11';
 import {
   buildTasteProfile,
   rankWithRandomness,
   pickOneWithRandomness
-} from '../services/recommendationEngine.js?v=10';
-import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=10';
+} from '../services/recommendationEngine.js?v=11';
+import { evaluateAchievements } from '../services/achievementsService.js?v=11';
+import { escapeHtml, renderPosterCardHTML } from '../engine/tilt3d.js?v=11';
 
 const SPOTLIGHT_IDS = [
   'la-la-land',
@@ -35,12 +36,13 @@ function pickSpotlightMovies(pool) {
 }
 
 export function renderHubView(container, ctx) {
-  const { state, filteredMovies, store, openMovieModal, celebrateMovie, openFilters, openDiary } = ctx;
+  const { state, filteredMovies, store, openMovieModal, openSettingsModal, celebrateMovie, openFilters, openDiary } = ctx;
   const { herName, hisName } = state.couple;
   const allCurated = store.getAllKnownMovies();
   const allInfinite = getAllInfiniteMovies();
   const pool = filteredMovies.length >= 8 ? filteredMovies : allCurated;
   const spotlights = pickSpotlightMovies(allCurated);
+  const achSummary = evaluateAchievements(state, allInfinite);
 
   let spotIndex = 0;
   let spotTimer = null;
@@ -247,6 +249,10 @@ export function renderHubView(container, ctx) {
                   <strong>${watchedCount}</strong>
                   <span>vus (Carnet)</span>
                 </div>
+                <button type="button" id="hub-open-achievements" class="hub-stat hub-stat--btn" title="Voir vos succès cinéma de couple">
+                  <strong>🏆 ${achSummary.unlockedCount}/${achSummary.totalCount}</strong>
+                  <span>succès</span>
+                </button>
               </div>
             </div>
 
@@ -279,13 +285,13 @@ export function renderHubView(container, ctx) {
       <section aria-label="Choisir votre expérience du soir">
         <div class="hub-section__head">
           <div>
-            <h2 class="section-heading">Cinq façons de choisir ce soir</h2>
-            <p class="lead-copy">Tous les modes s'adaptent à votre Carnet Ciné et à la jauge d'aléatoire (${randomness}%).</p>
+            <h2 class="section-heading">Six façons de choisir ce soir</h2>
+            <p class="lead-copy">Tous les modes s'adaptent à votre Carnet Ciné, à votre heure de fin et à la jauge d'aléatoire (${randomness}%).</p>
           </div>
         </div>
 
         <div class="bento-modes-grid">
-          <button type="button" class="bento-card bento-card--featured" data-route="zapping" data-tilt3d data-tilt-max="6">
+          <button type="button" class="bento-card" data-route="zapping" data-tilt3d data-tilt-max="6">
             <div class="bento-card__surface" style="--card-aura: var(--aura-rose)">
               <div class="bento-art">
                 <div class="bento-zapping-stage" aria-hidden="true">
@@ -300,10 +306,31 @@ export function renderHubView(container, ctx) {
               </div>
               <div class="bento-card__head">
                 <h3 class="mode-card__title">Zapping VF</h3>
-                <span class="mode-card__tag">Reels Auto</span>
+                <span class="mode-card__tag">1 ou 2 tél.</span>
               </div>
-              <p class="mode-card__desc">Bandes-annonces enchaînées plein écran — ♥ pour garder au Bocal, swipe pour zapper.</p>
+              <p class="mode-card__desc">Bandes-annonces enchaînées plein écran, seul ou en direct à 2 téléphones avec un code.</p>
               <span class="mode-card__cta">Lancer →</span>
+            </div>
+          </button>
+
+          <button type="button" class="bento-card" data-route="mystery" data-tilt3d data-tilt-max="6">
+            <div class="bento-card__surface" style="--card-aura: var(--aura-amber)">
+              <div class="bento-art">
+                <div class="bento-mystery-stage" aria-hidden="true">
+                  <span class="bento-mystery-card bento-mystery-card--l"></span>
+                  <span class="bento-mystery-envelope">
+                    <span class="bento-mystery-seal">?</span>
+                    <span class="bento-mystery-tag">SECRET</span>
+                  </span>
+                  <span class="bento-mystery-card bento-mystery-card--r"></span>
+                </div>
+              </div>
+              <div class="bento-card__head">
+                <h3 class="mode-card__title">Film Mystère</h3>
+                <span class="mode-card__tag">À l’aveugle</span>
+              </div>
+              <p class="mode-card__desc">Titres et affiches cachés : choisissez sur indices d’ambiance et brisez le sceau.</p>
+              <span class="mode-card__cta">Découvrir →</span>
             </div>
           </button>
 
@@ -471,6 +498,7 @@ export function renderHubView(container, ctx) {
   });
 
   container.querySelector('#hub-open-filters')?.addEventListener('click', () => openFilters());
+  container.querySelector('#hub-open-achievements')?.addEventListener('click', () => openSettingsModal('achievements'));
   container.querySelector('#hub-rail-gauge-btn')?.addEventListener('click', () => openFilters());
   container.querySelector('#hub-rail-diary-btn')?.addEventListener('click', () => openDiary());
   container.querySelector('#hub-open-diary-bottom')?.addEventListener('click', () => openDiary());
